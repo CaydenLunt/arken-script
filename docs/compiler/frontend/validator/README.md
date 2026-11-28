@@ -1,0 +1,99 @@
+# Function syntax validator prototype
+
+This implements syntax checking for the forms in `compiler/example_files/braces.ark`.
+It is an experimental subset, not a finalized Arken grammar or a complete compiler.
+RFC 0001 remains a draft and RFC 0002 is not yet written. No normative requirements
+or requirement IDs were changed.
+
+## Supported input
+
+```text
+source    = function*
+function  = (identifier | "void") identifier "(" parameters? ")" "{" statement* "}"
+parameters = identifier identifier ("," identifier identifier)*
+statement = "return" ";"
+identifier = [A-Za-z_][A-Za-z_0-9]*, excluding "return" and "void"
+```
+
+Whitespace, `//` comments, and non-nesting `/* ... */` comments are accepted between
+tokens. An empty or comment-only file is accepted. Identifiers are case-sensitive.
+Positions use one-based byte columns, with LF starting a new line; CRLF is accepted
+as whitespace, and tabs count as one byte. Other keyword reservations, Unicode
+identifiers, and comment nesting remain outside this prototype's grammar.
+
+The parser rejects unsupported constructs rather than silently skipping them.
+Expressions, return values, local declarations, nested blocks, classes, imports,
+strings, and character literals are not implemented. It does not resolve types,
+check duplicate functions, or require a value when returning from a non-void
+function. Thus the placeholder types and repeated function names in the example
+are accepted syntactically, without asserting semantic validity.
+
+`validator_validate` reads a caller-owned stream and returns the first diagnostic.
+It streams input without allocating tokens or loading the entire file, and uses
+no recursion. The grammar has fixed delimiter depth, so it does not require the
+linked-list stack. The existing linked-list implementation is unchanged.
+
+## Delimiter validation
+
+`validator_validate_delimiters` performs a separate structural check, used for
+`compiler/example_files/example.ark`. It balances parentheses, brackets, and
+braces using the existing linked list as a stack. Delimiters inside line comments,
+non-nesting block comments, strings, and character literals are ignored. Backslash
+escapes consume the next byte inside a literal. Unterminated comments/literals,
+raw newlines in literals, unexpected closers, mismatched closers, and unclosed
+openers produce diagnostics. Unclosed openers are reported at their opening position.
+Stack nodes are cleared on both success and failure.
+
+This function does not parse classes, expressions, or statements, validate escape
+spellings or character-literal length, or establish that the file has valid Arken
+syntax. These remain outside the implemented grammar.
+
+## Running the tests
+
+From the repository root:
+
+```sh
+bash tests/run-tests.sh
+```
+
+The validator is a reusable component with no standalone executable or `main.c`.
+The runner builds the C test programs linked directly with `validator.c` and
+`linked_list.c`. It supplies `braces.ark` to `test_validator.c` and `example.ark`
+to `test_delimiters.c` as path arguments. Each test opens its file, passes the
+stream to the appropriate validator function, checks the result, and closes it.
+The tests also exercise invalid input and diagnostic positions using temporary
+streams. Validation functions return a boolean and a diagnostic; callers own file
+paths, file opening, and reporting.
+
+Use `CC=cl` in Git Bash with a Visual Studio developer environment for MSVC.
+The runner prints the temporary build directory and exits nonzero on a failed
+test or compilation. The existing GitHub Actions workflow runs the same suite.
+
+## Verification and traceability
+
+| Draft requirement | Prototype coverage | Verification |
+|---|---|---|
+| AS-SYN-002, AS-SYN-003 | Function braces and return semicolons | Positive and negative syntax tests |
+| AS-SYN-007 | Line and block comments | Ignored delimiters in comments; unterminated comment rejection |
+| AS-SYN-009 | Limited standalone functions | Parameters, multiple functions, and repository example |
+| AS-CMP-002, AS-CMP-003 | Streaming tokenization and subset parsing | Valid input and malformed/token boundary cases |
+| AS-CMP-009 | Diagnostic line and column; file identity belongs to the caller | Exact positions checked through the validator API |
+| AS-VER-003, AS-VER-006 | Direct API tests for this subset and example files | `tests/validator/test_validator.c`, `test_delimiters.c`, and shell runner |
+
+These checks support the grammar/minimal-compiler milestones; they do not establish
+full conformance to the referenced draft requirements. Dependencies are the C11
+standard library and the existing shell test harness. Broader language syntax
+depends on future RFC 0002 decisions.
+
+TDD evidence: the tests first compiled against a rejecting stub and failed the
+valid-input assertion while linked-list tests passed. After implementation, the
+full shell runner passed under Visual Studio 2026 MSVC with C11 and warnings as
+errors, including the actual examples and direct API negative cases. GCC/Linux execution
+remains for CI; it has not been verified locally. Read-error injection, fuzzing,
+and exhaustive resource-boundary testing are not included.
+
+Delimiter-validation tests likewise failed against a rejecting stub before implementation.
+The expanded suite passed under MSVC, including `example.ark`, nested/mismatched
+delimiters, division, comments, escaped quotes/backslashes, and unterminated literals.
+These tests extend partial AS-SYN-002, AS-SYN-007, AS-CMP-009, and AS-VER-003 coverage;
+they do not add or approve normative language semantics.

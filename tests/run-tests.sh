@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+tests_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+production="$tests_dir/../compiler/frontend/validator/linked_list.c"
+compiler="${CC:-cc}"
+build="$(mktemp -d "${TMPDIR:-/tmp}/arken-list-tests.XXXXXX")"
+trap 'printf "Build artifacts: %s\n" "$build"' EXIT
+cd -- "$build"
+
+compile_command() {
+    local output="$1"
+    shift
+    case "${compiler##*/}" in
+        cl|cl.exe)
+            local sources=() source
+            for source in "$@"; do
+                sources+=("$(cygpath -w "$source")")
+            done
+            MSYS_NO_PATHCONV=1 "$compiler" /nologo /std:c11 /W4 /WX /TC /D_CRT_SECURE_NO_WARNINGS \
+                "${sources[@]}" "/Fe:$(cygpath -w "$output")"
+            ;;
+        *)
+            "$compiler" -std=c11 -Wall -Wextra -Werror -pedantic "$@" -o "$output"
+            ;;
+    esac
+}
+
+compile() {
+    local log="$1.build.log"
+    if compile_command "$@" > "$log" 2>&1; then
+        # Keep successful compiler chatter in the log, but surface warnings.
+        grep -i 'warning' "$log" || true
+    else
+        printf '\nBUILD FAILED: %s\n' "${1##*/}" >&2
+        cat "$log" >&2
+        return 1
+    fi
+}
+
+printf 'Building tests...\n'
+compile "$build/linked_list_tests.exe" \
+    "$tests_dir/linked_list/test_linked_list.c" \
+    "$tests_dir/linked_list/list_test_adapter.c" "$production"
+compile "$build/linked_list_api_tests.exe" \
+    "$tests_dir/linked_list/test_linked_list_api.c" "$production"
+compile "$build/validator_tests.exe" \
+    "$tests_dir/validator/test_validator.c" \
+    "$tests_dir/../compiler/frontend/validator/validator.c" "$production"
+compile "$build/delimiter_tests.exe" \
+    "$tests_dir/validator/test_delimiters.c" \
+    "$tests_dir/../compiler/frontend/validator/validator.c" "$production"
+
+failed=()
+passed=0
+section() {
+    printf '\n%s\n' "$1"
+    printf '%s\n' '------------------------------------------------------------'
+}
+
+run_test() {
+    local name="$1"
+    local label="${name#*.}"
+    local log="$build/$name.log"
+    label="${label//_/ }"
+    case "$name" in
+        validator.function_syntax) label='Function syntax (braces.ark + positive/negative cases)' ;;
+        validator.delimiters) label='Delimiters (example.ark + positive/negative cases)' ;;
+    esac
+    shift
+    if "$@" > "$log" 2>&1; then
+        printf '  [PASS] %s\n' "$label"
+        passed=$((passed + 1))
+    else
+        local status=$?
+        printf '  [FAIL] %s (exit %s)\n' "$label" "$status"
+        sed 's/^/         /' "$log"
+        failed+=("$name")
+    fi
+}
+
+section 'Linked List'
+printf '  test_linked_list.c\n'
+test_names="$("$build/linked_list_tests.exe" --list)"
+while IFS= read -r test_case; do
+    test_case="${test_case%$'\r'}"
+    run_test "$test_case" "$build/linked_list_tests.exe" "$test_case"
+done <<< "$test_names"
+printf '\n  test_linked_list_api.c\n'
+run_test linked_list.direct_api "$build/linked_list_api_tests.exe"
+section 'Validator'
+printf '  test_validator.c\n'
+run_test validator.function_syntax "$build/validator_tests.exe" \
+    "$tests_dir/../compiler/example_files/braces.ark"
+printf '\n  test_delimiters.c\n'
+run_test validator.delimiters "$build/delimiter_tests.exe" \
+    "$tests_dir/../compiler/example_files/example.ark"
+printf '\n============================================================\n'
+printf 'Test runs: %s passed, %s failed\n' "$passed" "${#failed[@]}"
+if ((${#failed[@]})); then
+    printf 'Failed: %s\n' "${failed[@]}" >&2
+    exit 1
+fi

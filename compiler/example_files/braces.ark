@@ -1,0 +1,12 @@
+// validate function syntax
+type function_name(type variable) {
+    return;
+}
+
+void function_name(type variable) {
+
+}
+
+void function_name() {
+    
+}

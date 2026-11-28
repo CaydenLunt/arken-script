@@ -1,0 +1,16 @@
+name: C tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run tests
+        run: bash tests/run-tests.sh
+        env:
+          CC: gcc
