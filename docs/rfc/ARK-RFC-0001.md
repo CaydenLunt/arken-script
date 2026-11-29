@@ -358,6 +358,42 @@ Remote execution is not required for the initial compiler. Trust boundaries, tas
 
 Proposed pipeline: source -> lexer -> parser -> AST -> semantic analysis -> ownership analysis -> intermediate representation -> backend -> linker. Backend selection remains open. Proposed file extension: `.ark`; compiler command: `arkc`.
 
+### 12.1 Source visualization and analysis
+
+| ID | Requirement |
+|---|---|
+| AS-VIS-001 | The lexer MUST retain source spans for emitted tokens, including file identity and start and end positions. |
+| AS-VIS-002 | The toolchain MUST support optional token stream visualization. |
+| AS-VIS-003 | The toolchain MUST support abstract syntax tree visualization. |
+| AS-VIS-004 | The toolchain MUST generate source-level control flowcharts showing entry, exit, branching, loops and early returns for supported constructs. |
+| AS-VIS-005 | The toolchain SHOULD support function and module dependency graphs. |
+| AS-VIS-006 | The toolchain SHOULD visualize variable scopes and statically determined lifetimes. |
+| AS-VIS-007 | The toolchain SHOULD visualize statically identifiable error and failure paths. |
+| AS-VIS-008 | The toolchain SHOULD support structural comparison of source revisions. |
+| AS-VIS-009 | The toolchain SHOULD identify control-flow branches for test coverage planning without claiming that all paths are feasible or enumerable. |
+| AS-VIS-010 | The toolchain SHOULD support SVG, Graphviz DOT, Mermaid and JSON visualization exports. |
+| AS-VIS-011 | Visualization MUST be selectable through optional command-line arguments. |
+| AS-VIS-012 | Visualization MUST NOT alter the semantics of the compiled program. |
+
+Visualization is a compiler tooling capability, not a runtime dependency. Token visualization consumes lexer output; AST visualization consumes parser output; control flowcharts consume parsed and analyzed control flow. Detailed lexical metadata and compiler visualization interfaces belong in ARK-RFC-0002 and ARK-RFC-0005 respectively. Exact command-line spellings (for example, `arkc main.ark --flowchart`), output schemas and format priorities remain open.
+
+Future analysis proposals include developer-defined execution contracts, static verification where possible, and human-readable and machine-readable reports distinguishing proven, violated and unverifiable constraints. Contract syntax and proof semantics require separate approval; these proposals are not initial compiler requirements.
+
+| Requirement | Verification method and acceptance criterion | Dependencies / milestone | Status |
+|---|---|---|---|
+| AS-VIS-001 | Test: token spans match source fixtures, including multiline input. | AS-CMP-002 / 2 | Draft |
+| AS-VIS-002 | Demonstration: visualization preserves token order and kinds. | AS-VIS-001 / 2 | Draft |
+| AS-VIS-003 | Test: graph matches parsed node relationships. | AS-CMP-003, AS-CMP-004 / 2 | Draft |
+| AS-VIS-004 | Test: graph edges match expected branches, loop back-edges and returns. | AS-CTL-001–008, AS-CMP-005 / 3 | Draft |
+| AS-VIS-005 | Test: known calls and imports appear as dependencies; unresolved targets are identified. | AS-SYN-010, AS-CMP-005 / 3 | Draft |
+| AS-VIS-006 | Test: nested scopes and analyzed lifetime boundaries match fixtures. | AS-CMP-007 / 4 | Draft |
+| AS-VIS-007 | Test: supported error propagation edges match fixtures. | AS-ERR-001–005 / 4 | Draft |
+| AS-VIS-008 | Test: whitespace-only changes do not produce structural changes; changed branches do. | AS-VIS-003 / future | Draft |
+| AS-VIS-009 | Test: branch inventory matches a known control flow graph. | AS-VIS-004 / future | Draft |
+| AS-VIS-010 | Test: supported exports parse and preserve graph nodes and edges. | AS-VIS-002–004 / 3 and later | Draft |
+| AS-VIS-011 | Test: visualization is emitted when requested and not emitted by default. | AS-VIS-002 / 2 | Draft |
+| AS-VIS-012 | Analysis and test: visualization is read-only with respect to compilation semantics; enabled and disabled builds pass the same behavioral fixtures. | AS-CMP-008 / 2 and later | Draft |
+
 ## 13. Verification and conformance
 
 | ID | Requirement |
