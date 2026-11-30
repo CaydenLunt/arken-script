@@ -1,0 +1,60 @@
+# C test suite
+
+## Running
+
+Use Bash and a C11 compiler. From the repository root:
+
+```bash
+bash tests/run-tests.sh
+```
+
+The script defaults to `cc`; select another compiler with `CC=gcc` or `CC=clang`.
+For MSVC, launch Git Bash from a Visual Studio x64 developer environment, then run:
+
+```bash
+CC=cl bash tests/run-tests.sh
+```
+
+An ordinary shell without compiler tools on its PATH will fail to build. The
+WindowsApps `bash.exe` is not necessarily Git Bash; use the Git for Windows Bash
+installation for the MSVC route. The runner uses `cygpath` for MSVC source paths.
+
+No external test framework is required. The runner compiles five executables in
+a temporary directory with C11 and warnings treated as errors. It resolves source
+paths relative to the script, so the caller's working directory does not affect
+fixture lookup. The temporary directory is printed on exit and retained for review.
+
+## Reporting
+
+| Group | Reported runs | Coverage |
+|---|---:|---|
+| Linked-list adapter | 9 | Individually selected list cases |
+| Linked-list direct API | 1 | Multiple direct API assertions |
+| Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
+| Delimiter validator | 1 | Example file, delimiters, comments, literals |
+| Lexer | 7 | Individually selected byte-peek cases |
+| Total | 19 | Reported runs, not number of assertions |
+
+The runner discovers linked-list and lexer case names through `--list` and runs
+each in its own process. A failed case does not prevent later cases from running.
+The validator and direct API executables each remain one reported group.
+
+Successful test output is saved in per-case logs; the terminal displays a `[PASS]`
+line for each run. Failures display `[FAIL]`, the exit status, and the captured
+output. The final summary counts successful and failed runs. Compilation failure
+stops execution and displays the build log. Either compilation or test failure
+produces a nonzero runner exit status.
+
+## Verification status
+
+On November 29, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
+developer environment compiled with `/std:c11 /W4 /WX /TC` and reported
+**19 passed, 0 failed**, including seven separate lexer results.
+
+The GitHub Actions workflow is configured to run the same script with GCC on
+Ubuntu. This local result does not establish the current remote CI result.
+GCC and Clang were not run locally during the lexer work. These are prototype
+tests, not proof of language conformance or ownership-model soundness.
+
+See [lexer tests](lexer/README.md), [linked-list tests](linked_list/README.md), and
+[validator documentation](../docs/compiler/frontend/validator/README.md) for scope.

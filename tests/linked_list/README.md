@@ -43,6 +43,8 @@ selection and output. Run `linked_list_tests.exe --list` to list names, or
 `linked_list_tests.exe linked_list.clear_and_reuse` to run one case. The shell
 runner discovers these names automatically. Other suites report
 `linked_list.direct_api`, `validator.function_syntax`, and `validator.delimiters`.
+The lexer also exposes seven individually selected `lexer.peek_*` cases. See the
+[shared test guide](../README.md) for all 19 reported runs and current results.
 
 ## Running
 
@@ -52,9 +54,10 @@ From a Bash shell at the repository root:
 bash tests/run-tests.sh
 ```
 
-The runner compiles both executables with C11 and warnings treated as errors,
+The runner compiles both linked-list executables with C11 and warnings treated as errors,
 runs each of the nine cases in a separate process, then runs the direct API checks.
-It exits nonzero on compilation or test failure and prints the temporary build
+It also builds and runs the validator and lexer suites. It exits nonzero on
+compilation or test failure and prints the temporary build
 directory. Paths are resolved relative to the script, so it also works from other
 working directories. The compiler defaults to `cc`; select another executable
 with `CC=gcc` or `CC=clang`. For MSVC, use `CC=cl` in Git Bash with the Visual

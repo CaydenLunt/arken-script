@@ -13,3 +13,11 @@
 | 0009 | Distributed execution | Planned |
 
 Planned RFCs are not approved specifications.
+
+Implementation status is tracked separately in the
+[project overview](../../README.md), [lexer documentation](../compiler/frontend/lexer/README.md),
+and [validator documentation](../compiler/frontend/validator/README.md).
+The byte-peek helper and experimental validator do not establish completion or
+approval of RFC 0002. Current test results are recorded in the
+[test guide](../../tests/README.md); foundational requirement IDs and normative
+text are unchanged by these implementation updates.

@@ -33,6 +33,10 @@ It streams input without allocating tokens or loading the entire file, and uses
 no recursion. The grammar has fixed delimiter depth, so it does not require the
 linked-list stack. The existing linked-list implementation is unchanged.
 
+This validator retains its own streaming scanner. The separate
+[lexer module](../lexer/README.md) currently provides only `lexer_peek`; the
+validator does not call that helper.
+
 ## Delimiter validation
 
 `validator_validate_delimiters` performs a separate structural check, used for
@@ -68,6 +72,11 @@ paths, file opening, and reporting.
 Use `CC=cl` in Git Bash with a Visual Studio developer environment for MSVC.
 The runner prints the temporary build directory and exits nonzero on a failed
 test or compilation. The existing GitHub Actions workflow runs the same suite.
+
+The [shared test guide](../../../../tests/README.md) describes all 19 reported
+runs, including seven individually reported lexer cases. The two validator
+executables each remain one reported group containing multiple assertions.
+The latest local MSVC run on November 29, 2026 passed all 19 runs.
 
 ## Verification and traceability
 
