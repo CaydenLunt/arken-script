@@ -39,6 +39,9 @@ compile() {
 }
 
 printf 'Building tests...\n'
+compile "$build/lexer_tests.exe" \
+    "$tests_dir/lexer/test_lexer.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c"
 compile "$build/linked_list_tests.exe" \
     "$tests_dir/linked_list/test_linked_list.c" \
     "$tests_dir/linked_list/list_test_adapter.c" "$production"
@@ -95,6 +98,13 @@ run_test validator.function_syntax "$build/validator_tests.exe" \
 printf '\n  test_delimiters.c\n'
 run_test validator.delimiters "$build/delimiter_tests.exe" \
     "$tests_dir/../compiler/example_files/example.ark"
+section 'Lexer'
+printf '  test_lexer.c\n'
+test_names="$("$build/lexer_tests.exe" --list)"
+while IFS= read -r test_case; do
+    test_case="${test_case%$'\r'}"
+    run_test "$test_case" "$build/lexer_tests.exe" "$test_case"
+done <<< "$test_names"
 printf '\n============================================================\n'
 printf 'Test runs: %s passed, %s failed\n' "$passed" "${#failed[@]}"
 if ((${#failed[@]})); then
