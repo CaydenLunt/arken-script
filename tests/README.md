@@ -1,5 +1,42 @@
 # C test suite
 
+## Run all checks on Windows
+
+From the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-all.ps1
+```
+
+[run-all.ps1](run-all.ps1) runs four stages: the C suite, Node formatter tests,
+offline VSIX packaging, and installation/formatting in an isolated VS Code profile.
+It resolves repository paths from its own location, so an absolute script path
+also works from another directory. The command launches a child PowerShell
+process so Visual Studio environment initialization does not affect your shell.
+
+Prerequisites: Git for Windows, a C11 compiler (MSVC by default), Node.js/npm,
+the cached official VSCE packager, and VS Code with `code.cmd` on PATH. The runner
+finds Git Bash in standard Git locations and initializes installed Visual Studio
+C++ tools if `cl` is not on PATH. It does not install missing tools or download
+packages. See the [extension guide](../tools/vscode/README.md#packaging-and-installation)
+for preparing the packager cache.
+
+Optional parameters:
+
+- `-BashPath 'C:\Program Files\Git\bin\bash.exe'`: choose Git Bash explicitly.
+- `-Compiler gcc` (or `clang`): choose a compiler available to Git Bash. By default
+  the runner honors an existing `CC` value, otherwise it uses `cl`.
+- `-CodeCommand 'C:\path\to\VS Code\bin\code.cmd'`: choose the VS Code CLI.
+
+Independent stages continue after a failure. If packaging fails, VS Code checks
+are marked SKIPPED so an old VSIX cannot produce a misleading pass. Any failed
+or skipped stage causes exit code 1; all four passing causes exit code 0.
+Individual suites retain their existing logs and artifact locations.
+
+Verified locally on November 30, 2026: all four stages passed, including 26 C
+runs and six formatter groups. The CI workflow still runs only the C shell
+runner; this combined command is a Windows developer entry point.
+
 ## Running
 
 Use Bash and a C11 compiler. From the repository root:
@@ -66,3 +103,37 @@ tests, not proof of language conformance or ownership-model soundness.
 
 See [lexer tests](lexer/README.md), [linked-list tests](linked_list/README.md), and
 [validator documentation](../docs/compiler/frontend/validator/README.md) for scope.
+
+## Separate VS Code extension checks
+
+The 26 runs above cover the C frontend only. The editor extension has its own
+checks in [tools/vscode/tests](../tools/vscode/tests), independent of the shell
+runner. From the repository root:
+
+```sh
+cd tools/vscode
+npm test
+npm run package
+```
+
+Then, on Windows with VS Code's `code.cmd` on PATH, run from that directory:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-vscode.ps1
+```
+
+The extension guide documents [packager prerequisites and installation](../tools/vscode/README.md#packaging-and-installation).
+Node's built-in runner checks formatting without launching VS Code. The PowerShell
+runner installs the built VSIX into a fresh isolated profile and runs checks in
+VS Code's actual extension host against the installed files. It retains logs,
+a formatted fixture and `passed.json` under `tools/vscode/.test-vscode/`.
+
+On November 30, 2026, all six formatter test groups and the installed-extension
+checks passed on Windows with VS Code 1.148.0. See the
+[verification record](../tools/vscode/tests/VERIFICATION.md) for evidence and limits.
+Highlighting appearance, completion-menu snippet insertion and icon rendering
+were not manually verified; the minimum declared VS Code version was not tested.
+
+The [current CI workflow](../.github/workflows/tests.yml) runs only the C suite.
+It does not package the extension or run Node/VS Code checks. Editor test results
+are local evidence and do not extend compiler or language conformance claims.

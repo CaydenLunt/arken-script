@@ -451,6 +451,11 @@ changes to existing requirement IDs.
 
 Current implementation and test counts belong in the linked implementation
 guides and test guide, rather than being evidence of foundational conformance.
+The [VS Code extension guide](../../tools/vscode/README.md) and its
+[verification record](../../tools/vscode/tests/VERIFICATION.md) document
+provisional editor tooling separately. Highlighting, snippets and formatting do
+not approve RFC 0002 syntax or establish compiler diagnostics support under
+AS-CMP-009; the relevant lexical and tooling interfaces remain open.
 
 ## 14. Security considerations
 

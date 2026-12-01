@@ -1,0 +1,94 @@
+{
+  "name": "Arken Script",
+  "scopeName": "source.arken",
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.arken",
+      "begin": "//",
+      "end": "$"
+    },
+    {
+      "name": "comment.block.arken",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    {
+      "name": "string.quoted.double.arken",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.arken",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.single.arken",
+      "begin": "'",
+      "end": "'|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.arken",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "invalid.illegal.access.arken",
+      "match": "::|->"
+    },
+    {
+      "name": "keyword.control.arken",
+      "match": "\\b(?:if|else|while|for|do|switch|case|default|break|continue|return|match)\\b"
+    },
+    {
+      "name": "storage.modifier.arken",
+      "match": "\\b(?:public|private|protected|static|abstract|override|final|const|borrow|mutable|move|unsafe)\\b"
+    },
+    {
+      "name": "storage.type.arken",
+      "match": "\\b(?:class|struct|interface|enum|packet|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float32|float64|bool|char|string|void|var)\\b"
+    },
+    {
+      "name": "keyword.other.arken",
+      "match": "\\b(?:import|new|extends|implements|endian)\\b"
+    },
+    {
+      "name": "variable.language.arken",
+      "match": "\\b(?:this|super)\\b"
+    },
+    {
+      "name": "constant.language.arken",
+      "match": "\\b(?:true|false|null)\\b"
+    },
+    {
+      "name": "constant.numeric.arken",
+      "match": "\\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)\\b"
+    },
+    {
+      "name": "entity.name.function.arken",
+      "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*\\()"
+    },
+    {
+      "name": "entity.name.type.arken",
+      "match": "\\b[A-Z][A-Za-z_0-9]*\\b"
+    },
+    {
+      "name": "keyword.operator.arken",
+      "match": "==|!=|<=|>=|&&|\\|\\||\\+\\+|--|[+*/%!=<>|&^~?-]"
+    },
+    {
+      "name": "punctuation.accessor.arken",
+      "match": "\\."
+    },
+    {
+      "name": "punctuation.separator.arken",
+      "match": "[,;:]"
+    },
+    {
+      "name": "punctuation.section.arken",
+      "match": "[{}\\[\\]()]"
+    }
+  ]
+}

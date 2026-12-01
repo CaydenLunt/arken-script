@@ -1,0 +1,66 @@
+{
+  "Class": {
+    "prefix": "class",
+    "body": [
+      "public class ${1:Name} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Class"
+  },
+  "Method": {
+    "prefix": "method",
+    "body": [
+      "public ${1:void} ${2:name}(${3}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Method"
+  },
+  "If": {
+    "prefix": "if",
+    "body": [
+      "if (${1:condition}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "If"
+  },
+  "While": {
+    "prefix": "while",
+    "body": [
+      "while (${1:condition}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "While"
+  },
+  "For": {
+    "prefix": "for",
+    "body": [
+      "for (${1:int32 i = 0}; ${2:i < count}; ${3:i++}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "For"
+  },
+  "Packet": {
+    "prefix": "packet",
+    "body": [
+      "public packet ${1:Name} {",
+      "\tendian ${2|big,little|};",
+      "\t$0",
+      "}"
+    ],
+    "description": "Packet"
+  },
+  "Unsafe block": {
+    "prefix": "unsafe",
+    "body": [
+      "unsafe {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Unsafe block"
+  }
+}
