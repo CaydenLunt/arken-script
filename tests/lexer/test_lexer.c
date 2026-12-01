@@ -236,7 +236,7 @@ void test_lexer_advance_last_byte(void)
 }
 
 /*
- * Check that lexer_advance returns EOF for a position beyond the source
+ * Check that lexer_advance returns EOF for a position at the end of the source
  * and does not advance the position.
  */
 void test_lexer_advance_out_of_bounds(void)
@@ -302,6 +302,9 @@ void test_lexer_advance_null_source(void)
     }
 }
 
+/*
+ * Check that lexer_advance returns EOF at the end without changing the position.
+ */
 void test_lexer_advance_end_of_source(void)
 {
     const char *source = "abc";
@@ -321,6 +324,9 @@ void test_lexer_advance_end_of_source(void)
     }
 }
 
+/*
+ * Check that successive lexer_advance calls return each byte and reach the end.
+ */
 void test_lexer_advance_multiple(void)
 {
     const char *source = "abc";

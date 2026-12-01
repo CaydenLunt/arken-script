@@ -43,8 +43,9 @@ selection and output. Run `linked_list_tests.exe --list` to list names, or
 `linked_list_tests.exe linked_list.clear_and_reuse` to run one case. The shell
 runner discovers these names automatically. Other suites report
 `linked_list.direct_api`, `validator.function_syntax`, and `validator.delimiters`.
-The lexer also exposes seven individually selected `lexer.peek_*` cases. See the
-[shared test guide](../README.md) for all 19 reported runs and current results.
+The lexer also exposes 14 individually selected `lexer.peek_*` and
+`lexer.advance_*` cases. See the [shared test guide](../README.md) for all 26
+reported runs and current results.
 
 ## Running
 

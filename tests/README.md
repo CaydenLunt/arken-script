@@ -32,8 +32,8 @@ fixture lookup. The temporary directory is printed on exit and retained for revi
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
-| Lexer | 7 | Individually selected byte-peek cases |
-| Total | 19 | Reported runs, not number of assertions |
+| Lexer | 14 | Seven peek and seven advance cases |
+| Total | 26 | Reported runs, not number of assertions |
 
 The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
@@ -41,6 +41,7 @@ The validator and direct API executables each remain one reported group.
 
 Lexer results are grouped by test file, then by production function
 (`lexer_peek` or `lexer_advance`), with each scenario listed beneath its function.
+Subsequent function groups within the file have a preceding blank line.
 Keep lexer cases together by function in the registry and use the naming pattern
 `lexer.<function suffix>_<scenario>`, such as `lexer.advance_valid_position`.
 
@@ -52,9 +53,11 @@ produces a nonzero runner exit status.
 
 ## Verification status
 
-On November 29, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
+On November 30, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
 developer environment compiled with `/std:c11 /W4 /WX /TC` and reported
-**19 passed, 0 failed**, including seven separate lexer results.
+**26 passed, 0 failed**, including 14 separate lexer results. The advance case
+named `out_of_bounds` currently duplicates the exact-end case; see the
+[lexer test guide](lexer/README.md) for coverage gaps.
 
 The GitHub Actions workflow is configured to run the same script with GCC on
 Ubuntu. This local result does not establish the current remote CI result.

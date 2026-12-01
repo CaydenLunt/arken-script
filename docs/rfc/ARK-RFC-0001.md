@@ -425,6 +425,33 @@ Initial verification strategy:
 
 This table is a preliminary verification plan, not a complete per-requirement traceability matrix. Testing alone cannot establish soundness of the ownership model. No implementation is certified by this RFC.
 
+### 13.1 Open documentation review items
+
+The November 30, 2026 documentation review identified the following work before
+baseline approval. These are review notes, not new normative requirements or
+changes to existing requirement IDs.
+
+- AS-VER-002 and AS-VER-005: complete per-requirement verification methods,
+  objective acceptance criteria, dependencies, milestones, and status. The
+  visualization matrix and implementation guides currently provide only partial
+  traceability.
+- AS-VER-001: review normative prose outside the requirement tables. Examples
+  include explicit structure layouts in section 5, memory-safety prerequisites
+  in section 6, semaphore distinctions in section 8, watchdog recovery limits in
+  section 9, wire padding in section 10, and security obligations in section 14.
+  Map each obligation to an existing requirement or propose a new ID for owner
+  approval; no IDs are assigned or retired by this review.
+- AS-SYN-004 and AS-SYN-012 overlap on period-based access. Clarify their distinct
+  verification scope or document an approved supersession while preserving both
+  IDs in the historical record.
+- AS-SYN-001 and AS-SYN-003 still need objective boundaries for "Java-inspired"
+  syntax and "applicable statements" in planned RFC 0002. Other semantic and
+  timing details remain subject to the subordinate RFCs and open decisions in
+  section 16.
+
+Current implementation and test counts belong in the linked implementation
+guides and test guide, rather than being evidence of foundational conformance.
+
 ## 14. Security considerations
 
 Unsafe code and foreign libraries can invalidate safe-code guarantees if their contracts are violated. Packet decoders MUST treat network input as untrusted and validate lengths before accessing fields. Watchdog callbacks MUST NOT bypass synchronization invariants. Volatile access is not a substitute for atomic synchronization. Distributed execution MUST establish trust boundaries and resource limits before accepting remote work. Memory safety does not guarantee deadlock freedom, timing determinism, or application correctness.

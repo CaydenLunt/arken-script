@@ -8,13 +8,13 @@ WireForge networking. The language design remains a draft.
 The repository contains C frontend prototypes and a shell test runner, not a
 complete compiler or runtime:
 
-- A lexer byte-peek helper, `lexer_peek`, with seven unit tests. Token emission,
+- Two lexer byte-access helpers, `lexer_peek` and `lexer_advance`, with 14 unit tests. Token emission,
   source spans, and a complete lexical grammar are not implemented in this module.
 - A streaming function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
 
 The validator currently uses its own scanning logic; it does not call the new
-lexer helper. There is no standalone compiler executable. Ownership checking,
+lexer helpers. There is no standalone compiler executable. Ownership checking,
 native code generation, concurrency, watchdogs, and WireForge integration remain
 design work. Backend and other unresolved architectural choices remain open.
 
@@ -33,9 +33,10 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 19 test runs: nine linked-list cases, one linked-list API
-group, two validator groups, and seven individual lexer cases. The latest local
-run on November 29, 2026 passed all 19 under MSVC. See the
+The runner reports 26 test runs: nine linked-list cases, one linked-list API
+group, two validator groups, and 14 individual lexer cases. The latest local
+run on November 30, 2026 passed all 26 under MSVC. Lexer results are grouped by
+test file and then by production function. See the
 [test guide](tests/README.md) for setup, reporting, and verification limits.
 
 ## Documentation
