@@ -14,3 +14,17 @@ jobs:
         run: bash tests/run-tests.sh
         env:
           CC: gcc
+
+  formatter-tests:
+    name: VS Code formatter tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/vscode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run formatter tests
+        run: npm test

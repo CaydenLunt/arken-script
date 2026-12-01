@@ -52,6 +52,21 @@ This function does not parse classes, expressions, or statements, validate escap
 spellings or character-literal length, or establish that the file has valid Arken
 syntax. These remain outside the implemented grammar.
 
+## Relationship to editor tooling
+
+The [VS Code extension](../../../../tools/vscode/README.md) does not call either
+validator API. Its highlighting and snippets cover draft examples beyond this
+function-syntax subset, so highlighted source may still be rejected here.
+The JavaScript formatter independently scans delimiters, comments and literals;
+it leaves malformed delimiters, unterminated tokens and raw-newline literals
+unchanged. That conservative behavior does not define the language grammar.
+
+The C diagnostic structure is available to C callers, but the extension has no
+compiler diagnostics integration. A suitable tooling interface and source-location
+contract remain prerequisites. See the
+[extension verification record](../../../../tools/vscode/tests/VERIFICATION.md)
+for editor checks, which are separate from the C tests below.
+
 ## Running the tests
 
 From the repository root:

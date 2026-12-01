@@ -1,0 +1,69 @@
+# Extension acceptance verification
+
+Verified November 30, 2026 (America/New_York), on Windows with Node 24.15.0,
+VS Code 1.148.0 and the official VSCE 3.9.2 packager.
+
+| Proposed criterion | Evidence | Result |
+|---|---|---|
+| Repository source | Source and assets imported from owner-supplied 0.2.0 VSIX into `tools/vscode/`; patch version 0.2.1. | Pass |
+| Recognition, grammar, snippets, icon, formatter | Manifest and source inspection; packaged assets checked; real host recognition and formatter tests. | Pass for inclusion and tested behavior |
+| Packaging and installation documentation | Extension README; successful package command and isolated installation. | Pass |
+| Formatting and installation in VS Code | Installed final VSIX and exercised actual extension host APIs in VS Code 1.148.0. | Pass |
+| Provisional grammar and deferred diagnostics | README traceability and provisional spelling inventory; entry point registers only formatting. RFCs unchanged. | Pass for current draft baseline |
+
+## Commands and results
+
+Run from `tools/vscode/`:
+
+- `node --test tests/formatter.test.js`: six test groups passed, zero failures.
+- `npm.cmd run package`: passed, 11 archive files, approximately 85.1 KB.
+  Sandbox npm-cache access failed; the approved run with cache access succeeded.
+  A version-qualified offline npx attempt also failed on an uncached transitive
+  package. The final command uses the existing unqualified VSCE cache and passed.
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-vscode.ps1`:
+  passed against the final package, exit code 0. Installation, version discovery,
+  activation, `.ark` language selection, formatting edits, saved CRLF content,
+  idempotence, malformed literal preservation and packaged assets passed.
+- `git diff --check` from the repository root: passed.
+
+Recorded VSIX SHA-256 (the archive tested on November 30, 2026):
+`F3D5318457FDA04C3CF116F29C4A6942E36AE4F9F666880A54CC199FE61CF42A`
+
+This hash identifies the archive rebuilt and installed by the combined runner
+after the documentation update. A future rebuild needs its own artifact hash
+and installation result.
+
+Final isolated artifacts are retained locally under
+`.test-vscode/2a0c326e5fcc4547a965a924bd3724e4/`, including `passed.json`,
+`stdout.log`, `stderr.log`, the installed extension and formatted fixture.
+Generated artifacts are not tracked. The extension host used the installed
+package directory as its development target; it did not use the source folder.
+
+An initial host run found test harness assumptions about absent formatting edits
+and process exit-code retention. Those were corrected and subsequent runs passed.
+VS Code emitted unrelated built-in extension/account/mutex warnings; the final
+test process exited successfully and wrote its success record.
+
+## Limits and unresolved decisions
+
+Highlighting appearance, completion-menu snippet insertion and theme-dependent
+icon rendering were not manually inspected. The automated host check verifies
+asset presence, not visual appearance or TextMate tokenization. The README gives
+visual smoke-check steps. The declared minimum VS Code version was not tested.
+The combined runner also reran the C suite: 26 passed, zero failed under MSVC.
+
+Exact lexical syntax remains subject to RFC 0002; tooling diagnostics await a
+suitable interface and RFC 0005 decisions. The formatter is conservative editor
+behavior, not a language specification. No normative requirements or IDs changed.
+Related existing IDs are mapped in the [extension guide](../README.md#provisional-grammar-and-traceability).
+The [repository test guide](../../../tests/README.md#separate-vs-code-extension-checks)
+explains how these checks relate to the C suite and current CI coverage.
+
+## Combined runner verification
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-all.ps1` from
+the repository root passed all four stages and exited 0 on November 30, 2026.
+It found Git Bash and initialized the installed Visual Studio C++ environment,
+then ran 26 C tests, six formatter groups, packaging, and the real VS Code host
+checks against the rebuilt archive identified above. See the
+[runner instructions](../../../tests/README.md#run-all-checks-on-windows).

@@ -5,8 +5,9 @@ WireForge networking. The language design remains a draft.
 
 ## Current implementation
 
-The repository contains C frontend prototypes and a shell test runner, not a
-complete compiler or runtime:
+The repository contains C frontend prototypes, a shell test runner, and a
+VS Code extension. It does not yet contain a complete compiler or runtime.
+The implemented frontend components are:
 
 - Two lexer byte-access helpers, `lexer_peek` and `lexer_advance`, with 14 unit tests. Token emission,
   source spans, and a complete lexical grammar are not implemented in this module.
@@ -18,7 +19,20 @@ lexer helpers. There is no standalone compiler executable. Ownership checking,
 native code generation, concurrency, watchdogs, and WireForge integration remain
 design work. Backend and other unresolved architectural choices remain open.
 
-## Tests
+## Run all checks on Windows
+
+From the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-all.ps1
+```
+
+The [combined runner](tests/run-all.ps1) runs C tests, formatter tests, VSIX
+packaging and isolated VS Code integration checks, then prints a stage summary.
+See the [test guide](tests/README.md#run-all-checks-on-windows) for prerequisites,
+options and failure behavior.
+
+## C frontend tests
 
 From a Bash shell at the repository root, with a C compiler available:
 
@@ -46,3 +60,26 @@ test file and then by production function. See the
 - [Validator grammar, diagnostics, and limitations](docs/compiler/frontend/validator/README.md)
 - [Lexer test cases](tests/lexer/README.md)
 - [Linked-list tests and adapter behavior](tests/linked_list/README.md)
+
+## VS Code extension
+
+[Arken Script Language Support 0.2.1](tools/vscode/README.md) provides `.ark`
+recognition, provisional TextMate highlighting, snippets, an icon, and conservative
+indentation formatting. Source is in `tools/vscode/`. The guide covers packaging,
+installation, editor settings, and development. No compiler diagnostics are
+integrated; highlighted syntax does not imply compiler support or approval.
+
+From `tools/vscode/`:
+
+```sh
+npm test
+npm run package
+code --install-extension arken-script-0.2.1.vsix
+```
+
+Packaging needs Node.js/npm and a cached official VSCE packager; see the guide
+for setup. The generated VSIX is ignored by Git. Six formatter test groups and
+installation/formatting checks in VS Code 1.148.0 passed on November 30, 2026.
+These are separate from the C test totals and are not currently run by CI. See
+the [verification record](tools/vscode/tests/VERIFICATION.md) for exact commands,
+artifact identity, and limits, including unverified visual appearance.

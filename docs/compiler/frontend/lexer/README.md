@@ -42,6 +42,11 @@ The existing validator uses an independent scanner. Connecting it to this module
 has not been implemented. RFC 0002 is planned, so these helpers do not settle
 Arken's lexical grammar or source-encoding policy.
 
+The [VS Code extension](../../../../tools/vscode/README.md) uses an independent,
+provisional TextMate grammar. It does not consume these C helpers, compiler tokens
+or source spans. Editor highlighting is not evidence that token emission or
+RFC 0002 grammar implementation is complete.
+
 ## Verification and traceability
 
 The [14 lexer tests](../../../../tests/lexer/README.md) include seven peek cases
