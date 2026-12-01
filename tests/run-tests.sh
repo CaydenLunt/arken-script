@@ -65,6 +65,13 @@ run_test() {
     local name="$1"
     local label="${name#*.}"
     local log="$build/$name.log"
+    local indent='    '
+    case "$name" in
+        lexer.*)
+            label="${label#*_}"
+            indent='      '
+            ;;
+    esac
     label="${label//_/ }"
     case "$name" in
         validator.function_syntax) label='Function syntax (braces.ark + positive/negative cases)' ;;
@@ -72,12 +79,12 @@ run_test() {
     esac
     shift
     if "$@" > "$log" 2>&1; then
-        printf '  [PASS] %s\n' "$label"
+        printf '%s[PASS] %s\n' "$indent" "$label"
         passed=$((passed + 1))
     else
         local status=$?
-        printf '  [FAIL] %s (exit %s)\n' "$label" "$status"
-        sed 's/^/         /' "$log"
+        printf '%s[FAIL] %s (exit %s)\n' "$indent" "$label" "$status"
+        sed "s/^/${indent}       /" "$log"
         failed+=("$name")
     fi
 }
@@ -101,8 +108,19 @@ run_test validator.delimiters "$build/delimiter_tests.exe" \
 section 'Lexer'
 printf '  test_lexer.c\n'
 test_names="$("$build/lexer_tests.exe" --list)"
+lexer_function=''
 while IFS= read -r test_case; do
     test_case="${test_case%$'\r'}"
+    # Lexer case names use lexer.<function suffix>_<scenario>.
+    case_suffix="${test_case#lexer.}"
+    case_function="lexer_${case_suffix%%_*}"
+    if [[ "$case_function" != "$lexer_function" ]]; then
+        if [[ -n "$lexer_function" ]]; then
+            printf '\n'
+        fi
+        printf '    %s\n' "$case_function"
+        lexer_function="$case_function"
+    fi
     run_test "$test_case" "$build/lexer_tests.exe" "$test_case"
 done <<< "$test_names"
 printf '\n============================================================\n'

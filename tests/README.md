@@ -39,6 +39,11 @@ The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
 The validator and direct API executables each remain one reported group.
 
+Lexer results are grouped by test file, then by production function
+(`lexer_peek` or `lexer_advance`), with each scenario listed beneath its function.
+Keep lexer cases together by function in the registry and use the naming pattern
+`lexer.<function suffix>_<scenario>`, such as `lexer.advance_valid_position`.
+
 Successful test output is saved in per-case logs; the terminal displays a `[PASS]`
 line for each run. Failures display `[FAIL]`, the exit status, and the captured
 output. The final summary counts successful and failed runs. Compilation failure
