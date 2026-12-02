@@ -69,6 +69,9 @@ run_test() {
     case "$name" in
         lexer.*)
             label="${label#*_}"
+            if [[ "$name" == lexer.peek_n_ahead_* ]]; then
+                label="${name#lexer.peek_n_ahead_}"
+            fi
             indent='      '
             ;;
     esac
@@ -114,6 +117,9 @@ while IFS= read -r test_case; do
     # Lexer case names use lexer.<function suffix>_<scenario>.
     case_suffix="${test_case#lexer.}"
     case_function="lexer_${case_suffix%%_*}"
+    if [[ "$case_suffix" == peek_n_ahead_* ]]; then
+        case_function='lexer_peek_n_ahead'
+    fi
     if [[ "$case_function" != "$lexer_function" ]]; then
         if [[ -n "$lexer_function" ]]; then
             printf '\n'

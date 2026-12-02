@@ -9,7 +9,8 @@ The repository contains C frontend prototypes, a shell test runner, and a
 VS Code extension. It does not yet contain a complete compiler or runtime.
 The implemented frontend components are:
 
-- Two lexer byte-access helpers, `lexer_peek` and `lexer_advance`, with 14 unit tests. Token emission,
+- Three lexer byte-access helpers, `lexer_peek`, `lexer_advance`, and
+  `lexer_peek_n_ahead`, with 15 test runs (including 17 lookahead scenarios). Token emission,
   source spans, and a complete lexical grammar are not implemented in this module.
 - A streaming function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
@@ -47,9 +48,9 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 26 test runs: nine linked-list cases, one linked-list API
-group, two validator groups, and 14 individual lexer cases. The latest local
-run on November 30, 2026 passed all 26 under MSVC. Lexer results are grouped by
+The runner reports 27 test runs: nine linked-list cases, one linked-list API
+group, two validator groups, and 15 lexer runs. The latest local
+run on December 1, 2026 passed all 27 under MSVC. Lexer results are grouped by
 test file and then by production function. See the
 [test guide](tests/README.md) for setup, reporting, and verification limits.
 

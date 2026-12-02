@@ -1,30 +1,51 @@
 #include "lexer.h"
-#include <stddef.h>
 #include <stdio.h>
 
-/* Read a byte without advancing position. A non-null source must provide at
- * least length readable bytes. Returns the unsigned byte value, or EOF for a
- * null source or position >= length. Include <stdio.h> when comparing with EOF. */
+/* Zero-distance lookahead shares all source and bounds checks. */
 int lexer_peek(const char *source, size_t length, size_t position)
 {
-    if (source == NULL || position >= length)
-    {
-        return EOF;
-    }
-
-    return (unsigned char)source[position];
+    return lexer_peek_n_ahead(source, length, position, 0);
 }
 
-/* Return the current unsigned byte value and advance *position by one.
- * A non-null source must provide at least length readable bytes; a non-null
- * position must point to a valid writable size_t. Returns EOF for a null source,
- * null position, or *position >= length, leaving the position unchanged. */
+/* Reject null pointers before dereferencing; advance only after a byte is read.
+ * Non-null pointer validity remains the caller's responsibility. */
 int lexer_advance(const char *source, size_t length, size_t *position)
 {
-    if (position == NULL || source == NULL || *position >= length)
+    int result;
+
+    if (source == NULL)
+    {
+        return LEXER_INVALID_SOURCE;
+    }
+    if (position == NULL)
+    {
+        return LEXER_INVALID_ARGUMENT;
+    }
+
+    result = lexer_peek(source, length, *position);
+    if (result >= 0)
+    {
+        ++*position;
+    }
+    return result;
+}
+
+/* Shared byte reader: validate before adding offsets or accessing the buffer.
+ * Return contracts and check precedence are documented in lexer.h. */
+int lexer_peek_n_ahead(const char *source, size_t length, size_t position, size_t n)
+{
+    if (source == NULL)
+    {
+        return LEXER_INVALID_SOURCE;
+    }
+    if (position >= length)
     {
         return EOF;
     }
+    if (n >= length - position)
+    {
+        return LEXER_OUT_OF_BOUNDS;
+    }
 
-    return lexer_peek(source, length, (*position)++);
+    return (unsigned char)source[position + n];
 }

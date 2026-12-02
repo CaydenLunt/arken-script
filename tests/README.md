@@ -69,15 +69,15 @@ fixture lookup. The temporary directory is printed on exit and retained for revi
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
-| Lexer | 14 | Seven peek and seven advance cases |
-| Total | 26 | Reported runs, not number of assertions |
+| Lexer | 15 | Seven peek cases, seven advance cases, and one lookahead group (17 scenarios) |
+| Total | 27 | Reported runs, not number of assertions |
 
 The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
 The validator and direct API executables each remain one reported group.
 
 Lexer results are grouped by test file, then by production function
-(`lexer_peek` or `lexer_advance`), with each scenario listed beneath its function.
+(`lexer_peek`, `lexer_advance`, or `lexer_peek_n_ahead`), with each test listed beneath its function.
 Subsequent function groups within the file have a preceding blank line.
 Keep lexer cases together by function in the registry and use the naming pattern
 `lexer.<function suffix>_<scenario>`, such as `lexer.advance_valid_position`.
@@ -89,6 +89,18 @@ stops execution and displays the build log. Either compilation or test failure
 produces a nonzero runner exit status.
 
 ## Verification status
+
+On December 1, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
+developer environment passed all 27 runs with `/std:c11 /W4 /WX /TC`.
+The added `lexer.peek_n_ahead_boundaries` run checks 17 scenarios, including
+arbitrary lookahead, zero distance, EOF boundaries, invalid positions, null and
+empty input, overflow-sized distances, embedded zero, and unsigned bytes.
+Lookahead error checks use `LEXER_INVALID_SOURCE` and `LEXER_OUT_OF_BOUNDS`
+from `lexer.h` and verify null-source, EOF, and lookahead-error precedence.
+Zero-distance fixtures also verify the peek/advance contract and unchanged offsets
+on failure. Advance tests check `LEXER_INVALID_ARGUMENT` for a null position
+pointer and source/argument/EOF precedence.
+No multi-gigabyte buffer was allocated; large valid offsets were not runtime-tested.
 
 On November 30, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
 developer environment compiled with `/std:c11 /W4 /WX /TC` and reported
@@ -106,7 +118,7 @@ See [lexer tests](lexer/README.md), [linked-list tests](linked_list/README.md), 
 
 ## Separate VS Code extension checks
 
-The 26 runs above cover the C frontend only. The editor extension has its own
+The 27 current runs above cover the C frontend only. The editor extension has its own
 checks in [tools/vscode/tests](../tools/vscode/tests), independent of the shell
 runner. From the repository root:
 

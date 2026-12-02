@@ -134,7 +134,7 @@ void test_lexer_peek_empty_source(void)
 }
 
 /*
- * Check that lexer_peek returns EOF for a null source.
+ * Check that lexer_peek returns LEXER_INVALID_SOURCE for a null source.
  */
 void test_lexer_peek_null_source(void)
 {
@@ -147,10 +147,10 @@ void test_lexer_peek_null_source(void)
     int result = lexer_peek(source, length, position);
 
     /* Assert */
-    if (result != EOF)
+    if (result != LEXER_INVALID_SOURCE)
     {
         printf("%s failed: expected %d, got %d\n",
-               __func__, EOF, result);
+               __func__, LEXER_INVALID_SOURCE, result);
         exit(EXIT_FAILURE);
     }
     else
@@ -259,7 +259,7 @@ void test_lexer_advance_out_of_bounds(void)
 }
 
 /*
- * Check that lexer_advance returns EOF for a null position and does not advance.
+ * Check that lexer_advance returns LEXER_INVALID_ARGUMENT for a null position and does not advance.
  */
 void test_lexer_advance_null_position(void)
 {
@@ -269,9 +269,11 @@ void test_lexer_advance_null_position(void)
 
     int result = lexer_advance(source, length, position);
 
-    if (result != EOF)
+    if (result != LEXER_INVALID_ARGUMENT ||
+        lexer_advance(NULL, 0, NULL) != LEXER_INVALID_SOURCE ||
+        lexer_advance(source, 0, NULL) != LEXER_INVALID_ARGUMENT)
     {
-        printf("%s failed: expected %d, got %d\n", __func__, EOF, result);
+        printf("%s failed: expected %d, got %d\n", __func__, LEXER_INVALID_ARGUMENT, result);
         exit(EXIT_FAILURE);
     }
     else
@@ -281,7 +283,7 @@ void test_lexer_advance_null_position(void)
 }
 
 /*
- * Check that lexer_advance returns EOF for a null source and does not advance.
+ * Check that lexer_advance returns LEXER_INVALID_SOURCE for a null source and does not advance.
  */
 void test_lexer_advance_null_source(void)
 {
@@ -291,9 +293,9 @@ void test_lexer_advance_null_source(void)
 
     int result = lexer_advance(source, length, &position);
 
-    if (result != EOF || position != 0)
+    if (result != LEXER_INVALID_SOURCE || position != 0)
     {
-        printf("%s failed: expected %d and position 0, got %d and position %zu\n", __func__, EOF, result, position);
+        printf("%s failed: expected %d and position 0, got %d and position %zu\n", __func__, LEXER_INVALID_SOURCE, result, position);
         exit(EXIT_FAILURE);
     }
     else
@@ -348,6 +350,72 @@ void test_lexer_advance_multiple(void)
     }
 }
 
+static void test_lexer_peek_n_ahead_boundaries(void)
+{
+    /* Arrange: explicit lengths exclude string terminators. */
+    static const unsigned char bytes[] = {'a', 0, 0xFF};
+    static const struct
+    {
+        const char *name;
+        const char *source;
+        size_t length;
+        size_t position;
+        size_t n;
+        int expected;
+    } cases[] = {
+        {"zero distance", "abcd", 4, 1, 0, 'b'},
+        {"one ahead", "abcd", 4, 1, 1, 'c'},
+        {"multiple ahead", "abcd", 4, 1, 2, 'd'},
+        {"exact end", "abcd", 4, 1, 3, LEXER_OUT_OF_BOUNDS},
+        {"past end", "abcd", 4, 1, 4, LEXER_OUT_OF_BOUNDS},
+        {"last byte", "abcd", 4, 3, 0, 'd'},
+        {"past last byte", "abcd", 4, 3, 1, LEXER_OUT_OF_BOUNDS},
+        {"position at end", "abcd", 4, 4, 0, EOF},
+        {"position past end", "abcd", 4, 5, 0, EOF},
+        {"empty", "", 0, 0, 0, EOF},
+        {"null source", NULL, 1, 0, 0, LEXER_INVALID_SOURCE},
+        {"null before EOF", NULL, 0, 0, (size_t)-1, LEXER_INVALID_SOURCE},
+        {"EOF before lookahead", "abcd", 4, 4, (size_t)-1, EOF},
+        {"overflowing distance", "abcd", 4, 1, (size_t)-1, LEXER_OUT_OF_BOUNDS},
+        {"maximum position", "abcd", 4, (size_t)-1, 2, EOF},
+        {"embedded zero", (const char *)bytes, sizeof bytes, 0, 1, 0},
+        {"unsigned byte", (const char *)bytes, sizeof bytes, 0, 2, 255},
+    };
+    size_t index;
+
+    for (index = 0; index < sizeof cases / sizeof cases[0]; ++index)
+    {
+        /* Act */
+        int result = lexer_peek_n_ahead(cases[index].source, cases[index].length,
+                                      cases[index].position, cases[index].n);
+
+        /* Assert */
+        if (result != cases[index].expected)
+        {
+            printf("%s failed (%s): expected %d, got %d\n", __func__,
+                   cases[index].name, cases[index].expected, result);
+            exit(EXIT_FAILURE);
+        }
+        if (cases[index].n == 0)
+        {
+            /* Arrange / Act: the same fixture applies to all current-byte reads. */
+            size_t position = cases[index].position;
+            int peek_result = lexer_peek(cases[index].source, cases[index].length, position);
+            int advance_result = lexer_advance(cases[index].source, cases[index].length, &position);
+            size_t expected_position = cases[index].position + (cases[index].expected >= 0);
+
+            /* Assert: match the contract and preserve position on failure. */
+            if (peek_result != cases[index].expected ||
+                advance_result != cases[index].expected || position != expected_position)
+            {
+                printf("%s failed shared contract (%s)\n", __func__, cases[index].name);
+                exit(EXIT_FAILURE);
+            }
+        }
+    }
+    printf("%s passed (17 scenarios)\n", __func__);
+}
+
 /*
  * List or run individual cases so the runner reports each test separately.
  */
@@ -372,6 +440,7 @@ int main(int argc, char **argv)
         {"lexer.advance_null_source", test_lexer_advance_null_source},
         {"lexer.advance_end_of_source", test_lexer_advance_end_of_source},
         {"lexer.advance_multiple", test_lexer_advance_multiple},
+        {"lexer.peek_n_ahead_boundaries", test_lexer_peek_n_ahead_boundaries},
     };
     size_t index;
 
