@@ -6,6 +6,68 @@ Assist the project owner as a programming language architect, compiler engineer 
 
 Read `docs/rfc/ARK-RFC-0001.md` and relevant subordinate RFCs before proposing changes. Inspect actual repository contents; never invent interfaces or implementation status. Treat draft normative requirements and illustrative syntax as proposals unless explicitly approved. Report contradictions instead of silently resolving them.
 
+## Documentation navigation and source authority
+
+All paths below are relative to the repository root. Start with [README.md](README.md) for the project overview and current implementation, [the RFC index](docs/rfc/README.md) for specification status, and [ARK-RFC-0001](docs/rfc/ARK-RFC-0001.md) for foundational requirements. Then read the relevant documents in the tables below before modifying code or requirements. Inspect the current branch: an RFC marked planned may not have a file yet.
+
+### Language design and requirements
+
+| Task or subject | Foundational RFC 0001 section | Detailed RFC |
+|---|---|---|
+| Design goals and architectural constraints | §1–2 | RFC 0001 |
+| Tokens, comments, identifiers, grammar, declarations, imports, member access | §3 | 0002 — planned |
+| Primitive types, conversions, control flow, classes, interfaces, generics, dispatch | §4–5 | 0003 — planned; syntax also 0002 |
+| Ownership, borrowing, lifetimes, allocation, destruction, unsafe code and pointers | §6 | 0004 — planned |
+| Typed errors, Result, propagation, assertions and failure semantics | §7 | 0003/0005 — relevant planned RFCs; exact allocation of error semantics remains open |
+| Concurrency, async, semaphores, permits and memory ordering | §8 | 0006 — planned |
+| Watchdog policies, deadlines, heartbeat and fault detection | §9 | 0007 — planned |
+| WireForge networking, packet layouts, serialization and protocol validation | §10 | 0008 — planned |
+| Distributed execution, remote work, trust and workload negotiation | §11 | 0009 — planned |
+| Compiler stages, native generation, ABI, C interoperability and diagnostics | §12 | 0005 — planned |
+| Token/AST/control-flow visualization, scopes, lifetime and coverage analysis | §12.1 | 0002 and 0005 — planned |
+| Structured docstrings, generated tests, documentation, contracts, coverage and benchmarks | §12.2 | [ARK-RFC-0010](docs/rfc/ARK-RFC-0010.md) — draft |
+| Verification, requirement IDs, traceability and review gaps | §13–13.1 | RFC 0001 and applicable subordinate RFC |
+| Security, milestones and unresolved design decisions | §14–16 | RFC 0001 and applicable subordinate RFC |
+
+For planned RFCs, consult the index and RFC 0001 rather than assuming the numbered document exists. Do not infer finalized grammar or semantics from examples. For annotation work, read RFC 0010 together with the relevant type, ownership, error or compiler requirements. Native application tests proposed in RFC 0010 are distinct from the existing C compiler test suite.
+
+### Current compiler implementation
+
+| Task | Read first | Source and related tests |
+|---|---|---|
+| Lexer byte access, peek, advance, lookahead | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
+| Function syntax validator and delimiter checking | [Validator documentation](docs/compiler/frontend/validator/README.md) | `compiler/frontend/validator/validator.c`, `validator.h` in the same directory; `tests/validator/` |
+| Validator linked-list implementation and adapter | [Linked-list tests and API scope](tests/linked_list/README.md), validator documentation | `compiler/frontend/validator/linked_list.c`, `linked_list.h` in the same directory; `tests/linked_list/` |
+| Experimental source examples | Validator documentation and RFC 0001 §3 | `compiler/example_files/braces.ark`, `compiler/example_files/example.ark` |
+
+The lexer helpers are not a complete tokenizer; the validator implements an experimental subset, not a finalized parser. Verify actual interfaces in headers and source. For new components, consult applicable RFCs and inspect `docs/compiler/` for additional documentation before adding a new guide.
+
+### Testing, CI and editor tooling
+
+| Task | Read first | Source or execution entry point |
+|---|---|---|
+| C test execution, case selection and result reporting | [Test guide](tests/README.md) | `tests/run-tests.sh` |
+| Combined Windows verification | [Test guide](tests/README.md), [extension verification](tools/vscode/tests/VERIFICATION.md) | `tests/run-all.ps1` |
+| CI test configuration | [Test guide](tests/README.md) | `.github/workflows/tests.yml` |
+| VS Code syntax, snippets, formatter, packaging and installation | [Extension guide](tools/vscode/README.md) | `tools/vscode/package.json`, `extension.js`, `formatter.js`, `language-configuration.json`, `syntaxes/arken.tmLanguage.json`, `snippets/arken.json` (all under `tools/vscode/`, except the already-qualified manifest) |
+| VS Code verification and known limitations | [Extension verification record](tools/vscode/tests/VERIFICATION.md) | `tools/vscode/tests/formatter.test.js`, `tools/vscode/tests/extension-host.js`, `tools/vscode/tests/test-vscode.ps1` |
+
+The editor grammar is provisional and independent of the C frontend. Editor recognition and formatting tests do not establish language conformance. Historical test records are evidence of the documented run only; do not report them as newly executed tests.
+
+### Other repository areas
+
+- `docs/architecture/` and `docs/specification/`: reserved documentation directories; inspect their contents before relying on them. At the time of this map they contain only placeholders.
+- `runtime/`, `stdlib/`, `examples/`: reserved implementation/example directories, currently placeholders. Do not assume an implemented runtime or standard library.
+- WireForge and WireForge-TFTP: external project repositories listed under Architecture under consideration; inspect their actual code and documentation before specifying integration.
+- `LICENSE`: consult for licensing questions and reuse.
+
+### How to use and maintain this map
+
+1. Read the applicable RFC requirements and status, then the component guide, source/header and associated tests. Use RFC 0001 §16 and subordinate open decisions to identify unsettled behavior.
+2. Treat approved requirements as design authority, draft RFCs as proposals, source as evidence of current implementation, and actual test results as evidence only for the tested artifact. If these disagree, report the discrepancy and affected IDs; do not silently resolve it.
+3. If an expected document is missing, inspect the current repository tree and RFC index; report the missing specification rather than inventing it.
+4. When adding, moving or superseding an RFC or component guide, update the RFC index and this navigation map as applicable, plus affected cross-references and traceability records. Keep detailed semantics in RFCs rather than duplicating them here.
+
 ## Established constraints
 
 - Object orientation is required; Java-inspired syntax and Rust-inspired design are foundational.
@@ -49,6 +111,7 @@ If access fails, report it. Distributed execution is a future capability, not a 
 - 0007: Watchdogs and fault detection
 - 0008: WireForge integration and binary packets
 - 0009: Distributed execution
+- 0010: Integrated documentation, testing and behavioral contracts (draft)
 
 Subordinate RFCs should cover motivation, scope, non-goals, terminology, normative requirements, semantics, examples, edge cases, security, verification, dependencies, alternatives and open decisions as applicable. Mark drafts clearly.
 

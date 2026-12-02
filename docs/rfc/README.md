@@ -11,6 +11,7 @@
 | 0007 | Watchdogs and fault detection | Planned |
 | 0008 | WireForge integration and binary packets | Planned |
 | 0009 | Distributed execution | Planned |
+| [0010](ARK-RFC-0010.md) | Integrated documentation, testing and behavioral contracts | Draft |
 
 Planned RFCs are not approved specifications.
 
@@ -39,3 +40,5 @@ is still planned. No new normative requirements follow from the extension.
 See the [extension verification record](../../tools/vscode/tests/VERIFICATION.md)
 for the tested artifact and local results. These checks are separate from the
 [C test suite](../../tests/README.md) and do not establish language conformance.
+
+RFC 0010 proposes structured documentation annotations, compiler-generated tests, native documentation and verification tooling, and behavioral contracts. RFC 0001 section 12.2 records the foundational proposals. Exact syntax and enforcement semantics remain subject to owner approval; implementation is not claimed.

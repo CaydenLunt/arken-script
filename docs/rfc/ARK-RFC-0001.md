@@ -37,6 +37,7 @@ The requirements below are proposed normative requirements, not claims about an 
 - AS-DP-011: Progressive abstraction from safe objects to raw memory.
 - AS-DP-012: Runtime observability and fault detection.
 - AS-DP-013: Abstraction without unnecessary overhead.
+- AS-DP-014: Integrated documentation and executable behavioral examples (proposed; RFC 0010).
 
 ## 3. Syntax and modules
 
@@ -377,7 +378,7 @@ Proposed pipeline: source -> lexer -> parser -> AST -> semantic analysis -> owne
 
 Visualization is a compiler tooling capability, not a runtime dependency. Token visualization consumes lexer output; AST visualization consumes parser output; control flowcharts consume parsed and analyzed control flow. Detailed lexical metadata and compiler visualization interfaces belong in ARK-RFC-0002 and ARK-RFC-0005 respectively. Exact command-line spellings (for example, `arkc main.ark --flowchart`), output schemas and format priorities remain open.
 
-Future analysis proposals include developer-defined execution contracts, static verification where possible, and human-readable and machine-readable reports distinguishing proven, violated and unverifiable constraints. Contract syntax and proof semantics require separate approval; these proposals are not initial compiler requirements.
+Behavioral contracts and verification reports are proposed in section 12.2 and RFC 0010. Static proof semantics require separate approval and are not initial compiler requirements.
 
 | Requirement | Verification method and acceptance criterion | Dependencies / milestone | Status |
 |---|---|---|---|
@@ -393,6 +394,21 @@ Future analysis proposals include developer-defined execution contracts, static 
 | AS-VIS-010 | Test: supported exports parse and preserve graph nodes and edges. | AS-VIS-002–004 / 3 and later | Draft |
 | AS-VIS-011 | Test: visualization is emitted when requested and not emitted by default. | AS-VIS-002 / 2 | Draft |
 | AS-VIS-012 | Analysis and test: visualization is read-only with respect to compilation semantics; enabled and disabled builds pass the same behavioral fixtures. | AS-CMP-008 / 2 and later | Draft |
+
+### 12.2 Integrated documentation, testing and behavioral contracts
+
+Structured documentation and native testing are foundational design objectives. [ARK-RFC-0010](ARK-RFC-0010.md) proposes detailed semantics and verification.
+
+| ID | Proposed foundational requirement |
+|---|---|
+| AS-DOC-001 | The compiler MUST parse structured declaration annotations. |
+| AS-DOC-003 | The toolchain MUST generate API documentation from analyzed declarations and annotations. |
+| AS-TST-001 | The compiler MUST derive an executable test case from each valid declarative behavioral example. |
+| AS-TST-004 | The toolchain MUST support explicit test execution without an external testing framework. |
+| AS-TST-007 | Production builds MUST exclude test-only generated code and fixtures. |
+| AS-CTR-001 | The language SHOULD support typed preconditions, postconditions and invariants. |
+
+These are shared requirement IDs, not independent obligations; acceptance criteria, dependencies and milestones are in RFC 0010 section 7. Exact grammar, contract enforcement and toolchain interfaces remain subject to owner approval. Language-native application tests do not replace compiler implementation tests in section 13.
 
 ## 13. Verification and conformance
 
@@ -464,7 +480,7 @@ Unsafe code and foreign libraries can invalidate safe-code guarantees if their c
 ## 15. Implementation milestones
 
 1. Language grammar, type semantics and design decisions.
-2. Minimal compiler: expressions, functions and primitive types.
+2. Minimal compiler: expressions, functions and primitive types; proposed basic annotations, test generation and documentation (RFC 0010).
 3. Object model, modules and control flow.
 4. Ownership, borrowing, destruction and safety analysis.
 5. Native interoperability and standard library.
@@ -474,6 +490,7 @@ Unsafe code and foreign libraries can invalidate safe-code guarantees if their c
 
 ## 16. Open decisions
 
+- Annotation grammar, test comparison, fixtures, contract enforcement, policy configuration and toolchain naming (RFC 0010).
 - Default mutability, numeric aliases, overflow and string representation.
 - Exact ownership, copy, borrowing and lifetime semantics.
 - Class inheritance, dispatch, allocation, destruction and object layout.
@@ -497,6 +514,7 @@ Unsafe code and foreign libraries can invalidate safe-code guarantees if their c
 | ARK-RFC-0007 | Watchdogs and fault detection |
 | ARK-RFC-0008 | WireForge integration and binary packets |
 | ARK-RFC-0009 | Distributed execution |
+| ARK-RFC-0010 | Integrated documentation, testing and behavioral contracts |
 
 ## 18. References
 
