@@ -14,13 +14,13 @@
 
 ## Abstract
 
-Arken Script is a proposed object-oriented, statically typed systems programming language combining Java-inspired syntax with Rust-inspired ownership and memory safety. It is intended to produce native executables, provide predictable resource management, and expose networking capabilities through WireForge. The language emphasizes readable syntax, explicit safety boundaries, concurrency, and runtime fault detection.
+Arken Script is a proposed verification-oriented, statically typed systems programming language with class-based encapsulation combining Java-inspired syntax with Rust-inspired ownership and memory safety. It is intended to produce native executables, provide predictable resource management, and expose networking capabilities through WireForge. The language emphasizes readable syntax, explicit safety boundaries, concurrency, and runtime fault detection.
 
 ## 1. Status and conventions
 
 This document is a project RFC, not an IETF publication. It consolidates the design discussion to date and proposes a baseline for subsequent specifications. MUST and MUST NOT denote mandatory requirements; SHOULD and SHOULD NOT denote recommendations for which justified exceptions may exist; MAY denotes optional behavior. These terms follow the conventions of RFC 2119 and RFC 8174 when capitalized.
 
-The requirements below are proposed normative requirements, not claims about an implemented compiler. The user has explicitly established Java-style syntax, Rust-inspired design, object orientation, and rejection of arrow and double-colon access syntax. Other architectural choices remain subject to approval. Existing requirement identifiers are retained where practical; this consolidated draft supersedes earlier conversational wording only upon approval.
+The requirements below are proposed normative requirements, not claims about an implemented compiler. The user has explicitly established Java-style syntax, Rust-inspired design, class-based encapsulation and explicit composition, and rejection of arrow and double-colon access syntax. Other architectural choices remain subject to approval. Existing requirement identifiers are retained where practical; this consolidated draft supersedes earlier conversational wording only upon approval.
 
 ## 2. Design objectives
 
@@ -38,6 +38,8 @@ The requirements below are proposed normative requirements, not claims about an 
 - AS-DP-012: Runtime observability and fault detection.
 - AS-DP-013: Abstraction without unnecessary overhead.
 - AS-DP-014: Integrated documentation and executable behavioral examples (proposed; RFC 0010).
+- AS-DP-015: Prefer explicit composition, predictable execution and human comprehension over abstraction mechanisms that obscure consequential software behavior.
+- AS-DP-016: Evaluate abstraction features by engineering utility, safety, traceability and execution predictability, not adherence to traditional object-oriented conventions.
 
 ## 3. Syntax and modules
 
@@ -102,7 +104,9 @@ int main() {
 
 Proposed primitive spellings: `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`, `uint32`, `uint64`, `float32`, `float64`, `bool`, `char`, `string`, and `void`. Aliases, Unicode representation, overflow behavior, and default mutability remain open.
 
-## 5. Object model
+## 5. Object model: class-based encapsulation and composition
+
+Classes group state, operations, ownership, resource lifetimes and behavioral contracts. Arken is not intended to implement the full traditional object-oriented feature set. The initial language favors concrete classes, explicit composition and statically resolved method calls. Requirements withdrawn from the baseline retain their identifiers for historical traceability; they impose no implementation obligation. Reconsideration requires an explicit design decision in RFC 0003.
 
 | ID | Requirement |
 |---|---|
@@ -114,25 +118,27 @@ Proposed primitive spellings: `int8`, `int16`, `int32`, `int64`, `uint8`, `uint1
 | AS-OOP-006 | Encapsulation MUST be supported. |
 | AS-OOP-007 | Constructors MUST be supported. |
 | AS-OOP-008 | Deterministic destructors MUST be supported. |
-| AS-OOP-009 | Single class inheritance SHOULD be supported. |
-| AS-OOP-010 | Abstract classes SHOULD be supported. |
-| AS-OOP-011 | Interfaces MUST be supported. |
-| AS-OOP-012 | Multiple interface implementations SHOULD be supported. |
-| AS-OOP-013 | Polymorphism MUST be supported. |
-| AS-OOP-014 | Method overriding MUST be supported where inheritance is available. |
-| AS-OOP-015 | Overrides MUST be explicitly declared. |
-| AS-OOP-016 | Method overloading SHOULD be supported. |
+| AS-OOP-009 | Withdrawn from baseline — single class inheritance is not planned for the initial language. |
+| AS-OOP-010 | Withdrawn from baseline — abstract classes are not planned for the initial language. |
+| AS-OOP-011 | Deferred — language-level interfaces require separate justification and design approval. |
+| AS-OOP-012 | Deferred — multiple interface implementations are outside the initial object model. |
+| AS-OOP-013 | Withdrawn from baseline — subtype polymorphism and implicit runtime method dispatch are not planned. Compile-time generics are distinct and remain supported. |
+| AS-OOP-014 | Withdrawn from baseline — inherited method overriding is not planned. |
+| AS-OOP-015 | Withdrawn from baseline — override declarations are not required without overriding. |
+| AS-OOP-016 | Deferred — method overloading requires separate justification; distinct descriptive names are preferred. |
 | AS-OOP-017 | Generic classes MUST be supported. |
-| AS-OOP-018 | Classes MAY prohibit inheritance. |
-| AS-OOP-019 | Methods MAY prohibit overriding. |
+| AS-OOP-018 | Withdrawn from baseline — class inheritance is not supported initially, so per-class inheritance restrictions are unnecessary. |
+| AS-OOP-019 | Withdrawn from baseline — method overriding is not supported initially. |
 | AS-OOP-020 | Objects MUST obey ownership and lifetime rules. |
 | AS-OOP-021 | The current object MUST be accessible through `this`. |
-| AS-OOP-022 | Derived classes MUST be able to access permitted base implementations. |
-| AS-OOP-023 | Object orientation MUST NOT require garbage collection. |
+| AS-OOP-022 | Withdrawn from baseline — access to base-class implementations is not required. |
+| AS-OOP-023 | Class-based encapsulation MUST NOT require garbage collection. |
 | AS-OOP-024 | Object composition MUST be supported. |
-| AS-OOP-025 | Abstract classes MUST NOT be instantiated. |
-| AS-OOP-026 | Required interface implementations MUST be checked at compile time. |
+| AS-OOP-025 | Withdrawn from baseline — abstract class instantiation is outside the initial object model. |
+| AS-OOP-026 | Deferred — interface implementation checking is conditional on an approved interface model. |
 | AS-OOP-027 | Restricted member access MUST be enforced. |
+| AS-OOP-028 | Initial class method calls MUST resolve to a concrete callable at compile time; implicit subtype-based runtime dispatch MUST NOT be required. |
+| AS-OOP-029 | Composition MUST preserve explicit ownership, borrowing and deterministic resource destruction. |
 
 ```java
 public class Packet {
@@ -146,7 +152,7 @@ public class Packet {
 }
 ```
 
-Classes and structures are proposed to support both stack and heap storage. Structures SHOULD support explicitly specified binary layouts. Class layout, dispatch, inheritance-related borrowing, destructor ordering and object slicing require a dedicated object-model RFC.
+Classes and structures are proposed to support both stack and heap storage. Structures SHOULD support explicitly specified binary layouts. Class layout, generic specialization, composition-related borrowing, allocation and destructor ordering require a dedicated object-model RFC. Explicit indirect calls and runtime-selected behavior (for example, tagged variants or function pointers) are separate design questions; excluding implicit subtype dispatch does not prohibit all indirect execution. Generic implementation strategy remains open.
 
 ## 6. Ownership, memory and pointers
 
@@ -430,7 +436,7 @@ Initial verification strategy:
 |---|---|
 | Syntax | Compile valid period access; reject arrow and double-colon access. |
 | Types | Reject incompatible assignments and implicit lossy conversions. |
-| Object model | Reject private access and invalid overrides; verify dispatch. |
+| Object model | Reject private access and unsupported inheritance/overriding; verify concrete method resolution, composition and deterministic destruction. |
 | Ownership | Reject use-after-move, dangling references and conflicting borrows. |
 | Destruction | Verify exactly-once destruction on defined exit paths. |
 | Semaphores | Stress concurrent acquisition; verify capacity and exactly-once release. |
@@ -493,7 +499,7 @@ Unsafe code and foreign libraries can invalidate safe-code guarantees if their c
 - Annotation grammar, test comparison, fixtures, contract enforcement, policy configuration and toolchain naming (RFC 0010).
 - Default mutability, numeric aliases, overflow and string representation.
 - Exact ownership, copy, borrowing and lifetime semantics.
-- Class inheritance, dispatch, allocation, destruction and object layout.
+- Concrete class layout, allocation, destruction, composition, generic specialization and explicit indirect-call boundaries; reconsider deferred abstraction features only by owner approval.
 - Raw pointer API and unsafe semantics.
 - Error propagation, exceptions and unwinding.
 - Compiler backend, initial target platforms and build tooling.
