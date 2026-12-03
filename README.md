@@ -1,6 +1,6 @@
 # arken-script
-Arken Script is a proposed native-compiled, object-oriented systems programming
-language combining Java-inspired syntax with Rust-inspired safety and planned
+Arken Script is a proposed native-compiled, verification-oriented systems programming
+language with class-based encapsulation and explicit composition, combining Java-inspired syntax with Rust-inspired safety and planned
 WireForge networking. The language design remains a draft.
 
 ## Current implementation
