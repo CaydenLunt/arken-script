@@ -11,6 +11,11 @@ VS Code 1.148.0 and the official VSCE 3.9.2 packager.
 | Formatting and installation in VS Code | Installed final VSIX and exercised actual extension host APIs in VS Code 1.148.0. | Pass |
 | Provisional grammar and deferred diagnostics | README traceability and provisional spelling inventory; entry point registers only formatting. RFCs unchanged. | Pass for current draft baseline |
 
+This record describes the November 30 artifact and run. The December 2 lexer
+refactor and WSL line-ending fix were verified separately with 67 C runs; they
+do not constitute a new extension packaging or installation check. Current CI
+also includes Node formatter tests; see the repository test guide for coverage.
+
 ## Commands and results
 
 Run from `tools/vscode/`:

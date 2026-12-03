@@ -102,8 +102,9 @@ installation/formatting checks on November 30, 2026. The repository's
 [verification record](tests/VERIFICATION.md) identifies the tested VSIX by hash
 and records commands, environment, retained artifacts and coverage limits.
 The checks do not verify visual highlighting, completion-menu snippet insertion
-or theme-dependent icon rendering. The existing CI workflow runs only the C
-suite; these extension results are local evidence. See the repository
+or theme-dependent icon rendering. The current CI workflow runs the C suite
+and Node formatter tests in separate jobs. Packaging and installed-extension
+checks remain local; the November 30 results are historical evidence. See the repository
 [test guide](../../tests/README.md#separate-vs-code-extension-checks) for both suites.
 
 ## Provisional grammar and traceability

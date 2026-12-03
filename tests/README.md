@@ -34,8 +34,9 @@ or skipped stage causes exit code 1; all four passing causes exit code 0.
 Individual suites retain their existing logs and artifact locations.
 
 Verified locally on November 30, 2026: all four stages passed, including 26 C
-runs and six formatter groups. The CI workflow still runs only the C shell
-runner; this combined command is a Windows developer entry point.
+runs and six formatter groups. The current CI workflow runs the C shell suite
+and Node formatter tests in separate jobs; this combined command also verifies
+packaging and installed VS Code behavior locally.
 
 ## Running
 
@@ -61,6 +62,24 @@ a temporary directory with C11 and warnings treated as errors. It resolves sourc
 paths relative to the script, so the caller's working directory does not affect
 fixture lookup. The temporary directory is printed on exit and retained for review.
 
+### Linux/WSL and line endings
+
+With Bash and a C11 compiler installed, run `bash tests/run-tests.sh` from the
+repository root, or `./run-tests.sh` from `tests/`. The runner resolves fixture
+paths independently of the current directory.
+
+Shell scripts must retain LF endings. The repository `.gitattributes` sets
+`*.sh text eol=lf`, including Windows checkouts with `core.autocrlf=true`.
+An error mentioning `bash\r` means CRLF reached the shebang. For an existing
+copy with that problem, from the repository root in WSL:
+
+```bash
+sed -i 's/\r$//' tests/run-tests.sh
+bash tests/run-tests.sh
+```
+
+Invoking Bash explicitly alone does not remove CR characters in the script body.
+
 ## Reporting
 
 | Group | Reported runs | Coverage |
@@ -69,17 +88,17 @@ fixture lookup. The temporary directory is printed on exit and retained for revi
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
-| Lexer | 15 | Seven peek cases, seven advance cases, and one lookahead group (17 scenarios) |
-| Total | 27 | Reported runs, not number of assertions |
+| Lexer | 55 | Nine peek, 14 advance, 15 match, and 17 lookahead scenarios |
+| Total | 67 | Reported runs, not number of assertions |
 
 The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
 The validator and direct API executables each remain one reported group.
 
 Lexer results are grouped by test file, then by production function
-(`lexer_peek`, `lexer_advance`, or `lexer_peek_n_ahead`), with each test listed beneath its function.
+(`lexer_peek`, `lexer_advance`, `lexer_match`, or `lexer_peek_n_ahead`), with each test listed beneath its function.
 Subsequent function groups within the file have a preceding blank line.
-Keep lexer cases together by function in the registry and use the naming pattern
+Keep lexer cases in their function's table and use the naming pattern
 `lexer.<function suffix>_<scenario>`, such as `lexer.advance_valid_position`.
 
 Successful test output is saved in per-case logs; the terminal displays a `[PASS]`
@@ -90,27 +109,44 @@ produces a nonzero runner exit status.
 
 ## Verification status
 
+On December 2, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
+developer environment passed all 67 runs with `/std:c11 /W4 /WX /TC`.
+All 55 lexer table rows are discovered, selected, logged and counted separately.
+Sequence rows check each intermediate result and offset, including repeated EOF.
+The executable's list, individual-selection, run-all and invalid-argument modes
+were also checked.
+
+Also on December 2, 2026, `./run-tests.sh` from `tests/` in WSL passed all
+67 runs after the script was converted to LF. The default `cc` resolves to
+GCC 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1); builds used
+`-std=c11 -Wall -Wextra -Werror -pedantic`. Artifacts were retained at
+`/tmp/arken-list-tests.lnAwzp` in WSL. These results do not establish remote
+CI status or language conformance.
+
+### Historical runs
+
 On December 1, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
 developer environment passed all 27 runs with `/std:c11 /W4 /WX /TC`.
-The added `lexer.peek_n_ahead_boundaries` run checks 17 scenarios, including
+At that revision, the added `lexer.peek_n_ahead_boundaries` run checked 17 scenarios, including
 arbitrary lookahead, zero distance, EOF boundaries, invalid positions, null and
 empty input, overflow-sized distances, embedded zero, and unsigned bytes.
-Lookahead error checks use `LEXER_INVALID_SOURCE` and `LEXER_OUT_OF_BOUNDS`
-from `lexer.h` and verify null-source, EOF, and lookahead-error precedence.
-Zero-distance fixtures also verify the peek/advance contract and unchanged offsets
-on failure. Advance tests check `LEXER_INVALID_ARGUMENT` for a null position
+Lookahead error checks used `LEXER_INVALID_SOURCE` and `LEXER_OUT_OF_BOUNDS`
+from `lexer.h` and verified null-source, EOF, and lookahead-error precedence.
+Zero-distance fixtures also verified the peek/advance contract and unchanged offsets
+on failure. Advance tests checked `LEXER_INVALID_ARGUMENT` for a null position
 pointer and source/argument/EOF precedence.
 No multi-gigabyte buffer was allocated; large valid offsets were not runtime-tested.
 
 On November 30, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
 developer environment compiled with `/std:c11 /W4 /WX /TC` and reported
 **26 passed, 0 failed**, including 14 separate lexer results. The advance case
-named `out_of_bounds` currently duplicates the exact-end case; see the
-[lexer test guide](lexer/README.md) for coverage gaps.
+named `out_of_bounds` then duplicated the exact-end case. The December 2
+refactor replaced it with a beyond-end fixture; see the
+[lexer test guide](lexer/README.md) for current coverage.
 
 The GitHub Actions workflow is configured to run the same script with GCC on
 Ubuntu. This local result does not establish the current remote CI result.
-GCC and Clang were not run locally during the lexer work. These are prototype
+Clang has not been run locally. These are prototype
 tests, not proof of language conformance or ownership-model soundness.
 
 See [lexer tests](lexer/README.md), [linked-list tests](linked_list/README.md), and
@@ -118,7 +154,7 @@ See [lexer tests](lexer/README.md), [linked-list tests](linked_list/README.md), 
 
 ## Separate VS Code extension checks
 
-The 27 current runs above cover the C frontend only. The editor extension has its own
+The 67 current runs above cover the C frontend only. The editor extension has its own
 checks in [tools/vscode/tests](../tools/vscode/tests), independent of the shell
 runner. From the repository root:
 
@@ -146,6 +182,8 @@ checks passed on Windows with VS Code 1.148.0. See the
 Highlighting appearance, completion-menu snippet insertion and icon rendering
 were not manually verified; the minimum declared VS Code version was not tested.
 
-The [current CI workflow](../.github/workflows/tests.yml) runs only the C suite.
-It does not package the extension or run Node/VS Code checks. Editor test results
-are local evidence and do not extend compiler or language conformance claims.
+The [current CI workflow](../.github/workflows/tests.yml) runs the C suite with
+GCC and the formatter tests with Node 24 in separate Ubuntu jobs. It does not
+package the extension or run installed VS Code checks. The recorded editor
+results are local evidence; workflow configuration alone does not establish a
+passing remote run or compiler/language conformance.

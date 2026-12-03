@@ -19,7 +19,8 @@ Implementation status is tracked separately in the
 [project overview](../../README.md), [lexer documentation](../compiler/frontend/lexer/README.md),
 [validator documentation](../compiler/frontend/validator/README.md), and
 [VS Code extension guide](../../tools/vscode/README.md).
-The byte-peek and byte-advance helpers and experimental validator do not establish completion or
+The byte-peek, advance, match and lookahead helpers and experimental validator
+do not establish completion or
 approval of RFC 0002. Current test results are recorded in the
 [test guide](../../tests/README.md); foundational requirement IDs and normative
 text are unchanged by these implementation updates.

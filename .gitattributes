@@ -1,0 +1,2 @@
+# Shell scripts must retain Unix line endings for Linux/WSL shebangs.
+*.sh text eol=lf

@@ -34,7 +34,7 @@ no recursion. The grammar has fixed delimiter depth, so it does not require the
 linked-list stack. The existing linked-list implementation is unchanged.
 
 This validator retains its own streaming scanner. The separate
-[lexer module](../lexer/README.md) provides `lexer_peek`, `lexer_advance`, and
+[lexer module](../lexer/README.md) provides `lexer_peek`, `lexer_advance`, `lexer_match`, and
 `lexer_peek_n_ahead`; the validator does not call these helpers.
 
 ## Delimiter validation
@@ -88,10 +88,10 @@ Use `CC=cl` in Git Bash with a Visual Studio developer environment for MSVC.
 The runner prints the temporary build directory and exits nonzero on a failed
 test or compilation. The existing GitHub Actions workflow runs the same suite.
 
-The [shared test guide](../../../../tests/README.md) describes all 27 reported
-runs, including 15 individually reported lexer cases. The two validator
+The [shared test guide](../../../../tests/README.md) describes all 67 reported
+runs, including 55 individually reported lexer scenarios. The two validator
 executables each remain one reported group containing multiple assertions.
-The latest local MSVC run on December 1, 2026 passed all 27 runs.
+The December 2, 2026 local MSVC and WSL/GCC 13.3.0 runs each passed all 67 runs.
 
 ## Verification and traceability
 
@@ -112,8 +112,10 @@ depends on future RFC 0002 decisions.
 TDD evidence: the tests first compiled against a rejecting stub and failed the
 valid-input assertion while linked-list tests passed. After implementation, the
 full shell runner passed under Visual Studio 2026 MSVC with C11 and warnings as
-errors, including the actual examples and direct API negative cases. GCC/Linux execution
-remains for CI; it has not been verified locally. Read-error injection, fuzzing,
+errors, including the actual examples and direct API negative cases. On December 2,
+2026, both validator groups also passed under WSL/GCC 13.3.0 via direct execution
+of `./run-tests.sh` from `tests/`. This local run does not establish remote CI
+status. Read-error injection, fuzzing,
 and exhaustive resource-boundary testing are not included.
 
 Delimiter-validation tests likewise failed against a rejecting stub before implementation.

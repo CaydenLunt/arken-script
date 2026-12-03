@@ -9,8 +9,8 @@ The repository contains C frontend prototypes, a shell test runner, and a
 VS Code extension. It does not yet contain a complete compiler or runtime.
 The implemented frontend components are:
 
-- Three lexer byte-access helpers, `lexer_peek`, `lexer_advance`, and
-  `lexer_peek_n_ahead`, with 15 test runs (including 17 lookahead scenarios). Token emission,
+- Four lexer byte-access helpers, `lexer_peek`, `lexer_advance`, `lexer_match`, and
+  `lexer_peek_n_ahead`, with 55 individually reported test scenarios. Token emission,
   source spans, and a complete lexical grammar are not implemented in this module.
 - A streaming function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
@@ -48,11 +48,12 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 27 test runs: nine linked-list cases, one linked-list API
-group, two validator groups, and 15 lexer runs. The latest local
-run on December 1, 2026 passed all 27 under MSVC. Lexer results are grouped by
+The runner reports 67 test runs: nine linked-list cases, one linked-list API
+group, two validator groups, and 55 lexer runs. The latest local
+runs on December 2, 2026 passed all 67 under MSVC and WSL/GCC 13.3.0. Lexer results are grouped by
 test file and then by production function. See the
-[test guide](tests/README.md) for setup, reporting, and verification limits.
+[test guide](tests/README.md) for setup, reporting, and verification limits. Shell scripts retain LF endings
+through `.gitattributes` so direct execution also works in WSL.
 
 ## Documentation
 
@@ -81,6 +82,7 @@ code --install-extension arken-script-0.2.1.vsix
 Packaging needs Node.js/npm and a cached official VSCE packager; see the guide
 for setup. The generated VSIX is ignored by Git. Six formatter test groups and
 installation/formatting checks in VS Code 1.148.0 passed on November 30, 2026.
-These are separate from the C test totals and are not currently run by CI. See
+These are separate from the C test totals. CI runs the formatter tests; VSIX
+packaging and installed-extension checks remain local. See
 the [verification record](tools/vscode/tests/VERIFICATION.md) for exact commands,
 artifact identity, and limits, including unverified visual appearance.

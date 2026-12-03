@@ -1,81 +1,70 @@
 # Lexer byte-access tests
 
-`test_lexer.c` tests all three production helpers in
-`compiler/frontend/lexer/lexer.c`. The local `lexer.h` declares the peek and advance tests;
-the lookahead test is private to the test source.
-The test source also includes the production header explicitly. Distinct source
-basenames prevent MSVC from generating two conflicting `lexer.obj` files.
+`test_lexer.c` uses separate tables for peek, advance, match and lookahead.
+A shared executor checks explicit expected results and positions. Cases are private
+to the source. There is no separate test header or exported test-function API.
+The tests include `compiler/frontend/lexer/lexer.h` directly for the four
+production declarations. Adding a scenario requires a table row, not a header edit.
 
-## Cases
+## Coverage
 
-| Executable case name | Acceptance criterion |
-|---|---|
-| `lexer.peek_valid_position` | Offset 7 of `Hello, World!` returns `W` |
-| `lexer.peek_last_byte` | Offset 12 with length 13 returns `!` |
-| `lexer.peek_end_of_source` | Position equal to length returns `EOF` |
-| `lexer.peek_out_of_bounds` | Position `(size_t)-1` with length 3 returns `EOF` |
-| `lexer.peek_empty_source` | Length zero at position zero returns `EOF` |
-| `lexer.peek_null_source` | Null pointer with length 1 and position zero returns `LEXER_INVALID_SOURCE` |
-| `lexer.peek_unsigned_byte` | Single byte `0xFF` returns 255 |
-| `lexer.advance_valid_position` | Offset 0 returns `H` and becomes 1 |
-| `lexer.advance_last_byte` | Final byte returns `!` and offset becomes length |
-| `lexer.advance_out_of_bounds` | Offset equal to length returns `EOF` and stays unchanged; currently duplicates the exact-end case |
-| `lexer.advance_null_position` | Null position pointer returns `LEXER_INVALID_ARGUMENT`; checks source/argument/EOF precedence |
-| `lexer.advance_null_source` | Null source returns `LEXER_INVALID_SOURCE` and leaves offset 0 unchanged |
-| `lexer.advance_end_of_source` | Offset equal to length returns `EOF` and stays unchanged |
-| `lexer.advance_multiple` | Three successive calls return `a`, `b`, `c` and leave offset 3 |
-| `lexer.peek_n_ahead_boundaries` | 17 scenarios verify byte results, EOF, named error constants, and check precedence |
+| Helper | Individually reported scenarios | Coverage |
+|---|---:|---|
+| `lexer_peek` | 9 | Valid/final bytes, EOF, maximum offset, empty/null input, error precedence, embedded zero, unsigned byte |
+| `lexer_advance` | 14 | Valid/final bytes, EOF, beyond-end/maximum offsets, empty/null input, null position, error precedence, embedded zero, unsigned byte, sequential reads and repeated EOF |
+| `lexer_match` | 15 | Match/mismatch, final byte, EOF, beyond-end/maximum offsets, empty/null input, null position, error precedence, embedded zero, unsigned byte, mismatch followed by matches and repeated EOF |
+| `lexer_peek_n_ahead` | 17 | Zero/one/multiple distances, final byte, exact/past-end targets, invalid positions, empty/null input, precedence, overflow-sized distance, embedded zero, unsigned byte |
 
-The lookahead group covers zero, one, and multiple-byte distances; the final byte;
-targets at and beyond the end; current positions at and beyond the end; empty and
-null input; maximum-size offsets and distances; embedded zero; and unsigned bytes.
-Null sources return `LEXER_INVALID_SOURCE`, invalid current positions return `EOF`,
-and invalid target positions return `LEXER_OUT_OF_BOUNDS`. Two scenarios verify
-that null source takes precedence over EOF and EOF over invalid lookahead.
-Tests use the constants defined in the production `lexer.h`.
-Zero-distance fixtures also verify peek and advance against the same expected
-return value and check unchanged offsets on errors and EOF. The null-position
-test additionally checks `LEXER_INVALID_ARGUMENT` and source/argument/EOF precedence.
+Mutation scenarios specify expected offsets explicitly. Sequence rows retain the
+same offset across calls and check every intermediate result and position.
+Checks remain active under `NDEBUG`; failures identify the case, step, expected
+result/offset and actual result/offset. Byte fixtures use explicit buffer lengths.
 
-Each test reports its own function name using `__func__`. Checks print a diagnostic and
-exit with `EXIT_FAILURE` on failure; they remain active when `NDEBUG` is defined.
-The unsigned-byte fixture has no null terminator, exercising explicit-length input.
-
-The `advance_out_of_bounds` name does not establish beyond-end coverage: its
-fixture uses `position == length`. Advance coverage still lacks a greater-than-length
-offset in its standalone cases, unsigned bytes, embedded zero, and repeated calls after EOF.
-Shared-contract fixtures cover greater-than-length offsets and empty input.
-Peek also lacks a dedicated embedded-zero test.
+The old `advance_out_of_bounds` duplicate now uses an offset greater than length.
+The former `lexer.peek_n_ahead_boundaries` aggregate is replaced by 17 selectable
+rows. Its cross-helper boundary checks are covered by the peek and advance tables.
+Existing peek and advance case names remain selectable.
 
 ## Running and selecting cases
 
-Run the [shared test runner](../README.md) from the repository root:
+From the repository root in Bash with a C11 compiler:
 
 ```bash
 bash tests/run-tests.sh
+# MSVC from a Visual Studio developer environment:
+CC=cl bash tests/run-tests.sh
 ```
 
-It builds and discovers all 15 cases, reporting each separately and counting
-each in the total. Results appear under `test_lexer.c`, grouped by `lexer_peek`,
-`lexer_advance`, and `lexer_peek_n_ahead`, with a blank line before subsequent function groups.
-The runner saves each function's own messages in its case log and displays
-short scenario labels in the terminal. After building, change to the temporary directory printed by
-the runner to use the executable directly:
+The runner discovers all 55 rows through `--list`. Each row runs in its own
+process, receives its own log and PASS/FAIL line, and counts separately in the
+summary. Results remain grouped by file and production function. A failing row
+does not stop the shell runner from executing subsequent rows.
+
+From the temporary build directory printed by the runner:
 
 ```bash
 ./lexer_tests.exe --list
-./lexer_tests.exe lexer.peek_end_of_source
-./lexer_tests.exe lexer.advance_valid_position
-./lexer_tests.exe lexer.peek_n_ahead_boundaries
+./lexer_tests.exe lexer.match_mismatch
+./lexer_tests.exe lexer.peek_n_ahead_overflowing_distance
 ./lexer_tests.exe
 ```
 
-`--list` prints case names without executing them. A case name selects one test.
-No arguments runs all 15 in order, stopping at the first failure. Unknown
-names or extra arguments print usage and return failure.
+No arguments executes every row, stopping at the first failure. Unknown names or
+extra arguments print usage and return failure. Adding a row to a table adds it
+to discovery and execution without a separate registry entry.
 
-The December 1, 2026 local MSVC suite run passed all 15 lexer cases and all 27 reported
-runs overall. These tests support draft AS-VER-003 and provide groundwork for
-AS-CMP-002; they do not test tokenization, source spans, or a finalized grammar.
-See the [API documentation](../../docs/compiler/frontend/lexer/README.md) for
-implemented behavior and remaining limitations.
+## Verification and limits
+
+On December 2, 2026, `CC=cl bash tests/run-tests.sh` passed all 55 lexer scenarios
+and all 67 C test runs with `/std:c11 /W4 /WX /TC`. List, individual-selection,
+run-all and invalid-argument modes were also checked. On the same date, direct
+execution of `./run-tests.sh` from `tests/` in WSL passed all 67 runs using
+GCC 13.3.0 with `-std=c11 -Wall -Wextra -Werror -pedantic`. Shell scripts use
+LF endings as specified in `.gitattributes`; see the shared guide for WSL setup.
+Clang was not run.
+
+This supports draft AS-VER-003 and byte-access groundwork for AS-CMP-002.
+It does not establish tokenization, source spans, language conformance or safety
+soundness. Large valid multi-gigabyte offsets remain untested. See the
+[API guide](../../docs/compiler/frontend/lexer/README.md) and
+[shared test guide](../README.md).

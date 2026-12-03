@@ -43,8 +43,8 @@ selection and output. Run `linked_list_tests.exe --list` to list names, or
 `linked_list_tests.exe linked_list.clear_and_reuse` to run one case. The shell
 runner discovers these names automatically. Other suites report
 `linked_list.direct_api`, `validator.function_syntax`, and `validator.delimiters`.
-The lexer also exposes 15 individually selected cases: seven peek cases, seven
-advance cases, and a lookahead group with 17 scenarios. See the [shared test guide](../README.md) for all 27
+The lexer exposes 55 individually selected table rows: nine peek, 14 advance,
+15 match and 17 lookahead scenarios. See the [shared test guide](../README.md) for all 67
 reported runs and current results.
 
 ## Running
@@ -62,7 +62,8 @@ compilation or test failure and prints the temporary build
 directory. Paths are resolved relative to the script, so it also works from other
 working directories. The compiler defaults to `cc`; select another executable
 with `CC=gcc` or `CC=clang`. For MSVC, use `CC=cl` in Git Bash with the Visual
-Studio developer environment loaded. GCC and Clang have not been verified here.
+Studio developer environment loaded. MSVC and WSL/GCC 13.3.0 passed the complete
+suite on December 2, 2026; Clang has not been verified.
 
 For TDD, add or select a behavior that fails, observe its failure, implement the
 smallest production change that passes, then refactor and rerun the suite.
@@ -81,5 +82,9 @@ Verified with Visual Studio 2026 MSVC, using its x64 developer environment and
 `CC=cl bash tests/run-tests.sh`:
 both executables compiled with `/std:c11 /W4 /WX /TC`; all nine cases and direct
 API checks passed. No implementation fixes were made to obtain this result.
+On December 2, 2026, direct execution of `./run-tests.sh` from `tests/` in
+WSL also passed both linked-list executables using GCC 13.3.0 with
+`-std=c11 -Wall -Wextra -Werror -pedantic`. See the shared guide for LF line
+endings and the complete verification record.
 Allocation failure injection and leak instrumentation are not included.
 Destruction is exercised, but leak freedom is not established by these checks.

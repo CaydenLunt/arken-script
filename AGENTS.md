@@ -35,10 +35,15 @@ For planned RFCs, consult the index and RFC 0001 rather than assuming the number
 
 | Task | Read first | Source and related tests |
 |---|---|---|
-| Lexer byte access, peek, advance, lookahead | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
+| Lexer byte access, peek, advance, match, lookahead | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
 | Function syntax validator and delimiter checking | [Validator documentation](docs/compiler/frontend/validator/README.md) | `compiler/frontend/validator/validator.c`, `validator.h` in the same directory; `tests/validator/` |
 | Validator linked-list implementation and adapter | [Linked-list tests and API scope](tests/linked_list/README.md), validator documentation | `compiler/frontend/validator/linked_list.c`, `linked_list.h` in the same directory; `tests/linked_list/` |
 | Experimental source examples | Validator documentation and RFC 0001 §3 | `compiler/example_files/braces.ark`, `compiler/example_files/example.ark` |
+
+Lexer tests use private case tables in `tests/lexer/test_lexer.c`; `--list` exposes
+each scenario to the runner. There is no separate test header; tests include
+the production header at `compiler/frontend/lexer/lexer.h` directly.
+Shell scripts use LF endings, enforced by `.gitattributes`, for Linux/WSL execution.
 
 The lexer helpers are not a complete tokenizer; the validator implements an experimental subset, not a finalized parser. Verify actual interfaces in headers and source. For new components, consult applicable RFCs and inspect `docs/compiler/` for additional documentation before adding a new guide.
 
