@@ -13,7 +13,7 @@
 
 ## Abstract
 
-Documentation and testing are first-class Arken Script capabilities. Structured declaration annotations express intent, examples and expected behavior. The compiler derives executable test cases from those annotations and documentation from the same analyzed declarations. This requires neither an external testing framework nor an external documentation generator.
+Documentation and testing are first-class, opt-in Arken Script capabilities at the declaration level. First-class support is a toolchain obligation, not an obligation to annotate every declaration. Structured declaration annotations express intent, examples and expected behavior. The compiler derives executable test cases from those annotations and documentation from the same analyzed declarations. This requires neither an external testing framework nor an external documentation generator.
 
 ## 1. Scope and motivation
 
@@ -64,7 +64,9 @@ public int32 multiply(int32 a, int32 b) {
 | @deprecated | Deprecation metadata and diagnostic |
 | @since | Version metadata |
 
-Documentation applies to appropriate declarations (including classes, interfaces, methods and modules); behavioral annotations apply only to supported callable or object targets. The semantic analyzer resolves each parameter by name, each callable by declaration identity rather than textual overload lookup, and checks arity, argument and expected-result types using ordinary conversion rules. Duplicate singleton metadata, unknown parameters, orphan annotations and unsupported target kinds are diagnosed. Multiple cases are legal. Parameter documentation is not an executable expression.
+Documentation applies to appropriate declarations (including concrete classes, methods and modules); behavioral annotations apply only to supported callable or object targets. The semantic analyzer resolves each parameter by name, each callable by declaration identity rather than textual name lookup, and checks arity, argument and expected-result types using ordinary conversion rules. Duplicate singleton metadata, unknown parameters, orphan annotations and unsupported target kinds are diagnosed. Multiple cases are legal. Parameter documentation is not an executable expression.
+
+Declarative behavioral examples are optional on every otherwise valid declaration, including public declarations. Zero examples is valid and requires no exemption annotation. Ordinary compilation and documentation generation MUST NOT reject declarations solely because no tests are attached. Developers may use separate procedural, integration or external tests instead, or leave a declaration untested. Absence of a declaration-level test does not establish absence of all verification.
 
 ## 3. Declarative and procedural testing
 
@@ -91,7 +93,7 @@ public int32 identity(int32 x) {
 }
 ```
 
-Preconditions describe valid calls; postconditions describe successful returns; invariants describe valid object states at specified observation boundaries. The proposed reserved contextual name result denotes the returned value in postconditions. Expressions must be boolean and side-effect-free, must not introduce unsafe access or extend lifetimes, and must obey synchronization rules. Old-state capture, inheritance/substitutability, mutation boundaries, constructors/destructors, error exits, async suspension and concurrent invariant checks require explicit specifications. Contract expressions are not permission to optimize away safety checks. Distinguish checked, violated, proven (only with sound evidence) and not checked/unverifiable. Test-only assertions never become production runtime checks. Contract enforcement policies, failure mechanism and optimization rules remain open; disabling optional checks cannot disable mandatory language safety.
+Preconditions describe valid calls; postconditions describe successful returns; invariants describe valid object states at specified observation boundaries. The proposed reserved contextual name result denotes the returned value in postconditions. Expressions must be boolean and side-effect-free, must not introduce unsafe access or extend lifetimes, and must obey synchronization rules. Old-state capture, composition and nested-object invariants, mutation boundaries, constructors/destructors, error exits, async suspension and concurrent invariant checks require explicit specifications. Contract expressions are not permission to optimize away safety checks. Distinguish checked, violated, proven (only with sound evidence) and not checked/unverifiable. Test-only assertions never become production runtime checks. Contract enforcement policies, failure mechanism and optimization rules remain open; disabling optional checks cannot disable mandatory language safety.
 
 ## 5. Toolchain and artifacts
 
@@ -123,14 +125,18 @@ require_parameter_docs = true
 require_return_docs = true
 
 [testing]
-require_public_tests = true
-minimum_coverage = 90
+# Optional project verification policies; no per-declaration test requirement.
+# minimum_coverage = 90
 
 [compiler]
 warnings_as_errors = true
 ```
 
-Policies are opt-in, with explicit scope and exclusions; declarations without return values do not require return-value text. Public test requirements need a definition of eligible declarations and how procedural tests establish association. Coverage thresholds apply to the selected metric and scope and must fail when measurement is unavailable rather than silently report success. Diagnostics identify the relevant declaration or annotation and policy. Policy does not require redundant documentation of private implementation details by default.
+Policies are opt-in, with explicit scope and exclusions; declarations without return values do not require return-value text. Projects may opt into coverage and other evidence-based verification policies, but declaration-level test presence or a minimum number of annotations MUST NOT be treated as evidence of correctness or required for language validity. No mandatory per-declaration test annotation or exemption marker is defined. A possible future `@no_test` marker, including its spelling, rationale, scope and review policy, requires separate owner approval; it is not required now. Coverage thresholds apply to the selected metric and scope and must fail when measurement is unavailable rather than silently report success. Diagnostics identify the relevant declaration or annotation and policy. Policy does not require redundant documentation of private implementation details by default.
+
+### Verification integrity and compliance complacency
+
+The toolchain should encourage meaningful evidence rather than annotation quotas. Developers must not be incentivized to add placeholder cases, tautological assertions, expectations copied from the implementation, or blanket expected failures merely to satisfy policy. Reports MUST distinguish no declared cases, not executed, passed, failed, skipped and infrastructure failures. A run with zero discovered cases must report that fact, not claim tested behavior. An expected typed application error is a passing case only when the declared specific outcome is actually observed; it is not a mechanism for suppressing a failing test. Any future expected-failure or quarantine facility requires explicit semantics, separate reporting and review; it must not silently convert failures into passes. Test count and coverage alone do not establish test quality; review and targeted negative or mutation checks may supplement them. No claim is made that the compiler can generally identify fabricated or weak tests.
 
 ## 7. Proposed normative requirements and verification
 
@@ -158,8 +164,10 @@ The following new IDs are proposed, not approved baseline additions. Each row is
 | AS-TST-012 | The toolchain SHOULD support optional coverage measurement. | Test: known branch fixture yields expected covered/total counts. | AS-VIS-009, AS-TST-004 / 3+ | Draft |
 | AS-TST-013 | The toolchain SHOULD support opt-in benchmarks. | Demonstration: explicit benchmark run reports samples and units; normal tests omit benchmarks. | AS-TST-004 / later | Draft |
 | AS-TST-014 | The runner MUST distinguish incomplete execution from a passing case. | Test: timeout, crash, skip and infrastructure error are not pass. | AS-TST-004 / 2–3 | Draft |
-| AS-TST-015 | The toolchain SHOULD support configurable documentation and test policies. | Test: enabled missing-doc/test policy diagnoses fixture; disabled policy permits it. | AS-DOC-002, AS-TST-004, AS-TST-012 / 3+ | Draft |
+| AS-TST-015 | The toolchain SHOULD support configurable documentation and test policies. | Test: enabled documentation or coverage policy diagnoses a violating fixture; disabled policy permits it; an otherwise valid declaration without inline cases remains valid. | AS-DOC-002, AS-TST-004, AS-TST-012 / 3+ | Draft |
 | AS-TST-016 | The toolchain SHOULD support a combined verification operation. | Test: build, documentation policy or test failure makes verification fail. | AS-DOC-003, AS-TST-006, AS-TST-015 / 3+ | Draft |
+| AS-TST-017 | Declaration-level behavioral examples MUST be optional; absence MUST NOT require an exemption annotation or invalidate an otherwise valid declaration. | Test: compile public and private declarations without test annotations; discover separate procedural tests independently. | AS-CMP-003–006, AS-TST-008 / 2–3 | Draft |
+| AS-TST-018 | Verification reports MUST distinguish absent or unexecuted test evidence from passing evidence and MUST NOT count suppressed failures as passes. | Test: zero-case, skipped, failed and expected typed-error fixtures produce distinct accurate outcomes. | AS-TST-005–006, AS-TST-010, AS-TST-014 / 2–3 | Draft |
 | AS-CTR-001 | The language SHOULD support typed preconditions, postconditions and invariants. | Test: valid boolean constraints accepted; wrong-type constraint rejected. | AS-CMP-005–006, AS-ERR-006 / 3–4 | Draft |
 | AS-CTR-002 | Contract checks MUST NOT circumvent safety or change application state. | Analysis/test: side-effecting or unsafe constraint rejected; state unchanged by checks. | AS-MEM-001–025, AS-CON-003 / 4+ | Draft |
 | AS-CTR-003 | The toolchain MUST distinguish test assertions from runtime contract enforcement. | Test: ordinary build excludes test cases; contract behavior follows explicit policy. | AS-TST-007, AS-CTR-001 / 4+ | Draft |
@@ -173,6 +181,6 @@ Tests execute project code with the permissions of the runner; do not imply sand
 
 Ordinary comment-based doctests are simple but weaker in attachment/type checking; a standalone framework offers flexibility but adds boilerplate; executable annotations plus procedural tests combine both. Existing precedents include Python doctest, Rust documentation tests, D and Zig integrated testing, and Eiffel/Ada/SPARK contracts. No external compatibility is required.
 
-Owner review is requested for annotation delimiters and exact keywords; whether error expectations use expect error or another Result spelling; equality/tolerance syntax; receiver/fixture and generic binding; property generators; benchmark interfaces; contract enforcement and failure policy; inheritance and concurrency semantics; test isolation; report schemas; tool command and configuration naming; and required versus recommended coverage and public documentation policies. RFC 0002 should settle lexical rules, 0003 typing and object attachment, 0004 safety, 0005 harness and tooling, 0006 concurrency, and 0007 controllable timing. No implementation or test execution is claimed.
+Owner review is requested for annotation delimiters and exact keywords; whether error expectations use expect error or another Result spelling; equality/tolerance syntax; receiver/fixture and generic binding; property generators; benchmark interfaces; contract enforcement and failure policy; composition and concurrency semantics; test isolation; report schemas; tool command and configuration naming; and optional coverage and public documentation policies; any future explicit no-test marker or expected-failure/quarantine policy. RFC 0002 should settle lexical rules, 0003 typing and object attachment, 0004 safety, 0005 harness and tooling, 0006 concurrency, and 0007 controllable timing. No implementation or test execution is claimed.
 
 End of ARK-RFC-0010.

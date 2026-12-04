@@ -4,7 +4,7 @@
 |---|---|---|
 | [0001](ARK-RFC-0001.md) | Foundational requirements | Draft |
 | 0002 | Lexical grammar and syntax | Planned |
-| 0003 | Type system and object model | Planned |
+| 0003 | Type system and composition-first object model | Planned |
 | 0004 | Ownership, borrowing and memory safety | Planned |
 | 0005 | Compiler architecture and native ABI | Planned |
 | 0006 | Concurrency and synchronization | Planned |
@@ -13,7 +13,7 @@
 | 0009 | Distributed execution | Planned |
 | [0010](ARK-RFC-0010.md) | Integrated documentation, testing and behavioral contracts | Draft |
 
-Planned RFCs are not approved specifications.
+Planned RFCs are not approved specifications. RFC 0001 section 5 defines the initial concrete class and composition model; inheritance, abstract classes, subtype polymorphism and overriding are outside the initial baseline. Interfaces and overloading remain deferred pending explicit justification. RFC 0003 will specify the retained object model.
 
 Implementation status is tracked separately in the
 [project overview](../../README.md), [lexer documentation](../compiler/frontend/lexer/README.md),
@@ -42,4 +42,4 @@ See the [extension verification record](../../tools/vscode/tests/VERIFICATION.md
 for the tested artifact and local results. These checks are separate from the
 [C test suite](../../tests/README.md) and do not establish language conformance.
 
-RFC 0010 proposes structured documentation annotations, compiler-generated tests, native documentation and verification tooling, and behavioral contracts. RFC 0001 section 12.2 records the foundational proposals. Exact syntax and enforcement semantics remain subject to owner approval; implementation is not claimed.
+RFC 0010 proposes structured documentation annotations, compiler-generated tests, native documentation and verification tooling, and behavioral contracts. Declaration-level tests are optional, including on public declarations; separate tests remain supported, and no `@no_test` marker is currently required. Verification reporting distinguishes absent, unexecuted and passing evidence. RFC 0001 section 12.2 records the foundational proposals. Exact syntax and enforcement semantics remain subject to owner approval; implementation is not claimed.

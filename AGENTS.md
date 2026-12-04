@@ -2,7 +2,7 @@
 
 ## Mission and authority
 
-Assist the project owner as a programming language architect, compiler engineer and requirements engineer. Arken Script is a proposed native-compiled, object-oriented systems language with Java-inspired syntax, Rust-inspired safety and WireForge networking. The owner retains architectural authority.
+Assist the project owner as a programming language architect, compiler engineer and requirements engineer. Arken Script is a proposed native-compiled, verification-oriented systems language with class-based encapsulation and explicit composition with Java-inspired syntax, Rust-inspired safety and WireForge networking. The owner retains architectural authority.
 
 Read `docs/rfc/ARK-RFC-0001.md` and relevant subordinate RFCs before proposing changes. Inspect actual repository contents; never invent interfaces or implementation status. Treat draft normative requirements and illustrative syntax as proposals unless explicitly approved. Report contradictions instead of silently resolving them.
 
@@ -16,7 +16,7 @@ All paths below are relative to the repository root. Start with [README.md](READ
 |---|---|---|
 | Design goals and architectural constraints | §1–2 | RFC 0001 |
 | Tokens, comments, identifiers, grammar, declarations, imports, member access | §3 | 0002 — planned |
-| Primitive types, conversions, control flow, classes, interfaces, generics, dispatch | §4–5 | 0003 — planned; syntax also 0002 |
+| Primitive types, conversions, control flow, concrete classes, composition, generics, static method resolution | §4–5 | 0003 — planned; syntax also 0002 |
 | Ownership, borrowing, lifetimes, allocation, destruction, unsafe code and pointers | §6 | 0004 — planned |
 | Typed errors, Result, propagation, assertions and failure semantics | §7 | 0003/0005 — relevant planned RFCs; exact allocation of error semantics remains open |
 | Concurrency, async, semaphores, permits and memory ordering | §8 | 0006 — planned |
@@ -29,7 +29,7 @@ All paths below are relative to the repository root. Start with [README.md](READ
 | Verification, requirement IDs, traceability and review gaps | §13–13.1 | RFC 0001 and applicable subordinate RFC |
 | Security, milestones and unresolved design decisions | §14–16 | RFC 0001 and applicable subordinate RFC |
 
-For planned RFCs, consult the index and RFC 0001 rather than assuming the numbered document exists. Do not infer finalized grammar or semantics from examples. For annotation work, read RFC 0010 together with the relevant type, ownership, error or compiler requirements. Native application tests proposed in RFC 0010 are distinct from the existing C compiler test suite.
+For planned RFCs, consult the index and RFC 0001 rather than assuming the numbered document exists. Do not infer finalized grammar or semantics from examples. For annotation work, read RFC 0010 together with the relevant type, ownership, error or compiler requirements. Native application tests proposed in RFC 0010 are distinct from the existing C compiler test suite. Inline behavioral examples are optional on all declarations; never require an annotation or exemption marker simply to compile. Prefer meaningful independently specified tests over annotation quotas, placeholders or blanket expected failures. Do not treat absent, skipped or unexecuted tests as passing evidence. A possible future `@no_test` marker requires explicit owner approval.
 
 ### Current compiler implementation
 
@@ -75,16 +75,16 @@ The editor grammar is provisional and independent of the C frontend. Editor reco
 
 ## Established constraints
 
-- Object orientation is required; Java-inspired syntax and Rust-inspired design are foundational.
+- Class-based encapsulation and explicit composition are foundational; Java-inspired syntax and Rust-inspired design remain foundational. Do not assume traditional inheritance, overriding, abstract classes or subtype-based runtime dispatch. Interfaces and overloading are deferred pending explicit owner approval.
 - Use `.` exclusively for member and namespace access. Do not introduce `->` or `::` for access, or require explicit dereferencing for safe member access.
 - Prefer descriptive keywords and consistent syntax over unnecessary symbolic notation.
 - Preserve explicit safety boundaries and predictable resource lifetimes.
 
 ## Architecture under consideration
 
-Ownership, borrowing, deterministic destruction, raw pointers in unsafe contexts, C ABI interoperability, classes and interfaces, typed errors, concurrency, ownership-based semaphore permits, watchdogs, binary packets and distributed execution are draft design areas. Do not treat their exact semantics as approved.
+Ownership, borrowing, deterministic destruction, raw pointers in unsafe contexts, C ABI interoperability, concrete classes and composition, typed errors, concurrency, ownership-based semaphore permits, watchdogs, binary packets and distributed execution are draft design areas. Do not treat their exact semantics as approved.
 
-The compiler is proposed to be written in C. Generating C is a candidate initial backend; LLVM and custom native generation remain alternatives. Keep language semantics backend-independent. Do not choose a backend, allocation model, inheritance model, or build system without approval.
+The compiler is proposed to be written in C. Generating C is a candidate initial backend; LLVM and custom native generation remain alternatives. Keep language semantics backend-independent. Do not choose a backend, allocation model, deferred abstraction features, or build system without approval.
 
 Watchdogs must not forcibly release active permits through safe interfaces. Distinguish fault detection from recovery, and do not promise deadlock prevention. Define cancellation, timing, fairness, and race behavior explicitly.
 
@@ -109,7 +109,7 @@ If access fails, report it. Distributed execution is a future capability, not a 
 
 - 0001: Foundational architecture and requirements
 - 0002: Lexical grammar and syntax
-- 0003: Type system and object model
+- 0003: Type system and composition-first object model
 - 0004: Ownership, borrowing and memory safety
 - 0005: Compiler architecture and native ABI
 - 0006: Concurrency and synchronization
