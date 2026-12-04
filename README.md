@@ -10,7 +10,8 @@ VS Code extension. It does not yet contain a complete compiler or runtime.
 The implemented frontend components are:
 
 - Four lexer byte-access helpers, `lexer_peek`, `lexer_advance`, `lexer_match`, and
-  `lexer_peek_n_ahead`, with 55 individually reported test scenarios. Token emission,
+  `lexer_peek_n_ahead`, plus `lexer_is_whitespace` and `lexer_skip_whitespace`,
+  with 92 individually reported test scenarios. Token emission,
   source spans, and a complete lexical grammar are not implemented in this module.
 - A streaming function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
@@ -48,9 +49,12 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 67 test runs: nine linked-list cases, one linked-list API
-group, two validator groups, and 55 lexer runs. The latest local
-runs on December 2, 2026 passed all 67 under MSVC and WSL/GCC 13.3.0. Lexer results are grouped by
+The runner reports 104 test runs: nine linked-list cases, one linked-list API
+group, two validator groups, and 92 lexer runs. The December 4, 2026 local MSVC
+run passed all 104. The December 2 WSL/GCC 13.3.0 run covered the earlier 67-run
+suite. CI runs the C suite independently with GCC on Ubuntu and MSVC on Windows
+on pushes and pull requests; remote results have not been verified here.
+Lexer results are grouped by
 test file and then by production function. See the
 [test guide](tests/README.md) for setup, reporting, and verification limits. Shell scripts retain LF endings
 through `.gitattributes` so direct execution also works in WSL.

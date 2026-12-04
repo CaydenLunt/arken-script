@@ -47,6 +47,7 @@ From the temporary build directory printed by the runner:
 ./lexer_tests.exe --list
 ./lexer_tests.exe lexer.match_mismatch
 ./lexer_tests.exe lexer.peek_n_ahead_overflowing_distance
+./lexer_tests.exe lexer.skip_whitespace_spaces_before_zero
 ./lexer_tests.exe
 ```
 
@@ -58,9 +59,13 @@ to discovery and execution without a separate registry entry.
 
 On December 4, 2026, `CC=cl bash tests/run-tests.sh` passed all 92 lexer
 scenarios and all 104 C test runs with `/std:c11 /W4 /WX /TC`, including the
-37 requested whitespace cases. Each checks the return value and final offset;
+37 whitespace cases. Each checks the return value and final offset;
 null-position cases pass NULL without dereferencing it. Explicit lengths keep
 embedded zero bytes in the input. No production behavior was changed for these tests.
+`lexer_is_whitespace` is exercised indirectly by these cases; it has no separate
+direct test group. The expanded suite has not been verified locally under GCC
+or Clang. CI is configured for GCC/Ubuntu and MSVC/Windows; configuration alone
+does not establish a passing remote run.
 
 On December 2, 2026, `CC=cl bash tests/run-tests.sh` passed all 55 lexer scenarios
 and all 67 C test runs with `/std:c11 /W4 /WX /TC`. List, individual-selection,

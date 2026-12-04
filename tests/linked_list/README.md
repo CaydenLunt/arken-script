@@ -43,8 +43,8 @@ selection and output. Run `linked_list_tests.exe --list` to list names, or
 `linked_list_tests.exe linked_list.clear_and_reuse` to run one case. The shell
 runner discovers these names automatically. Other suites report
 `linked_list.direct_api`, `validator.function_syntax`, and `validator.delimiters`.
-The lexer exposes 55 individually selected table rows: nine peek, 14 advance,
-15 match and 17 lookahead scenarios. See the [shared test guide](../README.md) for all 67
+The lexer exposes 92 individually selected table rows: nine peek, 14 advance,
+15 match, 17 lookahead and 37 whitespace-skipping scenarios. See the [shared test guide](../README.md) for all 104
 reported runs and current results.
 
 ## Running

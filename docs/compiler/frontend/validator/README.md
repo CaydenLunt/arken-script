@@ -35,7 +35,8 @@ linked-list stack. The existing linked-list implementation is unchanged.
 
 This validator retains its own streaming scanner. The separate
 [lexer module](../lexer/README.md) provides `lexer_peek`, `lexer_advance`, `lexer_match`, and
-`lexer_peek_n_ahead`; the validator does not call these helpers.
+`lexer_peek_n_ahead`, plus whitespace classification and skipping; the validator
+does not call these helpers.
 
 ## Delimiter validation
 
@@ -88,10 +89,12 @@ Use `CC=cl` in Git Bash with a Visual Studio developer environment for MSVC.
 The runner prints the temporary build directory and exits nonzero on a failed
 test or compilation. The existing GitHub Actions workflow runs the same suite.
 
-The [shared test guide](../../../../tests/README.md) describes all 67 reported
-runs, including 55 individually reported lexer scenarios. The two validator
+The [shared test guide](../../../../tests/README.md) describes all 104 reported
+runs, including 92 individually reported lexer scenarios. The two validator
 executables each remain one reported group containing multiple assertions.
 The December 2, 2026 local MSVC and WSL/GCC 13.3.0 runs each passed all 67 runs.
+The expanded 104-run suite, including both validator groups, passed locally
+under MSVC on December 4, 2026.
 
 ## Verification and traceability
 

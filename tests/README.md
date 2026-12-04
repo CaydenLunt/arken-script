@@ -96,7 +96,8 @@ each in its own process. A failed case does not prevent later cases from running
 The validator and direct API executables each remain one reported group.
 
 Lexer results are grouped by test file, then by production function
-(`lexer_peek`, `lexer_advance`, `lexer_match`, or `lexer_peek_n_ahead`), with each test listed beneath its function.
+(`lexer_peek`, `lexer_advance`, `lexer_match`, `lexer_peek_n_ahead`, or
+`lexer_skip_whitespace`), with each test listed beneath its function.
 Subsequent function groups within the file have a preceding blank line.
 Keep lexer cases in their function's table and use the naming pattern
 `lexer.<function suffix>_<scenario>`, such as `lexer.advance_valid_position`.
