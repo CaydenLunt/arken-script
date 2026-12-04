@@ -1,11 +1,13 @@
 #include "lexer.h"
 #include <stdio.h>
 
-static const int error_map[] = {
-    [2] = LEXER_INVALID_SOURCE,   // -(-2)
-    [3] = LEXER_OUT_OF_BOUNDS,    // -(-3)
-    [4] = LEXER_INVALID_ARGUMENT, // -(-4)
-};
+/* Validate pointer arguments in source-first order without dereferencing them. */
+static inline int lexer_validate_arguments(const char *source, const size_t *position)
+{
+    if (source == NULL) return LEXER_INVALID_SOURCE;
+    if (position == NULL) return LEXER_INVALID_ARGUMENT;
+    return 0;
+}
 
 /* Zero-distance lookahead shares all source and bounds checks. */
 int lexer_peek(const char *source, size_t length, size_t position)
@@ -17,15 +19,10 @@ int lexer_peek(const char *source, size_t length, size_t position)
  * Non-null pointer validity remains the caller's responsibility. */
 int lexer_advance(const char *source, size_t length, size_t *position)
 {
-    int result;
-
-    if (source == NULL)
+    int result = lexer_validate_arguments(source, position);
+    if (result < 0)
     {
-        return LEXER_INVALID_SOURCE;
-    }
-    if (position == NULL)
-    {
-        return LEXER_INVALID_ARGUMENT;
+        return result;
     }
 
     result = lexer_peek(source, length, *position);
@@ -58,30 +55,17 @@ int lexer_peek_n_ahead(const char *source, size_t length, size_t position, size_
 
 int lexer_match(const char *source, size_t length, size_t *position, unsigned char expected)
 {
-    if (source == NULL)
+    int current = lexer_validate_arguments(source, position);
+    if (current < 0)
     {
-        return LEXER_INVALID_SOURCE;
+        return current;
     }
 
-    if (position == NULL)
-    {
-        return LEXER_INVALID_ARGUMENT;
-    }
-
-    int current = lexer_peek(source, length, *position);
+    current = lexer_peek(source, length, *position);
 
     if (current < 0)
     {
-        // I anticipate a number of standardized errors
-        // so I am using a map so that we can easily maintain
-        // and add new errors.
-        switch (current)
-        {
-        case EOF:
-            return EOF;
-        default:
-            return error_map[-current];
-        }
+        return current;
     }
 
     if (current == expected)
@@ -90,4 +74,31 @@ int lexer_match(const char *source, size_t length, size_t *position, unsigned ch
         return 1;
     }
     return 0;
+}
+
+bool lexer_is_whitespace(int character)
+{
+    return character == 0x20 ||
+           (character >= 0x09 && character <= 0x0D);
+}
+
+int lexer_skip_whitespace(const char *source, size_t length, size_t *position)
+{
+    int result = lexer_validate_arguments(source, position);
+    if (result < 0)
+    {
+        return result;
+    }
+
+    size_t cursor = *position;
+
+    while (cursor < length &&
+           lexer_is_whitespace((unsigned char)source[cursor]))
+    {
+        ++cursor;
+    }
+
+    *position = cursor;
+
+    return lexer_peek(source, length, cursor);
 }

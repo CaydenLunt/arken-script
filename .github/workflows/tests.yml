@@ -7,6 +7,7 @@ permissions:
 
 jobs:
   tests:
+    name: C tests (GCC)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,6 +15,25 @@ jobs:
         run: bash tests/run-tests.sh
         env:
           CC: gcc
+
+  msvc-tests:
+    name: C tests (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run tests
+        shell: powershell
+        env:
+          CC: cl
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $installation) { throw 'Visual Studio C++ tools were not found.' }
+          Import-Module (Join-Path $installation 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $installation -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64' | Out-Null
+          & 'C:\Program Files\Git\bin\bash.exe' tests/run-tests.sh
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   formatter-tests:
     name: VS Code formatter tests

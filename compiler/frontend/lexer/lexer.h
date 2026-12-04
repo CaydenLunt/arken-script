@@ -1,6 +1,7 @@
 #ifndef ARKEN_LEXER_H
 #define ARKEN_LEXER_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #define LEXER_INVALID_SOURCE (-2)
@@ -48,4 +49,12 @@ int lexer_match(
     size_t length,
     size_t *position,
     unsigned char expected);
+
+bool lexer_is_whitespace(
+    int character);
+
+int lexer_skip_whitespace(
+    const char *source,
+    size_t length,
+    size_t *position);
 #endif

@@ -1,10 +1,10 @@
 # Lexer byte-access tests
 
-`test_lexer.c` uses separate tables for peek, advance, match and lookahead.
+`test_lexer.c` uses separate tables for peek, advance, match, lookahead and whitespace skipping.
 A shared executor checks explicit expected results and positions. Cases are private
 to the source. There is no separate test header or exported test-function API.
 The tests include `compiler/frontend/lexer/lexer.h` directly for the four
-production declarations. Adding a scenario requires a table row, not a header edit.
+byte-access declarations plus `lexer_skip_whitespace`. Adding a scenario requires a table row, not a header edit.
 
 ## Coverage
 
@@ -14,6 +14,7 @@ production declarations. Adding a scenario requires a table row, not a header ed
 | `lexer_advance` | 14 | Valid/final bytes, EOF, beyond-end/maximum offsets, empty/null input, null position, error precedence, embedded zero, unsigned byte, sequential reads and repeated EOF |
 | `lexer_match` | 15 | Match/mismatch, final byte, EOF, beyond-end/maximum offsets, empty/null input, null position, error precedence, embedded zero, unsigned byte, mismatch followed by matches and repeated EOF |
 | `lexer_peek_n_ahead` | 17 | Zero/one/multiple distances, final byte, exact/past-end targets, invalid positions, empty/null input, precedence, overflow-sized distance, embedded zero, unsigned byte |
+| `lexer_skip_whitespace` | 37 | Null arguments and precedence, six ASCII whitespace bytes, mixed/trailing whitespace, nonzero offsets, EOF, maximum offset, explicit length limits, adjacent control bytes, embedded zero and unsigned bytes |
 
 Mutation scenarios specify expected offsets explicitly. Sequence rows retain the
 same offset across calls and check every intermediate result and position.
@@ -35,7 +36,7 @@ bash tests/run-tests.sh
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner discovers all 55 rows through `--list`. Each row runs in its own
+The runner discovers all 92 rows through `--list`. Each row runs in its own
 process, receives its own log and PASS/FAIL line, and counts separately in the
 summary. Results remain grouped by file and production function. A failing row
 does not stop the shell runner from executing subsequent rows.
@@ -54,6 +55,12 @@ extra arguments print usage and return failure. Adding a row to a table adds it
 to discovery and execution without a separate registry entry.
 
 ## Verification and limits
+
+On December 4, 2026, `CC=cl bash tests/run-tests.sh` passed all 92 lexer
+scenarios and all 104 C test runs with `/std:c11 /W4 /WX /TC`, including the
+37 requested whitespace cases. Each checks the return value and final offset;
+null-position cases pass NULL without dereferencing it. Explicit lengths keep
+embedded zero bytes in the input. No production behavior was changed for these tests.
 
 On December 2, 2026, `CC=cl bash tests/run-tests.sh` passed all 55 lexer scenarios
 and all 67 C test runs with `/std:c11 /W4 /WX /TC`. List, individual-selection,

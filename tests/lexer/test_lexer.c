@@ -90,7 +90,48 @@ static const Case peek_n_ahead_cases[] = {
     {"unsigned_byte", (const char *)bytes, sizeof bytes, 0, 2, 0, 1, {{0, 255, 0}}},
 };
 
-enum Operation { PEEK, ADVANCE, MATCH, LOOKAHEAD };
+/* Explicit lengths include embedded zero bytes and exclude string terminators. */
+static const Case skip_whitespace_cases[] = {
+    {"null_source", NULL, 0, 0, 0, 0, 1, {{0, LEXER_INVALID_SOURCE, 0}}},
+    {"null_position", "abc", 3, 0, 0, 1, 1, {{0, LEXER_INVALID_ARGUMENT, 0}}},
+    {"null_before_argument", NULL, 0, 0, 0, 1, 1, {{0, LEXER_INVALID_SOURCE, 0}}},
+    {"empty_source", "", 0, 0, 0, 0, 1, {{0, EOF, 0}}},
+    {"no_whitespace", "abc", 3, 0, 0, 0, 1, {{0, 'a', 0}}},
+    {"space", " abc", 4, 0, 0, 0, 1, {{0, 'a', 1}}},
+    {"tab", "\tabc", 4, 0, 0, 0, 1, {{0, 'a', 1}}},
+    {"newline", "\nabc", 4, 0, 0, 0, 1, {{0, 'a', 1}}},
+    {"carriage_return", "\rabc", 4, 0, 0, 0, 1, {{0, 'a', 1}}},
+    {"form_feed", "\fabc", 4, 0, 0, 0, 1, {{0, 'a', 1}}},
+    {"vertical_tab", "\vabc", 4, 0, 0, 0, 1, {{0, 'a', 1}}},
+    {"multiple_spaces", "   abc", 6, 0, 0, 0, 1, {{0, 'a', 3}}},
+    {"mixed_whitespace", " \t\n\r\f\vabc", 9, 0, 0, 0, 1, {{0, 'a', 6}}},
+    {"only_space", " ", 1, 0, 0, 0, 1, {{0, EOF, 1}}},
+    {"only_spaces", "   ", 3, 0, 0, 0, 1, {{0, EOF, 3}}},
+    {"only_mixed_whitespace", " \t\n\r\f\v", 6, 0, 0, 0, 1, {{0, EOF, 6}}},
+    {"stop_at_first_byte", "  a  b", 6, 0, 0, 0, 1, {{0, 'a', 2}}},
+    {"middle_whitespace", "abc   def", 9, 3, 0, 0, 1, {{0, 'd', 6}}},
+    {"trailing_whitespace", "abc   ", 6, 3, 0, 0, 1, {{0, EOF, 6}}},
+    {"middle_byte", "abc", 3, 1, 0, 0, 1, {{0, 'b', 1}}},
+    {"end_of_source", "abc", 3, 3, 0, 0, 1, {{0, EOF, 3}}},
+    {"past_end", "abc", 3, 4, 0, 0, 1, {{0, EOF, 4}}},
+    {"maximum_position", "abc", 3, MAX_POSITION, 0, 0, 1, {{0, EOF, MAX_POSITION}}},
+    {"zero_length", "abc", 0, 0, 0, 0, 1, {{0, EOF, 0}}},
+    {"limited_length", "   abc", 2, 0, 0, 0, 1, {{0, EOF, 2}}},
+    {"backspace", "\x08", 1, 0, 0, 0, 1, {{0, 8, 0}}},
+    {"after_whitespace_range", "\x0E", 1, 0, 0, 0, 1, {{0, 14, 0}}},
+    {"before_space", "\x1F", 1, 0, 0, 0, 1, {{0, 31, 0}}},
+    {"after_space", "\x21", 1, 0, 0, 0, 1, {{0, 33, 0}}},
+    {"delete_byte", "\x7F", 1, 0, 0, 0, 1, {{0, 127, 0}}},
+    {"high_bit", "\x80", 1, 0, 0, 0, 1, {{0, 128, 0}}},
+    {"unsigned_byte", "\xFF", 1, 0, 0, 0, 1, {{0, 255, 0}}},
+    {"zero_byte", "\0", 1, 0, 0, 0, 1, {{0, 0, 0}}},
+    {"spaces_before_zero", "  \0abc", 6, 0, 0, 0, 1, {{0, 0, 2}}},
+    {"spaces_before_unsigned_byte", "  \xFF", 3, 0, 0, 0, 1, {{0, 255, 2}}},
+    {"spaces_before_control_byte", "  \x0E", 3, 0, 0, 0, 1, {{0, 14, 2}}},
+    {"spaces_before_nonbreaking_space", "  \xA0", 3, 0, 0, 0, 1, {{0, 160, 2}}},
+};
+
+enum Operation { PEEK, ADVANCE, MATCH, LOOKAHEAD, SKIP_WHITESPACE };
 
 static void run_case(const Case *test, enum Operation operation, const char *name)
 {
@@ -106,6 +147,9 @@ static void run_case(const Case *test, enum Operation operation, const char *nam
         case PEEK: result = lexer_peek(test->source, test->length, position); break;
         case ADVANCE: result = lexer_advance(test->source, test->length, argument); break;
         case MATCH: result = lexer_match(test->source, test->length, argument, expected->byte); break;
+        case SKIP_WHITESPACE:
+            result = lexer_skip_whitespace(test->source, test->length, argument);
+            break;
         case LOOKAHEAD:
             result = lexer_peek_n_ahead(test->source, test->length, position, test->distance);
             break;
@@ -134,6 +178,7 @@ int main(int argc, char **argv)
         {"advance", advance_cases, COUNT(advance_cases), ADVANCE},
         {"match", match_cases, COUNT(match_cases), MATCH},
         {"peek_n_ahead", peek_n_ahead_cases, COUNT(peek_n_ahead_cases), LOOKAHEAD},
+        {"skip_whitespace", skip_whitespace_cases, COUNT(skip_whitespace_cases), SKIP_WHITESPACE},
     };
     size_t group, index;
     int list = argc == 2 && strcmp(argv[1], "--list") == 0;

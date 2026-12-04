@@ -88,8 +88,8 @@ Invoking Bash explicitly alone does not remove CR characters in the script body.
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
-| Lexer | 55 | Nine peek, 14 advance, 15 match, and 17 lookahead scenarios |
-| Total | 67 | Reported runs, not number of assertions |
+| Lexer | 92 | Nine peek, 14 advance, 15 match, 17 lookahead and 37 whitespace scenarios |
+| Total | 104 | Reported runs, not number of assertions |
 
 The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
@@ -108,6 +108,10 @@ stops execution and displays the build log. Either compilation or test failure
 produces a nonzero runner exit status.
 
 ## Verification status
+
+On December 4, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
+developer environment passed all 104 runs with `/std:c11 /W4 /WX /TC`.
+This includes 37 individually reported `lexer_skip_whitespace` scenarios.
 
 On December 2, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
 developer environment passed all 67 runs with `/std:c11 /W4 /WX /TC`.
@@ -144,8 +148,10 @@ named `out_of_bounds` then duplicated the exact-end case. The December 2
 refactor replaced it with a beyond-end fixture; see the
 [lexer test guide](lexer/README.md) for current coverage.
 
-The GitHub Actions workflow is configured to run the same script with GCC on
-Ubuntu. This local result does not establish the current remote CI result.
+The GitHub Actions workflow runs the same script in independent GCC/Ubuntu and
+MSVC/Windows jobs on pushes and pull requests. The Windows job initializes the
+Visual Studio x64 developer environment and invokes Git Bash with `CC=cl`.
+Neither job cancels the other on failure. Local results do not establish the remote CI result.
 Clang has not been run locally. These are prototype
 tests, not proof of language conformance or ownership-model soundness.
 
@@ -154,7 +160,7 @@ See [lexer tests](lexer/README.md), [linked-list tests](linked_list/README.md), 
 
 ## Separate VS Code extension checks
 
-The 67 current runs above cover the C frontend only. The editor extension has its own
+The 104 current runs above cover the C frontend only. The editor extension has its own
 checks in [tools/vscode/tests](../tools/vscode/tests), independent of the shell
 runner. From the repository root:
 
@@ -183,7 +189,8 @@ Highlighting appearance, completion-menu snippet insertion and icon rendering
 were not manually verified; the minimum declared VS Code version was not tested.
 
 The [current CI workflow](../.github/workflows/tests.yml) runs the C suite with
-GCC and the formatter tests with Node 24 in separate Ubuntu jobs. It does not
+GCC on Ubuntu and MSVC on Windows, plus formatter tests with Node 24 in a separate
+Ubuntu job. It does not
 package the extension or run installed VS Code checks. The recorded editor
 results are local evidence; workflow configuration alone does not establish a
 passing remote run or compiler/language conformance.

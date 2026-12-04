@@ -71,6 +71,8 @@ run_test() {
             label="${label#*_}"
             if [[ "$name" == lexer.peek_n_ahead_* ]]; then
                 label="${name#lexer.peek_n_ahead_}"
+            elif [[ "$name" == lexer.skip_whitespace_* ]]; then
+                label="${name#lexer.skip_whitespace_}"
             fi
             indent='      '
             ;;
@@ -119,6 +121,8 @@ while IFS= read -r test_case; do
     case_function="lexer_${case_suffix%%_*}"
     if [[ "$case_suffix" == peek_n_ahead_* ]]; then
         case_function='lexer_peek_n_ahead'
+    elif [[ "$case_suffix" == skip_whitespace_* ]]; then
+        case_function='lexer_skip_whitespace'
     fi
     if [[ "$case_function" != "$lexer_function" ]]; then
         if [[ -n "$lexer_function" ]]; then
