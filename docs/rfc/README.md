@@ -42,4 +42,4 @@ See the [extension verification record](../../tools/vscode/tests/VERIFICATION.md
 for the tested artifact and local results. These checks are separate from the
 [C test suite](../../tests/README.md) and do not establish language conformance.
 
-RFC 0010 proposes structured documentation annotations, compiler-generated tests, native documentation and verification tooling, and behavioral contracts. RFC 0001 section 12.2 records the foundational proposals. Exact syntax and enforcement semantics remain subject to owner approval; implementation is not claimed.
+RFC 0010 proposes structured documentation annotations, compiler-generated tests, native documentation and verification tooling, and behavioral contracts. Declaration-level tests are optional, including on public declarations; separate tests remain supported, and no `@no_test` marker is currently required. Verification reporting distinguishes absent, unexecuted and passing evidence. RFC 0001 section 12.2 records the foundational proposals. Exact syntax and enforcement semantics remain subject to owner approval; implementation is not claimed.
