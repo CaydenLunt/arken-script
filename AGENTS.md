@@ -29,7 +29,7 @@ All paths below are relative to the repository root. Start with [README.md](READ
 | Verification, requirement IDs, traceability and review gaps | §13–13.1 | RFC 0001 and applicable subordinate RFC |
 | Security, milestones and unresolved design decisions | §14–16 | RFC 0001 and applicable subordinate RFC |
 
-For planned RFCs, consult the index and RFC 0001 rather than assuming the numbered document exists. Do not infer finalized grammar or semantics from examples. For annotation work, read RFC 0010 together with the relevant type, ownership, error or compiler requirements. Native application tests proposed in RFC 0010 are distinct from the existing C compiler test suite.
+For planned RFCs, consult the index and RFC 0001 rather than assuming the numbered document exists. Do not infer finalized grammar or semantics from examples. For annotation work, read RFC 0010 together with the relevant type, ownership, error or compiler requirements. Native application tests proposed in RFC 0010 are distinct from the existing C compiler test suite. Inline behavioral examples are optional on all declarations; never require an annotation or exemption marker simply to compile. Prefer meaningful independently specified tests over annotation quotas, placeholders or blanket expected failures. Do not treat absent, skipped or unexecuted tests as passing evidence. A possible future `@no_test` marker requires explicit owner approval.
 
 ### Current compiler implementation
 

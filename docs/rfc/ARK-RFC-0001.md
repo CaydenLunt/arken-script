@@ -403,7 +403,7 @@ Behavioral contracts and verification reports are proposed in section 12.2 and R
 
 ### 12.2 Integrated documentation, testing and behavioral contracts
 
-Structured documentation and native testing are foundational design objectives. [ARK-RFC-0010](ARK-RFC-0010.md) proposes detailed semantics and verification.
+Structured documentation and native testing are foundational toolchain capabilities, not mandatory parts of every declaration. Declarative behavioral examples are optional, including for public declarations; no exemption marker is required. Verification should reward meaningful evidence rather than annotation counts or compliance-only tests. [ARK-RFC-0010](ARK-RFC-0010.md) proposes detailed semantics and verification.
 
 | ID | Proposed foundational requirement |
 |---|---|
@@ -412,6 +412,8 @@ Structured documentation and native testing are foundational design objectives. 
 | AS-TST-001 | The compiler MUST derive an executable test case from each valid declarative behavioral example. |
 | AS-TST-004 | The toolchain MUST support explicit test execution without an external testing framework. |
 | AS-TST-007 | Production builds MUST exclude test-only generated code and fixtures. |
+| AS-TST-017 | Declaration-level behavioral examples MUST be optional; absence MUST NOT require an exemption annotation or invalidate an otherwise valid declaration. |
+| AS-TST-018 | Verification reports MUST distinguish absent or unexecuted test evidence from passing evidence and MUST NOT count suppressed failures as passes. |
 | AS-CTR-001 | The language SHOULD support typed preconditions, postconditions and invariants. |
 
 These are shared requirement IDs, not independent obligations; acceptance criteria, dependencies and milestones are in RFC 0010 section 7. Exact grammar, contract enforcement and toolchain interfaces remain subject to owner approval. Language-native application tests do not replace compiler implementation tests in section 13.
