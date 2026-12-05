@@ -165,6 +165,162 @@ static void run_case(const Case *test, enum Operation operation, const char *nam
     printf("%s passed\n", name);
 }
 
+static const struct {
+    const char *name;
+    const char *source;
+    size_t length, position;
+    int null_lexer, null_token, result;
+    size_t final_position, start, token_length;
+    size_t line, column, final_line, final_column, token_line, token_column;
+} token_cases[] = {
+    {"byte", "abc", 3, 0, 0, 0, 0, 1, 0, 1, 7, 9, 7, 10, 7, 9},
+    {"whitespace", " \t\n\r\f\va", 7, 0, 0, 0, 0, 7, 6, 1, 7, 9, 8, 5, 8, 4},
+    {"embedded_zero", (const char *)bytes, 3, 1, 0, 0, 0, 2, 1, 1, 7, 9, 7, 10, 7, 9},
+    {"unsigned_byte", (const char *)bytes, 3, 2, 0, 0, 0, 3, 2, 1, 7, 9, 7, 10, 7, 9},
+    {"empty", "", 0, 0, 0, 0, EOF, 0, 0, 0, 7, 9, 7, 9, 7, 9},
+    {"end", "abc", 3, 3, 0, 0, EOF, 3, 3, 0, 7, 9, 7, 9, 7, 9},
+    {"past_end", "abc", 3, MAX_POSITION, 0, 0, LEXER_OUT_OF_BOUNDS,
+        MAX_POSITION, 0, 0, 7, 9, 7, 9, 0, 0},
+    {"trailing_whitespace", "a  ", 3, 1, 0, 0, EOF, 3, 3, 0, 7, 9, 7, 11, 7, 11},
+    {"limited_length", "  a", 2, 0, 0, 0, EOF, 2, 2, 0, 7, 9, 7, 11, 7, 11},
+    {"null_lexer", "a", 1, 0, 1, 0, LEXER_INVALID_ARGUMENT, 0, 0, 0, 7, 9, 7, 9, 0, 0},
+    {"null_source", NULL, 0, 0, 0, 0, LEXER_INVALID_SOURCE, 0, 0, 0, 7, 9, 7, 9, 0, 0},
+    {"source_before_token", NULL, 0, 0, 0, 1, LEXER_INVALID_SOURCE, 0, 0, 0, 7, 9, 7, 9, 0, 0},
+    {"null_token", " a", 2, 0, 0, 1, LEXER_INVALID_ARGUMENT, 0, 0, 0, 7, 9, 7, 9, 0, 0},
+    {"one_past_end", "a", 1, 2, 0, 0, LEXER_OUT_OF_BOUNDS, 2, 0, 0, 1, 1, 1, 1, 0, 0},
+    {"crlf", "\r\na", 3, 0, 0, 0, 0, 3, 2, 1, 1, 1, 2, 2, 2, 1},
+    {"trailing_newlines", "\n\n", 2, 0, 0, 0, EOF, 2, 2, 0, 1, 1, 3, 1, 3, 1},
+    {"tab_and_cr", "\t\ra", 3, 0, 0, 0, 0, 3, 2, 1, 1, 1, 1, 4, 1, 3},
+    {"column_overflow", "a", 1, 0, 0, 0, LEXER_OUT_OF_BOUNDS,
+        0, 0, 0, 1, MAX_POSITION, 1, MAX_POSITION, 0, 0},
+    {"line_overflow_after_space", " \n", 2, 0, 0, 0, LEXER_OUT_OF_BOUNDS,
+        0, 0, 0, MAX_POSITION, 1, MAX_POSITION, 1, 0, 0},
+    {"column_overflow_after_space", " a", 2, 0, 0, 0, LEXER_OUT_OF_BOUNDS,
+        0, 0, 0, 1, MAX_POSITION - 1, 1, MAX_POSITION - 1, 0, 0},
+    {"single_character", "Z", 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 2, 1, 1},
+    {"whitespace_only", " \t\n\r\f\v", 6, 0, 0, 0, EOF, 6, 6, 0, 1, 1, 2, 4, 2, 4},
+    {"newline_handling", "\na", 2, 0, 0, 0, 0, 2, 1, 1, 4, 8, 5, 2, 5, 1},
+    {"multiline_whitespace", " \n\t\n  x", 7, 0, 0, 0, 0, 7, 6, 1, 1, 1, 3, 4, 3, 3},
+};
+
+typedef struct {
+    int result;
+    enum token_type type;
+    unsigned char value;
+    size_t start, length, line, column, position, final_line, final_column;
+} TokenStep;
+
+/* No terminator or spare byte is part of this source array. */
+static const unsigned char token_buffer[] = {'A', 0, 0x80, 0xFF};
+static const struct {
+    const char *name, *source;
+    size_t length, step_count;
+    TokenStep steps[6];
+} token_sequences[] = {
+    {"multiple_characters", "abc", 3, 5, {
+        {0, TOKEN_CHARACTER, 'a', 0, 1, 1, 1, 1, 1, 2},
+        {0, TOKEN_CHARACTER, 'b', 1, 1, 1, 2, 2, 1, 3},
+        {0, TOKEN_CHARACTER, 'c', 2, 1, 1, 3, 3, 1, 4},
+        {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
+        {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
+    }},
+    {"intermediate_whitespace", "a \t b\nc", 7, 4, {
+        {0, TOKEN_CHARACTER, 'a', 0, 1, 1, 1, 1, 1, 2},
+        {0, TOKEN_CHARACTER, 'b', 4, 1, 1, 5, 5, 1, 6},
+        {0, TOKEN_CHARACTER, 'c', 6, 1, 2, 1, 7, 2, 2},
+        {EOF, TOKEN_EOF, 0, 7, 0, 2, 2, 7, 2, 2},
+    }},
+    {"trailing_whitespace_sequence", "a \n\t", 4, 3, {
+        {0, TOKEN_CHARACTER, 'a', 0, 1, 1, 1, 1, 1, 2},
+        {EOF, TOKEN_EOF, 0, 4, 0, 2, 2, 4, 2, 2},
+        {EOF, TOKEN_EOF, 0, 4, 0, 2, 2, 4, 2, 2},
+    }},
+    {"non_null_terminated_source", (const char *)token_buffer, sizeof token_buffer, 6, {
+        {0, TOKEN_CHARACTER, 'A', 0, 1, 1, 1, 1, 1, 2},
+        {0, TOKEN_CHARACTER, 0, 1, 1, 1, 2, 2, 1, 3},
+        {0, TOKEN_CHARACTER, 0x80, 2, 1, 1, 3, 3, 1, 4},
+        {0, TOKEN_CHARACTER, 0xFF, 3, 1, 1, 4, 4, 1, 5},
+        {EOF, TOKEN_EOF, 0, 4, 0, 1, 5, 4, 1, 5},
+        {EOF, TOKEN_EOF, 0, 4, 0, 1, 5, 4, 1, 5},
+    }},
+};
+
+static void run_token_sequence(size_t index, const char *name)
+{
+    /* Arrange: keep the same lexer and output token across calls. */
+    struct lexer lexer = {token_sequences[index].source, token_sequences[index].length, 0, 1, 1};
+    struct token token = {TOKEN_UNKNOWN, NULL, 0, 0, 0, 0};
+    size_t step;
+    for (step = 0; step < token_sequences[index].step_count; ++step) {
+        const TokenStep *expected = &token_sequences[index].steps[step];
+        /* Act */
+        int result = lexer_next_token(&lexer, &token);
+        /* Assert: expected values are fixtures, not computed by lexer helpers. */
+        if (result != expected->result || token.type != expected->type ||
+            token.value != expected->value || token.start != lexer.source + expected->start ||
+            token.length != expected->length || token.line != expected->line ||
+            token.column != expected->column || lexer.position != expected->position ||
+            lexer.line != expected->final_line || lexer.column != expected->final_column ||
+            lexer.source != token_sequences[index].source || lexer.length != token_sequences[index].length) {
+            fprintf(stderr, "%s step %zu: status %d, value %u, length %zu, token %zu:%zu, state %zu/%zu:%zu\n",
+                    name, step + 1, result, (unsigned int)token.value, token.length,
+                    token.line, token.column, lexer.position, lexer.line, lexer.column);
+            exit(EXIT_FAILURE);
+        }
+    }
+    printf("%s passed\n", name);
+}
+
+static void run_token_case(size_t index, const char *name)
+{
+    /* Arrange: sentinel fields also detect accidental writes on errors. */
+    struct lexer lexer = {token_cases[index].source, token_cases[index].length,
+                          token_cases[index].position,
+                          token_cases[index].line, token_cases[index].column};
+    struct token token = {TOKEN_STRING, "sentinel", 8, 11, 13, 42};
+    struct token before = token;
+    int result;
+    /* Act */
+    result = lexer_next_token(token_cases[index].null_lexer ? NULL : &lexer,
+                              token_cases[index].null_token ? NULL : &token);
+    /* Assert */
+    if (result != token_cases[index].result ||
+        lexer.position != token_cases[index].final_position ||
+        lexer.source != token_cases[index].source ||
+        lexer.length != token_cases[index].length ||
+        lexer.line != token_cases[index].final_line ||
+        lexer.column != token_cases[index].final_column)
+        goto failure;
+    if (result != 0 && result != EOF) {
+        if (token.type != before.type || token.start != before.start ||
+            token.length != before.length || token.line != before.line ||
+            token.column != before.column || token.value != before.value) goto failure;
+    } else {
+        if (token.type != (result == EOF ? TOKEN_EOF : TOKEN_CHARACTER) ||
+            token.start != lexer.source + token_cases[index].start ||
+            token.length != token_cases[index].token_length ||
+            token.line != token_cases[index].token_line ||
+            token.column != token_cases[index].token_column ||
+            token.value != (result == EOF ? 0 :
+                (unsigned char)token_cases[index].source[token_cases[index].start])) goto failure;
+        if (result == EOF) {
+            before = token;
+            if (lexer_next_token(&lexer, &token) != EOF ||
+                lexer.position != token_cases[index].final_position ||
+                token.type != before.type || token.start != before.start ||
+                token.length != 0 || token.line != before.line || token.column != before.column ||
+                lexer.line != token_cases[index].final_line ||
+                lexer.column != token_cases[index].final_column ||
+                token.value != 0) goto failure;
+        }
+    }
+    printf("%s passed\n", name);
+    return;
+failure:
+    fprintf(stderr, "%s: unexpected status, state or token fields\n", name);
+    exit(EXIT_FAILURE);
+}
+
 /* The same tables drive discovery and execution, including individual selection. */
 int main(int argc, char **argv)
 {
@@ -194,6 +350,25 @@ int main(int argc, char **argv)
                 run_case(test, groups[group].operation, name);
                 if (argc == 2) return EXIT_SUCCESS;
             }
+        }
+    }
+    for (index = 0; index < COUNT(token_cases); ++index) {
+        char name[128];
+        snprintf(name, sizeof name, "lexer.next_token_%s", token_cases[index].name);
+        if (list) puts(name);
+        else if (argc == 1 || strcmp(argv[1], name) == 0) {
+            run_token_case(index, name);
+            if (argc == 2) return EXIT_SUCCESS;
+        }
+    }
+    for (index = 0; index < COUNT(token_sequences); ++index) {
+        char name[128];
+        int length = snprintf(name, sizeof name, "lexer.next_token_%s", token_sequences[index].name);
+        if (length < 0 || (size_t)length >= sizeof name) return EXIT_FAILURE;
+        if (list) puts(name);
+        else if (argc == 1 || strcmp(argv[1], name) == 0) {
+            run_token_sequence(index, name);
+            if (argc == 2) return EXIT_SUCCESS;
         }
     }
     if (argc == 1 || list) return EXIT_SUCCESS;

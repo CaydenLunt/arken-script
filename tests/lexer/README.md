@@ -1,5 +1,14 @@
 # Lexer byte-access tests
 
+An additional 28 `lexer.next_token_*` scenarios cover character-byte values,
+borrowed spans, all initialized token fields, skipped whitespace, embedded zero,
+high-bit bytes, explicit lengths, EOF/repeated EOF, maximum offsets and null
+argument precedence with unchanged state on errors. Coordinate tests cover LF,
+CRLF, tabs, standalone CR, trailing newlines and overflow with rollback after
+partial whitespace consumption. Positions beyond length are errors rather than
+EOF. The runner discovers 120 lexer scenarios. Four token sequence rows retain
+state across calls and check every token and resulting lexer state.
+
 `test_lexer.c` uses separate tables for peek, advance, match, lookahead and whitespace skipping.
 A shared executor checks explicit expected results and positions. Cases are private
 to the source. There is no separate test header or exported test-function API.
@@ -15,6 +24,45 @@ byte-access declarations plus `lexer_skip_whitespace`. Adding a scenario require
 | `lexer_match` | 15 | Match/mismatch, final byte, EOF, beyond-end/maximum offsets, empty/null input, null position, error precedence, embedded zero, unsigned byte, mismatch followed by matches and repeated EOF |
 | `lexer_peek_n_ahead` | 17 | Zero/one/multiple distances, final byte, exact/past-end targets, invalid positions, empty/null input, precedence, overflow-sized distance, embedded zero, unsigned byte |
 | `lexer_skip_whitespace` | 37 | Null arguments and precedence, six ASCII whitespace bytes, mixed/trailing whitespace, nonzero offsets, EOF, maximum offset, explicit length limits, adjacent control bytes, embedded zero and unsigned bytes |
+| `lexer_next_token` | 28 | Argument checks, bounds, byte values/spans, sequential tokens, whitespace, coordinates, EOF and overflow rollback |
+
+### Next-token checklist
+
+Selectable names use `lexer.next_token_<scenario>`. Several requirements share
+a scenario because every successful call checks all token and lexer fields.
+The following names omit only the common `lexer.next_token_` prefix.
+
+| Requested behavior | Scenario | Checks |
+|---|---|---|
+| Null lexer | `null_lexer` | `LEXER_INVALID_ARGUMENT` |
+| Null source | `null_source` | `LEXER_INVALID_SOURCE` |
+| Null token | `null_token` | `LEXER_INVALID_ARGUMENT`, unchanged state |
+| Invalid position | `one_past_end`, `past_end` | `LEXER_OUT_OF_BOUNDS`, including maximum offset |
+| Empty source | `empty` | EOF status and token |
+| Whitespace only | `whitespace_only` | All six whitespace bytes consumed before EOF |
+| Single character | `single_character` | Character type, value and length |
+| Multiple characters | `multiple_characters` | Three consecutive character tokens |
+| Leading whitespace | `whitespace` | Token starts after skipped bytes |
+| Trailing whitespace | `trailing_whitespace_sequence` | Character followed by trailing whitespace and EOF |
+| Intermediate whitespace | `intermediate_whitespace` | Spaces, tab and LF between tokens |
+| Start pointer | `intermediate_whitespace` | Exact source offsets for each token and EOF |
+| Token length | `multiple_characters` | One for characters, zero for EOF |
+| Token value | `multiple_characters` | Explicit expected values for each byte |
+| Position advancement | `multiple_characters` | Exact offset after each call |
+| Column advancement | `multiple_characters` | Exact column after each character |
+| Newline handling | `newline_handling` | Line increments; token starts at column 1 |
+| Multiline whitespace | `multiline_whitespace` | Token starts at line 3, column 3 |
+| Token coordinates | `multiline_whitespace` | Start column 3 differs from final lexer column 4 |
+| Error propagation | `line_overflow_after_space`, `column_overflow_after_space` | Stateful advancement errors propagate with full rollback |
+| End of buffer | `end` | Position equal to length is EOF |
+| Repeated EOF | `multiple_characters`, `trailing_whitespace_sequence` | Repeated EOF preserves position and coordinates |
+| Unsigned character | `unsigned_byte`, `non_null_terminated_source` | `0x80` and `0xFF` are character values, not statuses |
+| Non-null-terminated source | `non_null_terminated_source` | Exact four-byte array, embedded zero, final byte and repeated EOF |
+
+`lexer_next_token` does not call `lexer_skip_whitespace`; error propagation is
+tested through its actual stateful advancement path. The fixed-size byte fixture
+exercises the length boundary but is not memory-instrumented evidence of absence
+of all out-of-bounds reads.
 
 Mutation scenarios specify expected offsets explicitly. Sequence rows retain the
 same offset across calls and check every intermediate result and position.
@@ -36,7 +84,7 @@ bash tests/run-tests.sh
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner discovers all 92 rows through `--list`. Each row runs in its own
+The runner discovers all 120 rows through `--list`. Each row runs in its own
 process, receives its own log and PASS/FAIL line, and counts separately in the
 summary. Results remain grouped by file and production function. A failing row
 does not stop the shell runner from executing subsequent rows.
@@ -56,6 +104,11 @@ extra arguments print usage and return failure. Adding a row to a table adds it
 to discovery and execution without a separate registry entry.
 
 ## Verification and limits
+
+On December 4, 2026, the expanded checklist passed all 120 lexer scenarios and
+132 C runs under MSVC (`CC=cl bash tests/run-tests.sh`, `/std:c11 /W4 /WX /TC`).
+All 28 next-token scenarios were discovered and selected individually, including
+the four sequences. No production changes were needed for this expansion.
 
 On December 4, 2026, `CC=cl bash tests/run-tests.sh` passed all 92 lexer
 scenarios and all 104 C test runs with `/std:c11 /W4 /WX /TC`, including the

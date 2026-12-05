@@ -102,3 +102,90 @@ int lexer_skip_whitespace(const char *source, size_t length, size_t *position)
 
     return lexer_peek(source, length, cursor);
 }
+
+/* Stateful byte consumption; the public byte helpers intentionally track only
+ * offsets. Call on a working copy so a later failure can leave state unchanged. */
+static int lexer_advance_state(struct lexer *lexer)
+{
+    int result = lexer_peek(lexer->source, lexer->length, lexer->position);
+    if (result < 0)
+    {
+        return result;
+    }
+    if ((result == '\n' && lexer->line == (size_t)-1) ||
+        (result != '\n' && lexer->column == (size_t)-1))
+    {
+        return LEXER_OUT_OF_BOUNDS;
+    }
+    result = lexer_advance(lexer->source, lexer->length, &lexer->position);
+    if (result < 0)
+    {
+        return result;
+    }
+    if (result == '\n')
+    {
+        ++lexer->line;
+        lexer->column = 1;
+    }
+    else
+    {
+        ++lexer->column;
+    }
+    return result;
+}
+
+int lexer_next_token(struct lexer *lexer, struct token *token)
+{
+    if (lexer == NULL)
+    {
+        return LEXER_INVALID_ARGUMENT;
+    }
+    if (lexer->source == NULL)
+    {
+        return LEXER_INVALID_SOURCE;
+    }
+    if (token == NULL)
+    {
+        return LEXER_INVALID_ARGUMENT;
+    }
+
+    if (lexer->position > lexer->length)
+    {
+        return LEXER_OUT_OF_BOUNDS;
+    }
+
+    struct lexer next = *lexer;
+    int result = lexer_peek(next.source, next.length, next.position);
+    while (lexer_is_whitespace(result))
+    {
+        result = lexer_advance_state(&next);
+        if (result < 0)
+        {
+            return result;
+        }
+        result = lexer_peek(next.source, next.length, next.position);
+    }
+    if (result < 0 && result != EOF)
+    {
+        return result;
+    }
+
+    struct token output;
+    output.type = result == EOF ? TOKEN_EOF : TOKEN_CHARACTER;
+    output.start = next.source + next.position;
+    output.length = result == EOF ? 0 : 1;
+    output.line = next.line;
+    output.column = next.column;
+    output.value = result == EOF ? 0 : (unsigned char)result;
+    if (result != EOF)
+    {
+        result = lexer_advance_state(&next);
+        if (result < 0)
+        {
+            return result;
+        }
+    }
+    *lexer = next;
+    *token = output;
+    return result == EOF ? EOF : 0;
+}

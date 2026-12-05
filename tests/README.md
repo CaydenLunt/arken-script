@@ -88,8 +88,8 @@ Invoking Bash explicitly alone does not remove CR characters in the script body.
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
-| Lexer | 92 | Nine peek, 14 advance, 15 match, 17 lookahead and 37 whitespace scenarios |
-| Total | 104 | Reported runs, not number of assertions |
+| Lexer | 120 | Nine peek, 14 advance, 15 match, 17 lookahead, 37 whitespace and 28 next-token scenarios |
+| Total | 132 | Reported runs, not number of assertions |
 
 The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
@@ -109,6 +109,23 @@ stops execution and displays the build log. Either compilation or test failure
 produces a nonzero runner exit status.
 
 ## Verification status
+
+On December 4, 2026, the expanded next-token checklist passed all 132 runs
+(120 lexer scenarios, including 28 next-token scenarios) with
+`CC=cl bash tests/run-tests.sh` and `/std:c11 /W4 /WX /TC`. The runner selected
+each case individually through discovery. No production code changed for this
+test expansion; GCC, Clang and memory instrumentation were not run.
+
+On December 4, 2026, the follow-up state and coordinate fixes passed all 124
+runs (112 lexer scenarios) with `CC=cl bash tests/run-tests.sh` and
+`/std:c11 /W4 /WX /TC`. This includes 20 next-token cases checking byte
+coordinates, invalid positions, error preservation and coordinate overflow.
+This revision was not run under GCC or Clang.
+
+On December 4, 2026, after the `lexer_next_token` repair,
+`CC=cl bash tests/run-tests.sh` passed all 117 runs (105 lexer scenarios),
+using `/std:c11 /W4 /WX /TC`. The 13 new cases exercise the byte-token API;
+they do not establish full lexical analysis or tracked source coordinates.
 
 On December 4, 2026, `CC=cl bash tests/run-tests.sh` in the Visual Studio x64
 developer environment passed all 104 runs with `/std:c11 /W4 /WX /TC`.

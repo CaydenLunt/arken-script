@@ -1,4 +1,31 @@
-# Lexer byte-access and whitespace helpers
+# Lexer byte-access, whitespace and character-token helpers
+
+`lexer_next_token(struct lexer *, struct token *)` skips ASCII whitespace and
+emits one `TOKEN_CHARACTER` per remaining byte, returning 0. The token's
+`unsigned char value` retains embedded zero and high-bit bytes; `start` borrows
+the source and `length` is one. This is preliminary byte emission, not identifier,
+integer, string or punctuation recognition and not a character-literal grammar.
+
+EOF returns `EOF` and initializes a `TOKEN_EOF` token with zero length/value
+and `start == source + length`. An offset beyond length returns
+`LEXER_OUT_OF_BOUNDS` before pointer arithmetic. Trailing whitespace is consumed.
+Validation checks null lexer, null source, then null token; errors preserve both
+objects, including any whitespace tentatively consumed before coordinate overflow.
+Initialize line and column to 1. LF increments line and resets column to 1;
+all other bytes, including CR and tab, increment column. Tokens record the
+coordinates before their byte is consumed; EOF records the final coordinates.
+These are byte coordinates, not Unicode or visual columns. CRLF advances one line;
+a standalone CR only advances the column. This is an implementation convention,
+not approval of RFC 0002 source-position semantics. Coordinate overflow returns
+`LEXER_OUT_OF_BOUNDS` without wrapping or changing caller state.
+The private stateful advancement helper delegates byte consumption to
+`lexer_advance`. The token reader uses it for whitespace as well as token bytes;
+the public `lexer_skip_whitespace` retains its offset-only contract. Non-EOF
+errors are propagated before output is committed. EOF remains both a return
+status and token kind, preserving the existing API convention.
+The source must remain alive while tokens reference it. See the header for the
+full contract. This provides partial groundwork for AS-CMP-002 and AS-VIS-001;
+file identity, complete spans and diagnostics under AS-CMP-009 remain unimplemented.
 
 The lexer module currently implements six public helpers in
 [`lexer.c`](../../../../compiler/frontend/lexer/lexer.c), declared by
@@ -123,7 +150,7 @@ directly; no separate test header is needed.
 |---|---|---|
 | AS-CMP-002 | Byte-access groundwork only; inspection and unit tests do not establish complete lexical analysis | RFC 0002 / minimal compiler, milestone 2 |
 | AS-CMP-009 | No diagnostics or source line/column tracking in these helpers | Source-position design / milestone 2 |
-| AS-VIS-001 | No emitted tokens or source spans yet | Token and span design in RFC 0002 / milestone 2 |
+| AS-VIS-001 | Preliminary single-byte tokens with byte coordinates; no file identity or complete token classification | Token and span design in RFC 0002 / milestone 2 |
 | AS-VER-003 | 92 individually reported scenarios passed under MSVC on December 4, 2026; earlier 55 passed under MSVC and WSL/GCC on December 2 | Shared C test runner / milestone 2 |
 
 These are implementation observations against the draft RFC, not new normative

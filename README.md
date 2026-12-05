@@ -11,8 +11,9 @@ The implemented frontend components are:
 
 - Four lexer byte-access helpers, `lexer_peek`, `lexer_advance`, `lexer_match`, and
   `lexer_peek_n_ahead`, plus `lexer_is_whitespace` and `lexer_skip_whitespace`,
-  with 92 individually reported test scenarios. Token emission,
-  source spans, and a complete lexical grammar are not implemented in this module.
+  with 92 individually reported test scenarios, plus a preliminary
+  `lexer_next_token` character-byte emitter with byte-coordinate tracking and
+  28 scenarios. Complete token classification and a lexical grammar remain unimplemented.
 - A streaming function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
 
@@ -49,8 +50,8 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 104 test runs: nine linked-list cases, one linked-list API
-group, two validator groups, and 92 lexer runs. The December 4, 2026 local MSVC
+The runner reports 132 test runs: nine linked-list cases, one linked-list API
+group, two validator groups, and 120 lexer runs. The earlier December 4, 2026 local MSVC
 run passed all 104. The December 2 WSL/GCC 13.3.0 run covered the earlier 67-run
 suite. CI runs the C suite independently with GCC on Ubuntu and MSVC on Windows
 on pushes and pull requests; remote results have not been verified here.

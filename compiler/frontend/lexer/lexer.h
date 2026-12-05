@@ -18,6 +18,40 @@
  * leaves state unchanged except when skip consumes trailing whitespace.
  * Include <stdio.h> when comparing with EOF. */
 
+struct lexer
+{
+    const char *source;
+    size_t length;
+    size_t position;
+    size_t line;
+    size_t column;
+};
+
+enum token_type
+{
+    TOKEN_EOF,
+    TOKEN_UNKNOWN,
+    TOKEN_IDENTIFIER,
+    TOKEN_INTEGER,
+    TOKEN_STRING,
+    TOKEN_PLUS,
+    TOKEN_MINUS,
+    TOKEN_ASSIGN,
+    TOKEN_SEMICOLON,
+    TOKEN_LEFT_PAREN,
+    TOKEN_RIGHT_PAREN,
+    TOKEN_CHARACTER
+};
+struct token
+{
+    enum token_type type;
+    const char *start;
+    size_t length;
+    size_t line;
+    size_t column;
+    unsigned char value;
+};
+
 /* Read the current byte without advancing position. */
 int lexer_peek(
     const char *source,
@@ -64,4 +98,24 @@ int lexer_skip_whitespace(
     const char *source,
     size_t length,
     size_t *position);
+
+/* Skip ASCII whitespace, then emit one byte as TOKEN_CHARACTER with its value.
+ * Return 0 after consuming that byte; EOF emits TOKEN_EOF with length zero
+ * and start at source + length, with value zero. Position == length is EOF;
+ * trailing whitespace is consumed. Repeated EOF calls produce the same token.
+ * Check order: null lexer -> INVALID_ARGUMENT; null source -> INVALID_SOURCE;
+ * null token -> INVALID_ARGUMENT; position > length -> OUT_OF_BOUNDS.
+ * Coordinate overflow also returns OUT_OF_BOUNDS. Errors leave both objects
+ * unchanged, including whitespace consumed before an overflow is detected.
+ * Token start borrows the source buffer, which must outlive its use.
+ * Initialize line/column to 1 at the start of a source. Each consumed LF advances
+ * line and resets column to 1; every other byte (including CR and tab) advances
+ * column by one. Tokens record coordinates before their byte is consumed.
+ * These are byte coordinates, not Unicode or display columns. Callers resuming
+ * at a nonzero position must supply the corresponding coordinates.
+ * Non-null lexer/token pointers must be valid writable objects, and source
+ * must provide length readable bytes. No token classification is implemented. */
+int lexer_next_token(
+    struct lexer *lexer,
+    struct token *token);
 #endif
