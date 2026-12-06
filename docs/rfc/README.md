@@ -43,3 +43,13 @@ for the tested artifact and local results. These checks are separate from the
 [C test suite](../../tests/README.md) and do not establish language conformance.
 
 RFC 0010 proposes structured documentation annotations, compiler-generated tests, native documentation and verification tooling, and behavioral contracts. Declaration-level tests are optional, including on public declarations; separate tests remain supported, and no `@no_test` marker is currently required. Verification reporting distinguishes absent, unexecuted and passing evidence. RFC 0001 section 12.2 records the foundational proposals. Exact syntax and enforcement semantics remain subject to owner approval; implementation is not claimed.
+
+## Shared source metadata implementation
+
+The [shared source contract](../compiler/frontend/common/README.md) records the
+caller-assigned ID convention and stored start/end positions implemented for
+current byte/EOF tokens under issues #20 and #22. Tests cover exact spans,
+multiline input, distinct source buffers, EOF and preserved error state.
+This provides AS-VIS-001 metadata for the current emitter. AS-CMP-009 driver
+reporting remains deferred to issue #21; token classification awaits lexical
+grammar decisions. RFC requirement text and IDs are unchanged.

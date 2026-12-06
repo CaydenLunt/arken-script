@@ -1,0 +1,22 @@
+[
+    {
+        "Path":  "C:\\Users\\Cayden\\Repos\\arken-script\\compiler\\frontend\\lexer\\lexer.c",
+        "Hash":  "740D9BED81BDCB388051E083BB31BA0CDC9F61BFF6289B7DC3DC9FDB507178FE"
+    },
+    {
+        "Path":  "C:\\Users\\Cayden\\Repos\\arken-script\\compiler\\frontend\\lexer\\lexer.h",
+        "Hash":  "DB1A8DF6B699C5FA6676EB3931B2803DB82DB2481F1FD628347FAFC5FFEA8AFE"
+    },
+    {
+        "Path":  "C:\\Users\\Cayden\\Repos\\arken-script\\tests\\lexer\\test_lexer.c",
+        "Hash":  "EAF3D17ECD055E6915B9AF7C0D1155173ED75D40DE8200FE6042E7E99ACC77E0"
+    },
+    {
+        "Path":  "C:\\Users\\Cayden\\Repos\\arken-script\\tests\\run-tests.sh",
+        "Hash":  "EC30416D0B4D2EB12927C3EF18A7948115CC2A79366578C5E7D7F091129D2519"
+    },
+    {
+        "Path":  "C:\\Users\\Cayden\\Repos\\arken-script\\artifacts\\verification\\lexer-advance\\probe.c",
+        "Hash":  "7DA0D2F7C5EF3CABF919F6D6DAD4CCEAAA4D066317C0B4DF18180F56B63A5AAB"
+    }
+]

@@ -107,29 +107,29 @@ int lexer_skip_whitespace(const char *source, size_t length, size_t *position)
  * offsets. Call on a working copy so a later failure can leave state unchanged. */
 static int lexer_advance_state(struct lexer *lexer)
 {
-    int result = lexer_peek(lexer->source, lexer->length, lexer->position);
+    int result = lexer_peek(lexer->source, lexer->length, lexer->position.offset);
     if (result < 0)
     {
         return result;
     }
-    if ((result == '\n' && lexer->line == (size_t)-1) ||
-        (result != '\n' && lexer->column == (size_t)-1))
+    if ((result == '\n' && lexer->position.line == (size_t)-1) ||
+        (result != '\n' && lexer->position.column == (size_t)-1))
     {
         return LEXER_OUT_OF_BOUNDS;
     }
-    result = lexer_advance(lexer->source, lexer->length, &lexer->position);
+    result = lexer_advance(lexer->source, lexer->length, &lexer->position.offset);
     if (result < 0)
     {
         return result;
     }
     if (result == '\n')
     {
-        ++lexer->line;
-        lexer->column = 1;
+        ++lexer->position.line;
+        lexer->position.column = 1;
     }
     else
     {
-        ++lexer->column;
+        ++lexer->position.column;
     }
     return result;
 }
@@ -149,13 +149,13 @@ int lexer_next_token(struct lexer *lexer, struct token *token)
         return LEXER_INVALID_ARGUMENT;
     }
 
-    if (lexer->position > lexer->length)
+    if (lexer->position.offset > lexer->length)
     {
         return LEXER_OUT_OF_BOUNDS;
     }
 
     struct lexer next = *lexer;
-    int result = lexer_peek(next.source, next.length, next.position);
+    int result = lexer_peek(next.source, next.length, next.position.offset);
     while (lexer_is_whitespace(result))
     {
         result = lexer_advance_state(&next);
@@ -163,7 +163,7 @@ int lexer_next_token(struct lexer *lexer, struct token *token)
         {
             return result;
         }
-        result = lexer_peek(next.source, next.length, next.position);
+        result = lexer_peek(next.source, next.length, next.position.offset);
     }
     if (result < 0 && result != EOF)
     {
@@ -172,10 +172,8 @@ int lexer_next_token(struct lexer *lexer, struct token *token)
 
     struct token output;
     output.type = result == EOF ? TOKEN_EOF : TOKEN_CHARACTER;
-    output.start = next.source + next.position;
-    output.length = result == EOF ? 0 : 1;
-    output.line = next.line;
-    output.column = next.column;
+    output.span.source_id = next.source_id;
+    output.span.start = next.position;
     output.value = result == EOF ? 0 : (unsigned char)result;
     if (result != EOF)
     {
@@ -185,6 +183,7 @@ int lexer_next_token(struct lexer *lexer, struct token *token)
             return result;
         }
     }
+    output.span.end = next.position;
     *lexer = next;
     *token = output;
     return result == EOF ? EOF : 0;

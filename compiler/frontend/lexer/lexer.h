@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include "../common/source.h"
 
 #define LEXER_INVALID_SOURCE (-2)
 #define LEXER_OUT_OF_BOUNDS (-3)
@@ -22,9 +23,8 @@ struct lexer
 {
     const char *source;
     size_t length;
-    size_t position;
-    size_t line;
-    size_t column;
+    uint32_t source_id;
+    struct source_position position;
 };
 
 enum token_type
@@ -45,10 +45,7 @@ enum token_type
 struct token
 {
     enum token_type type;
-    const char *start;
-    size_t length;
-    size_t line;
-    size_t column;
+    struct source_span span;
     unsigned char value;
 };
 
@@ -100,19 +97,23 @@ int lexer_skip_whitespace(
     size_t *position);
 
 /* Skip ASCII whitespace, then emit one byte as TOKEN_CHARACTER with its value.
- * Return 0 after consuming that byte; EOF emits TOKEN_EOF with length zero
- * and start at source + length, with value zero. Position == length is EOF;
+ * Return 0 after consuming that byte; EOF emits TOKEN_EOF with an empty span
+ * at source length and value zero. Position offset == length is EOF;
  * trailing whitespace is consumed. Repeated EOF calls produce the same token.
  * Check order: null lexer -> INVALID_ARGUMENT; null source -> INVALID_SOURCE;
- * null token -> INVALID_ARGUMENT; position > length -> OUT_OF_BOUNDS.
+ * null token -> INVALID_ARGUMENT; position.offset > length -> OUT_OF_BOUNDS.
  * Coordinate overflow also returns OUT_OF_BOUNDS. Errors leave both objects
  * unchanged, including whitespace consumed before an overflow is detected.
- * Token start borrows the source buffer, which must outlive its use.
- * Initialize line/column to 1 at the start of a source. Each consumed LF advances
+ * Lexer source is borrowed and immutable; retain it during lexing and any later
+ * text lookup. Tokens own no buffer pointers. See source.h for ID lifetimes.
+ * Initialize position to {0, 1, 1} and assign source_id before reading tokens.
+ * Each consumed LF advances
  * line and resets column to 1; every other byte (including CR and tab) advances
- * column by one. Tokens record coordinates before their byte is consumed.
+ * column by one. Token span.start is after skipped whitespace; span.end is
+ * after the emitted byte. Both equal the final position for EOF. Token byte
+ * length is span.end.offset - span.start.offset; text is resolved by source_id.
  * These are byte coordinates, not Unicode or display columns. Callers resuming
- * at a nonzero position must supply the corresponding coordinates.
+ * at a nonzero offset must supply the corresponding nonzero coordinates.
  * Non-null lexer/token pointers must be valid writable objects, and source
  * must provide length readable bytes. No token classification is implemented. */
 int lexer_next_token(

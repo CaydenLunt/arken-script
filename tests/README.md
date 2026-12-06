@@ -88,8 +88,8 @@ Invoking Bash explicitly alone does not remove CR characters in the script body.
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
-| Lexer | 120 | Nine peek, 14 advance, 15 match, 17 lookahead, 37 whitespace and 28 next-token scenarios |
-| Total | 132 | Reported runs, not number of assertions |
+| Lexer | 122 | Nine peek, 14 advance, 15 match, 17 lookahead, 37 whitespace and 30 next-token scenarios |
+| Total | 134 | Reported runs, not number of assertions |
 
 The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
@@ -109,6 +109,14 @@ stops execution and displays the build log. Either compilation or test failure
 produces a nonzero runner exit status.
 
 ## Verification status
+
+On December 5, 2026, the shared source-span integration passed all 134 runs
+(122 lexer scenarios, including 30 next-token scenarios) with
+`CC=cl bash tests/run-tests.sh` and `/std:c11 /W4 /WX /TC`. Existing token
+fixtures now check source IDs, both endpoints and unchanged error state; new
+fixtures cover distinct source buffers and a multi-line covering span. See
+[the source contract](../docs/compiler/frontend/common/README.md) for scope.
+GCC/Clang, sanitizers and remote CI were not run for this change.
 
 On December 4, 2026, the expanded next-token checklist passed all 132 runs
 (120 lexer scenarios, including 28 next-token scenarios) with
@@ -178,7 +186,7 @@ See [lexer tests](lexer/README.md), [linked-list tests](linked_list/README.md), 
 
 ## Separate VS Code extension checks
 
-The 104 current runs above cover the C frontend only. The editor extension has its own
+The 134 current runs above cover the C frontend only. The editor extension has its own
 checks in [tools/vscode/tests](../tools/vscode/tests), independent of the shell
 runner. From the repository root:
 

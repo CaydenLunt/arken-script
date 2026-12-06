@@ -35,6 +35,7 @@ For planned RFCs, consult the index and RFC 0001 rather than assuming the number
 
 | Task | Read first | Source and related tests |
 |---|---|---|
+| Shared source identity, positions, spans and token metadata | [Source contract](docs/compiler/frontend/common/README.md), lexer documentation | `compiler/frontend/common/source.h`; `compiler/frontend/lexer/lexer.h`, `lexer.c`; `tests/lexer/test_lexer.c` |
 | Lexer byte access, peek, advance, match, lookahead, whitespace classification and skipping | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
 | Function syntax validator and delimiter checking | [Validator documentation](docs/compiler/frontend/validator/README.md) | `compiler/frontend/validator/validator.c`, `validator.h` in the same directory; `tests/validator/` |
 | Validator linked-list implementation and adapter | [Linked-list tests and API scope](tests/linked_list/README.md), validator documentation | `compiler/frontend/validator/linked_list.c`, `linked_list.h` in the same directory; `tests/linked_list/` |

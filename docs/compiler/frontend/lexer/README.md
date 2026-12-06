@@ -1,31 +1,31 @@
 # Lexer byte-access, whitespace and character-token helpers
 
 `lexer_next_token(struct lexer *, struct token *)` skips ASCII whitespace and
-emits one `TOKEN_CHARACTER` per remaining byte, returning 0. The token's
-`unsigned char value` retains embedded zero and high-bit bytes; `start` borrows
-the source and `length` is one. This is preliminary byte emission, not identifier,
-integer, string or punctuation recognition and not a character-literal grammar.
+emits one `TOKEN_CHARACTER` per remaining byte, returning 0. The token contains
+`type`, `span`, and `unsigned char value`; embedded zero and high-bit bytes are
+retained. This is byte emission, not identifier, integer, string or punctuation
+recognition and not a character-literal grammar.
 
-EOF returns `EOF` and initializes a `TOKEN_EOF` token with zero length/value
-and `start == source + length`. An offset beyond length returns
-`LEXER_OUT_OF_BOUNDS` before pointer arithmetic. Trailing whitespace is consumed.
-Validation checks null lexer, null source, then null token; errors preserve both
-objects, including any whitespace tentatively consumed before coordinate overflow.
-Initialize line and column to 1. LF increments line and resets column to 1;
-all other bytes, including CR and tab, increment column. Tokens record the
-coordinates before their byte is consumed; EOF records the final coordinates.
-These are byte coordinates, not Unicode or visual columns. CRLF advances one line;
-a standalone CR only advances the column. This is an implementation convention,
-not approval of RFC 0002 source-position semantics. Coordinate overflow returns
-`LEXER_OUT_OF_BOUNDS` without wrapping or changing caller state.
-The private stateful advancement helper delegates byte consumption to
-`lexer_advance`. The token reader uses it for whitespace as well as token bytes;
-the public `lexer_skip_whitespace` retains its offset-only contract. Non-EOF
-errors are propagated before output is committed. EOF remains both a return
-status and token kind, preserving the existing API convention.
-The source must remain alive while tokens reference it. See the header for the
-full contract. This provides partial groundwork for AS-CMP-002 and AS-VIS-001;
-file identity, complete spans and diagnostics under AS-CMP-009 remain unimplemented.
+The [shared source contract](../common/README.md) defines source identity,
+ownership, lifetimes, and inclusive-start/exclusive-end spans. The lexer retains
+borrowed `source`, `length`, caller-assigned `source_id`, and a `source_position`
+cursor. Each token stores the ID and both endpoints without a redundant pointer,
+length or separate coordinates. Initialize the cursor to `{0, 1, 1}`.
+LF increments line and resets column to 1; all other bytes increment column.
+Coordinates are byte-based, not Unicode/display columns. Source encoding remains
+subject to RFC 0002; this contract preserves the existing tracking convention.
+
+EOF returns `EOF`, initializes `TOKEN_EOF` with value zero, and has equal span
+endpoints at source length after trailing whitespace. Repeated EOF calls produce
+the same token. Offset beyond length returns `LEXER_OUT_OF_BOUNDS`. Validation
+checks null lexer, null source, then null token before bounds. Coordinate overflow
+also returns `LEXER_OUT_OF_BOUNDS`; errors preserve both objects, including
+all span fields and identity after tentative whitespace consumption.
+
+The private advancement helper delegates byte consumption to `lexer_advance`.
+The public byte helpers still use offsets only. Full source spans implement
+AS-VIS-001 for currently emitted byte/EOF tokens; compiler-driver diagnostics
+under AS-CMP-009 remain deferred. See the shared guide for API migration details.
 
 The lexer module currently implements six public helpers in
 [`lexer.c`](../../../../compiler/frontend/lexer/lexer.c), declared by
@@ -130,7 +130,12 @@ RFC 0002 grammar implementation is complete.
 
 ## Verification and traceability
 
-The [92 lexer scenarios](../../../../tests/lexer/README.md) are table-driven:
+The shared-span integration passed all 134 C runs under MSVC on December 5,
+2026, including 122 lexer scenarios (30 next-token scenarios). See the
+[shared source guide](../common/README.md#verification-and-traceability) for
+current acceptance evidence; older results below describe earlier revisions.
+
+The original [92 byte-helper scenarios](../../../../tests/lexer/README.md) are table-driven:
 nine peek, 14 advance, 15 match, 17 lookahead and 37 whitespace-skipping rows. The shared runner discovers
 and reports each row separately, grouped by file and function. Checks cover
 byte results, match/mismatch, offset changes, EOF and error precedence, null
@@ -149,8 +154,8 @@ directly; no separate test header is needed.
 | Draft requirement | Status and evidence | Dependency / milestone |
 |---|---|---|
 | AS-CMP-002 | Byte-access groundwork only; inspection and unit tests do not establish complete lexical analysis | RFC 0002 / minimal compiler, milestone 2 |
-| AS-CMP-009 | No diagnostics or source line/column tracking in these helpers | Source-position design / milestone 2 |
-| AS-VIS-001 | Preliminary single-byte tokens with byte coordinates; no file identity or complete token classification | Token and span design in RFC 0002 / milestone 2 |
+| AS-CMP-009 | Shared source IDs and coordinates available; diagnostic rendering remains deferred to the driver | RFC 0005 / milestone 2 |
+| AS-VIS-001 | Caller-assigned source ID and stored start/end positions for every emitted byte/EOF token; exact span and identity fixtures pass | AS-CMP-002 / milestone 2 |
 | AS-VER-003 | 92 individually reported scenarios passed under MSVC on December 4, 2026; earlier 55 passed under MSVC and WSL/GCC on December 2 | Shared C test runner / milestone 2 |
 
 These are implementation observations against the draft RFC, not new normative

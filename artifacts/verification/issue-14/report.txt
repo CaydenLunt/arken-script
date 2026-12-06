@@ -1,0 +1,43 @@
+Issue #14: Correct lexer advance out-of-bounds test coverage
+Verified December 5, 2026 (America/New_York)
+Revision: 0abdc3b5218151697194eedd361a82c4bf0de4c5
+
+VERDICT: COMPLETE. All acceptance criteria are covered by the maintained test
+suite and passed in this run. No production or maintained test changes needed.
+The old function names in the issue have been replaced by table-driven cases.
+
+Acceptance criterion 1: strictly beyond length, including an extreme offset.
+PASS: tests/lexer/test_lexer.c:42, lexer.advance_out_of_bounds, length=3,
+position=4. Line 43, lexer.advance_maximum_position, uses MAX_POSITION,
+defined on line 7 as ((size_t)-1). Both are strictly beyond length.
+
+Acceptance criterion 2: EOF return and unchanged position.
+PASS: both rows expect EOF and the original offset. The executor calls the
+production lexer_advance at line 148 and checks BOTH result and position at
+line 159. A mismatch exits with failure. The independent probe also records
+actual before/after offsets and EOF values in probe.log.
+
+Acceptance criterion 3: independent exact-end coverage and passing runner.
+PASS: line 41, lexer.advance_end_of_source, has length=3 and position=3,
+separate from the beyond-end and maximum-offset cases.
+Fresh full runner result: 132 passed, 0 failed; exit code 0.
+See full-suite.log, including the lexer_advance group.
+
+Supplemental probe (linked against actual production lexer.c):
+length=3, initial=3 -> EOF, final=3.
+length=3, initial=4 -> EOF, final=4.
+length=3, initial=18446744073709551615 -> EOF, same final offset.
+All three cases passed. This supplements existing regression coverage; it is
+not needed to fill an acceptance gap in the maintained suite.
+
+Reproduce from the repository root:
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts/verification/issue-14/reproduce.ps1
+Environment: Windows, Visual Studio MSVC x64, Git Bash.
+Compilation: /std:c11 /W4 /WX /TC. No dependencies added.
+source-hashes.json identifies production source, header, test source, runner,
+and probe source by SHA-256. revision.txt records HEAD.
+
+Scope: raw byte-access boundaries, supporting AS-VER-003 and AS-CMP-002
+groundwork. No grammar decisions or normative RFC requirements changed.
+No GCC/Clang, sanitizer, fuzzing, or remote CI results claimed.
+Only evidence artifacts were added. The GitHub issue was not changed.

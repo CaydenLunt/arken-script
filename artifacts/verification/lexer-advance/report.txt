@@ -1,0 +1,37 @@
+Lexer advance issue acceptance verification
+Date: December 5, 2026 (America/New_York)
+Reviewed revision: 0abdc3b5218151697194eedd361a82c4bf0de4c5
+
+Verdict: requested behavior is verified on Windows/MSVC with 8-bit bytes.
+The existing maintained suite covers the two special bytes directly, but its
+subsequent-read/repeated-EOF sequence uses ordinary ASCII. The supplemental
+probe supplied here closes that evidence gap for this run. It is not registered
+in tests/run-tests.sh; persistent special-byte sequence regression coverage is
+therefore still a follow-up if required before closing the issue.
+
+Acceptance evidence:
+1. Embedded NUL returns 0, not EOF, and increments exactly once: PASS.
+   tests/lexer/test_lexer.c advance_cases embedded_zero: position 1 -> 2.
+   probe.log step 1 independently confirms this result.
+2. 0xFF returns 255 and increments exactly once: PASS.
+   advance_cases unsigned_byte: position 2 -> 3.
+   probe.log step 2 confirms this after reading NUL; CHAR_BIT is verified as 8.
+3. Explicit lengths and subsequent reads/EOF: PASS in supplemental probe.
+   A three-byte array {'a', 0, 0xFF}, sizeof source, starts at offset 1.
+   Four successive calls expect (0,2), (255,3), (EOF,3), (EOF,3).
+   The array has no trailing string terminator. EOF never advances position.
+4. Existing runner passes: PASS, 132 passed, 0 failed, exit code 0.
+   Full output is in full-suite.log. MSVC uses /std:c11 /W4 /WX /TC.
+
+Reproduction from repository root:
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts/verification/lexer-advance/reproduce.ps1
+Requires installed Visual Studio C++ tools and Git Bash. No dependencies added.
+The probe links the actual production lexer.c, not a replacement implementation.
+source-hashes.json identifies the tested source files with SHA-256.
+
+Scope:
+Raw byte access only; no decision about the language grammar's treatment of NUL.
+Supports AS-VER-003 and groundwork for AS-CMP-002; no normative RFC changes.
+No production or maintained test files were modified. Only evidence artifacts
+were added. No GitHub issue state was changed. GCC/Clang and sanitizers were not
+run for this verification. Passing evidence is bounded to these fixtures/platform.

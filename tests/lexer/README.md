@@ -1,12 +1,12 @@
 # Lexer byte-access tests
 
-An additional 28 `lexer.next_token_*` scenarios cover character-byte values,
-borrowed spans, all initialized token fields, skipped whitespace, embedded zero,
+The 30 `lexer.next_token_*` scenarios cover character-byte values,
+source IDs and full spans, all initialized token fields, skipped whitespace, embedded zero,
 high-bit bytes, explicit lengths, EOF/repeated EOF, maximum offsets and null
 argument precedence with unchanged state on errors. Coordinate tests cover LF,
 CRLF, tabs, standalone CR, trailing newlines and overflow with rollback after
 partial whitespace consumption. Positions beyond length are errors rather than
-EOF. The runner discovers 120 lexer scenarios. Four token sequence rows retain
+EOF. The runner discovers 122 lexer scenarios. Four token sequence rows retain
 state across calls and check every token and resulting lexer state.
 
 `test_lexer.c` uses separate tables for peek, advance, match, lookahead and whitespace skipping.
@@ -14,6 +14,12 @@ A shared executor checks explicit expected results and positions. Cases are priv
 to the source. There is no separate test header or exported test-function API.
 The tests include `compiler/frontend/lexer/lexer.h` directly for the four
 byte-access declarations plus `lexer_skip_whitespace`. Adding a scenario requires a table row, not a header edit.
+
+The two shared-source scenarios check distinct equal-content buffers with IDs
+0 and UINT32_MAX, EOF identity, and a multi-line covering span with exact byte
+slicing. All token cases check both endpoints and ID; failure sentinels cover
+every span field. The [shared contract](../../docs/compiler/frontend/common/README.md)
+documents identity lifetimes and the C API migration.
 
 ## Coverage
 
@@ -24,7 +30,7 @@ byte-access declarations plus `lexer_skip_whitespace`. Adding a scenario require
 | `lexer_match` | 15 | Match/mismatch, final byte, EOF, beyond-end/maximum offsets, empty/null input, null position, error precedence, embedded zero, unsigned byte, mismatch followed by matches and repeated EOF |
 | `lexer_peek_n_ahead` | 17 | Zero/one/multiple distances, final byte, exact/past-end targets, invalid positions, empty/null input, precedence, overflow-sized distance, embedded zero, unsigned byte |
 | `lexer_skip_whitespace` | 37 | Null arguments and precedence, six ASCII whitespace bytes, mixed/trailing whitespace, nonzero offsets, EOF, maximum offset, explicit length limits, adjacent control bytes, embedded zero and unsigned bytes |
-| `lexer_next_token` | 28 | Argument checks, bounds, byte values/spans, sequential tokens, whitespace, coordinates, EOF and overflow rollback |
+| `lexer_next_token` | 30 | Argument checks, bounds, byte values/spans, sequential tokens, whitespace, coordinates, EOF and overflow rollback |
 
 ### Next-token checklist
 
@@ -45,7 +51,7 @@ The following names omit only the common `lexer.next_token_` prefix.
 | Leading whitespace | `whitespace` | Token starts after skipped bytes |
 | Trailing whitespace | `trailing_whitespace_sequence` | Character followed by trailing whitespace and EOF |
 | Intermediate whitespace | `intermediate_whitespace` | Spaces, tab and LF between tokens |
-| Start pointer | `intermediate_whitespace` | Exact source offsets for each token and EOF |
+| Span start offset | `intermediate_whitespace` | Exact source offsets for each token and EOF |
 | Token length | `multiple_characters` | One for characters, zero for EOF |
 | Token value | `multiple_characters` | Explicit expected values for each byte |
 | Position advancement | `multiple_characters` | Exact offset after each call |
@@ -84,7 +90,7 @@ bash tests/run-tests.sh
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner discovers all 120 rows through `--list`. Each row runs in its own
+The runner discovers all 122 scenarios through `--list`. Each row runs in its own
 process, receives its own log and PASS/FAIL line, and counts separately in the
 summary. Results remain grouped by file and production function. A failing row
 does not stop the shell runner from executing subsequent rows.
@@ -104,6 +110,11 @@ extra arguments print usage and return failure. Adding a row to a table adds it
 to discovery and execution without a separate registry entry.
 
 ## Verification and limits
+
+On December 5, 2026, the shared-span integration passed all 122 lexer scenarios
+and 134 C runs under MSVC (C11, /W4 /WX). The existing 28 token cases were
+migrated and two span scenarios added. No GCC/Clang or memory instrumentation
+was run for this change. Historical counts below apply to their dated runs.
 
 On December 4, 2026, the expanded checklist passed all 120 lexer scenarios and
 132 C runs under MSVC (`CC=cl bash tests/run-tests.sh`, `/std:c11 /W4 /WX /TC`).
@@ -129,7 +140,7 @@ LF endings as specified in `.gitattributes`; see the shared guide for WSL setup.
 Clang was not run.
 
 This supports draft AS-VER-003 and byte-access groundwork for AS-CMP-002.
-It does not establish tokenization, source spans, language conformance or safety
+It does not establish complete token classification, language conformance or safety
 soundness. Large valid multi-gigabyte offsets remain untested. See the
 [API guide](../../docs/compiler/frontend/lexer/README.md) and
 [shared test guide](../README.md).

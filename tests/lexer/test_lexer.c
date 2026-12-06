@@ -245,26 +245,38 @@ static const struct {
     }},
 };
 
+static bool same_position(struct source_position a, struct source_position b)
+{
+    return a.offset == b.offset && a.line == b.line && a.column == b.column;
+}
+
+static bool same_span(struct source_span a, struct source_span b)
+{
+    return a.source_id == b.source_id && same_position(a.start, b.start) &&
+           same_position(a.end, b.end);
+}
+
 static void run_token_sequence(size_t index, const char *name)
 {
     /* Arrange: keep the same lexer and output token across calls. */
-    struct lexer lexer = {token_sequences[index].source, token_sequences[index].length, 0, 1, 1};
-    struct token token = {TOKEN_UNKNOWN, NULL, 0, 0, 0, 0};
+    struct lexer lexer = {token_sequences[index].source, token_sequences[index].length,
+                          17, {0, 1, 1}};
+    struct token token = {0};
     size_t step;
     for (step = 0; step < token_sequences[index].step_count; ++step) {
         const TokenStep *expected = &token_sequences[index].steps[step];
+        struct source_span span = {17,
+            {expected->start, expected->line, expected->column},
+            {expected->position, expected->final_line, expected->final_column}};
         /* Act */
         int result = lexer_next_token(&lexer, &token);
-        /* Assert: expected values are fixtures, not computed by lexer helpers. */
+        /* Assert: endpoints come from independent fixture values. */
         if (result != expected->result || token.type != expected->type ||
-            token.value != expected->value || token.start != lexer.source + expected->start ||
-            token.length != expected->length || token.line != expected->line ||
-            token.column != expected->column || lexer.position != expected->position ||
-            lexer.line != expected->final_line || lexer.column != expected->final_column ||
+            token.value != expected->value || !same_span(token.span, span) ||
+            token.span.end.offset - token.span.start.offset != expected->length ||
+            !same_position(lexer.position, span.end) || lexer.source_id != 17 ||
             lexer.source != token_sequences[index].source || lexer.length != token_sequences[index].length) {
-            fprintf(stderr, "%s step %zu: status %d, value %u, length %zu, token %zu:%zu, state %zu/%zu:%zu\n",
-                    name, step + 1, result, (unsigned int)token.value, token.length,
-                    token.line, token.column, lexer.position, lexer.line, lexer.column);
+            fprintf(stderr, "%s step %zu: unexpected status, span or state\n", name, step + 1);
             exit(EXIT_FAILURE);
         }
     }
@@ -273,44 +285,40 @@ static void run_token_sequence(size_t index, const char *name)
 
 static void run_token_case(size_t index, const char *name)
 {
-    /* Arrange: sentinel fields also detect accidental writes on errors. */
-    struct lexer lexer = {token_cases[index].source, token_cases[index].length,
-                          token_cases[index].position,
-                          token_cases[index].line, token_cases[index].column};
-    struct token token = {TOKEN_STRING, "sentinel", 8, 11, 13, 42};
+    /* Arrange: every sentinel span field differs from emitted coordinates. */
+    struct lexer lexer = {token_cases[index].source, token_cases[index].length, 29,
+                         {token_cases[index].position,
+                          token_cases[index].line, token_cases[index].column}};
+    struct token token = {TOKEN_STRING, {UINT32_MAX, {8, 11, 13}, {19, 23, 31}}, 42};
     struct token before = token;
+    struct source_position final = {token_cases[index].final_position,
+                                   token_cases[index].final_line, token_cases[index].final_column};
     int result;
     /* Act */
     result = lexer_next_token(token_cases[index].null_lexer ? NULL : &lexer,
                               token_cases[index].null_token ? NULL : &token);
     /* Assert */
-    if (result != token_cases[index].result ||
-        lexer.position != token_cases[index].final_position ||
-        lexer.source != token_cases[index].source ||
-        lexer.length != token_cases[index].length ||
-        lexer.line != token_cases[index].final_line ||
-        lexer.column != token_cases[index].final_column)
-        goto failure;
+    if (result != token_cases[index].result || !same_position(lexer.position, final) ||
+        lexer.source != token_cases[index].source || lexer.source_id != 29 ||
+        lexer.length != token_cases[index].length) goto failure;
     if (result != 0 && result != EOF) {
-        if (token.type != before.type || token.start != before.start ||
-            token.length != before.length || token.line != before.line ||
-            token.column != before.column || token.value != before.value) goto failure;
+        if (token.type != before.type || !same_span(token.span, before.span) ||
+            token.value != before.value) goto failure;
     } else {
+        struct source_span expected = {29,
+            {token_cases[index].start, token_cases[index].token_line, token_cases[index].token_column},
+            {token_cases[index].final_position, token_cases[index].final_line, token_cases[index].final_column}};
         if (token.type != (result == EOF ? TOKEN_EOF : TOKEN_CHARACTER) ||
-            token.start != lexer.source + token_cases[index].start ||
-            token.length != token_cases[index].token_length ||
-            token.line != token_cases[index].token_line ||
-            token.column != token_cases[index].token_column ||
+            !same_span(token.span, expected) ||
+            token.span.end.offset - token.span.start.offset != token_cases[index].token_length ||
             token.value != (result == EOF ? 0 :
                 (unsigned char)token_cases[index].source[token_cases[index].start])) goto failure;
         if (result == EOF) {
             before = token;
             if (lexer_next_token(&lexer, &token) != EOF ||
-                lexer.position != token_cases[index].final_position ||
-                token.type != before.type || token.start != before.start ||
-                token.length != 0 || token.line != before.line || token.column != before.column ||
-                lexer.line != token_cases[index].final_line ||
-                lexer.column != token_cases[index].final_column ||
+                !same_position(lexer.position, final) || lexer.source_id != 29 ||
+                lexer.source != token_cases[index].source || lexer.length != token_cases[index].length ||
+                token.type != before.type || !same_span(token.span, before.span) ||
                 token.value != 0) goto failure;
         }
     }
@@ -320,6 +328,74 @@ failure:
     fprintf(stderr, "%s: unexpected status, state or token fields\n", name);
     exit(EXIT_FAILURE);
 }
+
+#define CHECK(condition) do { if (!(condition)) { \
+    fprintf(stderr, "%s:%d: FAIL: %s\n", __FILE__, __LINE__, #condition); \
+    exit(EXIT_FAILURE); } } while (0)
+
+static void check_source_identity(void)
+{
+    /* Arrange: separate caller-owned snapshots, including identical contents. */
+    const char first[] = {'x'};
+    const char second[] = {'x'};
+    struct lexer a = {first, sizeof first, 0, {0, 1, 1}};
+    struct lexer b = {second, sizeof second, UINT32_MAX, {0, 1, 1}};
+    struct token ta = {0}, tb = {0};
+    /* Act */
+    int ra = lexer_next_token(&a, &ta);
+    int rb = lexer_next_token(&b, &tb);
+    /* Assert: equal offsets/text must not conflate distinct identities. */
+    CHECK(ra == 0 && rb == 0);
+    CHECK(ta.span.source_id == 0 && tb.span.source_id == UINT32_MAX);
+    CHECK(ta.value == 'x' && tb.value == 'x');
+    CHECK(same_position(ta.span.start, (struct source_position){0, 1, 1}));
+    CHECK(same_position(tb.span.start, (struct source_position){0, 1, 1}));
+    CHECK(same_position(ta.span.end, (struct source_position){1, 1, 2}));
+    CHECK(same_position(tb.span.end, (struct source_position){1, 1, 2}));
+    CHECK(a.source == first && b.source == second);
+    /* Act / Assert: EOF retains each identity and has identical endpoints. */
+    CHECK(lexer_next_token(&a, &ta) == EOF);
+    CHECK(lexer_next_token(&b, &tb) == EOF);
+    CHECK(ta.span.source_id == 0 && tb.span.source_id == UINT32_MAX);
+    CHECK(same_position(ta.span.start, (struct source_position){1, 1, 2}));
+    CHECK(same_position(tb.span.start, (struct source_position){1, 1, 2}));
+    CHECK(same_position(ta.span.start, ta.span.end));
+    CHECK(same_position(tb.span.start, tb.span.end));
+}
+
+static void check_multiline_span(void)
+{
+    /* Arrange: a consumer can cover multiple tokens without a lexer-owned type. */
+    const char source[] = "  a\r\nb\n";
+    struct lexer lexer = {source, sizeof source - 1, 31, {0, 1, 1}};
+    struct token first = {0}, last = {0}, eof = {0};
+    /* Act */
+    int r1 = lexer_next_token(&lexer, &first);
+    int r2 = lexer_next_token(&lexer, &last);
+    int r3 = lexer_next_token(&lexer, &eof);
+    struct source_span covering = {first.span.source_id, first.span.start, last.span.end};
+    /* Assert: start column 3 exceeds end column 2; offsets
+     * determine length, not line/column subtraction. Check exact source slice. */
+    CHECK(r1 == 0 && r2 == 0 && r3 == EOF);
+    CHECK(first.value == 'a' && last.value == 'b');
+    CHECK(same_span(first.span, (struct source_span){31, {2, 1, 3}, {3, 1, 4}}));
+    CHECK(same_span(last.span, (struct source_span){31, {5, 2, 1}, {6, 2, 2}}));
+    CHECK(same_span(covering, (struct source_span){31, {2, 1, 3}, {6, 2, 2}}));
+    CHECK(covering.end.offset - covering.start.offset == 4);
+    CHECK(memcmp(source + covering.start.offset, "a\r\nb", 4) == 0);
+    CHECK(same_span(eof.span, (struct source_span){31, {7, 3, 1}, {7, 3, 1}}));
+    CHECK(same_position(lexer.position, (struct source_position){7, 3, 1}));
+    /* Earlier tokens are independent value snapshots, not aliases of cursor. */
+    CHECK(same_position(first.span.end, (struct source_position){3, 1, 4}));
+}
+
+static const struct {
+    const char *name;
+    void (*run)(void);
+} span_cases[] = {
+    {"source_identity", check_source_identity},
+    {"multiline_span", check_multiline_span},
+};
 
 /* The same tables drive discovery and execution, including individual selection. */
 int main(int argc, char **argv)
@@ -368,6 +444,16 @@ int main(int argc, char **argv)
         if (list) puts(name);
         else if (argc == 1 || strcmp(argv[1], name) == 0) {
             run_token_sequence(index, name);
+            if (argc == 2) return EXIT_SUCCESS;
+        }
+    }
+    for (index = 0; index < COUNT(span_cases); ++index) {
+        char name[128];
+        snprintf(name, sizeof name, "lexer.next_token_%s", span_cases[index].name);
+        if (list) puts(name);
+        else if (argc == 1 || strcmp(argv[1], name) == 0) {
+            span_cases[index].run();
+            printf("%s passed\n", name);
             if (argc == 2) return EXIT_SUCCESS;
         }
     }
