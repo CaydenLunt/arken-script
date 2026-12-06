@@ -4,17 +4,20 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft; owner-approved scope decisions below, remaining rules proposed |
-| Version | 0.1.1 |
+| Status | Approved |
+| Version | 1.0.0 |
+| Approval date | December 6, 2026 |
+| Approved by | Cayden Lunt — Project Owner |
+| Implementation status | Pending; existing prototype coverage only |
 | Date | December 6, 2026 |
 | Dependencies | RFC 0001; RFC 0010; planned RFCs 0003–0005 |
 
 ## 1. Authority, motivation and scope
 
-This document supplies a reviewable lexical specification and EBNF before parser
-expansion. It is not evidence of implementation or approval of every production.
-Capitalized requirement terms follow RFC 0001. New IDs below are stable draft
-identifiers; none supersede or retire foundational IDs.
+This document establishes the approved lexical specification and EBNF for the
+minimal grammar before parser expansion. Approval is not evidence of implementation.
+Capitalized requirement terms follow RFC 0001. Requirement IDs below are stable;
+none supersede or retire foundational IDs.
 
 Owner decisions recorded on December 6, 2026:
 
@@ -26,8 +29,8 @@ Owner decisions recorded on December 6, 2026:
   and annotations require later grammar extensions.
 
 Dot-only access is an established constraint (AS-SYN-004, AS-SYN-012–016).
-All other detailed choices below are proposals pending owner review in section 9.
-In particular, approval of the scope does not approve every keyword or operator.
+The detailed lexical and syntactic rules below are approved for this profile.
+Deferred semantic and architectural decisions remain outside this approval.
 
 This limited grammar does not withdraw class-based encapsulation, composition,
 imports, generics or other foundational requirements. It cannot establish full
@@ -44,7 +47,7 @@ everywhere, including comments and quoted literals. UTF-8/UTF-16 byte-order mark
 are therefore invalid; no decoding, normalization or encoding autodetection is
 performed. A trailing NUL is not part of source unless included in its length.
 
-Proposed permitted source bytes are printable ASCII 0x20–0x7E and whitespace
+Permitted source bytes are printable ASCII 0x20–0x7E and whitespace
 0x09–0x0D. All other control bytes, including NUL and DEL, are invalid everywhere.
 Printable bytes still need a valid lexical context: `@`, for example, is allowed
 inside a string but has no token in this grammar.
@@ -68,7 +71,7 @@ letters, digits or underscores. Names are case-sensitive; `_` is an ordinary
 identifier, not a discard marker. A complete identifier is scanned before keyword
 classification: `returnValue` is one identifier, not `return` followed by `Value`.
 
-Proposed active keywords in this minimal grammar:
+Active keywords in this minimal grammar:
 
 ```text
 bool break char continue else false float32 float64 for if
@@ -121,7 +124,7 @@ valid where the grammar permits them: `a + +b`, `a - -b`, `a + (+b)` and
 `a - (-b)`. Whitespace and comments are token boundaries, not removed bytes that
 create adjacent pairs. Exponent signs remain governed by section 2.4. Compound
 assignment, bitwise and shift operators are not provided; longest-match otherwise
-uses only the listed inventory. This boundary choice remains proposed.
+uses only the listed inventory.
 
 ### 2.4 Literals
 
@@ -146,7 +149,7 @@ character. Raw CR/LF and raw control bytes are prohibited in both, even when a
 backslash precedes them. Printable ASCII other than the matching quote and
 backslash is ordinary literal content.
 
-The complete proposed escape set is `\\`, `\"`, `\'`, `\n`, `\r`, `\t`, `\0`.
+The complete escape set is `\\`, `\"`, `\'`, `\n`, `\r`, `\t`, `\0`.
 Each decodes to one ASCII character; `\0` denotes value zero, not end of a string.
 Unknown escapes, dangling backslashes, unclosed quotes, empty character literals
 and multiple-character literals are errors. There are no Unicode, hexadecimal,
@@ -257,27 +260,27 @@ proposed annotation work; milestone completion still depends on that extension.
 
 ## 5. Requirements and verification plan
 
-All rows below are normative proposals except the owner-approved policy portions
-identified in section 1. Verification entries are planned acceptance criteria,
-not executed results. Design review is milestone 1; implementation tests are
-milestone 2. No new compiler implementation is authorized by this document.
+All rows below are approved requirements for this minimal profile. Verification
+entries are acceptance criteria, not executed results. Design review is milestone 1;
+implementation tests are milestone 2. Implementation is authorized within the scope
+of this RFC; approval does not establish implementation or verification.
 
 | ID | Obligation | Verification / acceptance criterion | Dependencies | Status |
 |---|---|---|---|---|
-| AS-LEX-001 | The lexer MUST reject bytes outside ASCII anywhere in source. | Test: each byte 0x80–0xFF fails in code, comments and literals, including BOM sequences. | AS-CMP-002 | Policy approved; unimplemented |
-| AS-LEX-002 | The lexer MUST reject source control bytes excluded by section 2.1. | Test: NUL, DEL and each excluded control fail in every lexical context; no early EOF. | AS-LEX-001 | Proposed |
-| AS-LEX-003 | The lexer MUST recognize whitespace and line boundaries according to section 2.1. | Test: all six whitespace bytes, LF, CRLF, standalone CR and final-line EOF match specified boundaries. | AS-CMP-002 | Proposed |
-| AS-LEX-004 | The lexer MUST classify complete identifier spellings using section 2.2. | Test: `_x2`, `Return`, `returnValue`, `Class` and `className` are names; `return` is active; `class` and `import` are reserved but inactive; non-ASCII names fail. | AS-SYN-008, AS-LEX-001 | ASCII policy approved; keyword details proposed |
-| AS-LEX-005 | The lexer MUST consume comments according to section 2.3. | Test: first `*/` ends a block, nested opener does not increase depth, LF/EOF ends a line comment, unclosed block fails. | AS-SYN-007 | Non-nesting approved; remaining details proposed |
-| AS-LEX-006 | The lexer MUST select tokens using the inventory and boundary rules of section 2.3. | Test: `>=`, `&&`, `returnValue`, `ab/**/cd` and slash/comment boundaries produce exact token sequences; adjacent `++`/`--` fail; separated signs and literal/comment content remain valid. | AS-CMP-002 | Proposed |
-| AS-LEX-007 | The lexer MUST validate numeric spellings according to section 2.4. | Test: decimal/exponent fixtures pass; missing exponent digits, suffixes and prefixes fail; dot-boundary fixtures match exact tokens. | AS-TYP-003–004 | Proposed |
-| AS-LEX-008 | The lexer MUST validate quoted literals and escapes according to section 2.4. | Test: every allowed escape decodes exactly; invalid escapes, character lengths and raw controls/newlines fail. | AS-TYP-006, AS-LEX-001–002 | Proposed |
-| AS-LEX-009 | The lexer MUST retain original source identity and token endpoints according to section 2.1. | Test: exact byte spans after comments/CRLF/tabs and empty EOF span match fixtures. | AS-VIS-001 | Proposed extension of current byte-token coverage |
-| AS-GRM-001 | The parser MUST accept exactly the syntactic forms in section 3 for this profile. | Test: independently specified positive and negative fixtures for every production, including complete input consumption, inactive keyword rejection, statement-only assignment and `for` clause boundaries. | AS-CMP-003, AS-SYN-001–003/005–006/009 | Proposed |
-| AS-GRM-002 | The parser MUST group expressions according to section 4. | Test: inspect parsed trees for mixed precedence, parentheses and left/right associativity. | AS-GRM-001 | Proposed |
+| AS-LEX-001 | The lexer MUST reject bytes outside ASCII anywhere in source. | Test: each byte 0x80–0xFF fails in code, comments and literals, including BOM sequences. | AS-CMP-002 | Approved; unimplemented |
+| AS-LEX-002 | The lexer MUST reject source control bytes excluded by section 2.1. | Test: NUL, DEL and each excluded control fail in every lexical context; no early EOF. | AS-LEX-001 | Approved; verification pending |
+| AS-LEX-003 | The lexer MUST recognize whitespace and line boundaries according to section 2.1. | Test: all six whitespace bytes, LF, CRLF, standalone CR and final-line EOF match specified boundaries. | AS-CMP-002 | Approved; verification pending |
+| AS-LEX-004 | The lexer MUST classify complete identifier spellings using section 2.2. | Test: `_x2`, `Return`, `returnValue`, `Class` and `className` are names; `return` is active; `class` and `import` are reserved but inactive; non-ASCII names fail. | AS-SYN-008, AS-LEX-001 | Approved; classification pending |
+| AS-LEX-005 | The lexer MUST consume comments according to section 2.3. | Test: first `*/` ends a block, nested opener does not increase depth, LF/EOF ends a line comment, unclosed block fails. | AS-SYN-007 | Approved; integration pending |
+| AS-LEX-006 | The lexer MUST select tokens using the inventory and boundary rules of section 2.3. | Test: `>=`, `&&`, `returnValue`, `ab/**/cd` and slash/comment boundaries produce exact token sequences; adjacent `++`/`--` fail; separated signs and literal/comment content remain valid. | AS-CMP-002 | Approved; verification pending |
+| AS-LEX-007 | The lexer MUST validate numeric spellings according to section 2.4. | Test: decimal/exponent fixtures pass; missing exponent digits, suffixes and prefixes fail; dot-boundary fixtures match exact tokens. | AS-TYP-003–004 | Approved; verification pending |
+| AS-LEX-008 | The lexer MUST validate quoted literals and escapes according to section 2.4. | Test: every allowed escape decodes exactly; invalid escapes, character lengths and raw controls/newlines fail. | AS-TYP-006, AS-LEX-001–002 | Approved; verification pending |
+| AS-LEX-009 | The lexer MUST retain original source identity and token endpoints according to section 2.1. | Test: exact byte spans after comments/CRLF/tabs and empty EOF span match fixtures. | AS-VIS-001 | Approved; extension of current byte-token coverage pending |
+| AS-GRM-001 | The parser MUST accept exactly the syntactic forms in section 3 for this profile. | Test: independently specified positive and negative fixtures for every production, including complete input consumption, inactive keyword rejection, statement-only assignment and `for` clause boundaries. | AS-CMP-003, AS-SYN-001–003/005–006/009 | Approved; verification pending |
+| AS-GRM-002 | The parser MUST group expressions according to section 4. | Test: inspect parsed trees for mixed precedence, parentheses and left/right associativity. | AS-GRM-001 | Approved; verification pending |
 | AS-GRM-003 | The frontend MUST reject member/namespace access expressed with `->` or `::`. | Test: reject both forms outside comments/literals; parse `object.member` and `module.symbol` as dot access. | AS-SYN-004, AS-SYN-012–016 | Established constraint; implementation pending |
-| AS-LEX-010 | The frontend MUST report lexical/syntax failures with a source identity and offending span. | Test: exact source identity and both endpoints match the diagnostic rules and fixtures below, including malformed bytes/tokens, unclosed quotes/comments and missing tokens at EOF. | AS-CMP-009, AS-VIS-001 | Proposed |
-| AS-LEX-011 | The frontend MUST terminate malformed-input processing without reading beyond the supplied source length. | Analysis and tests: review bounds/progress; exercise every truncated token prefix, explicit embedded NUL, random bytes and resource limits under memory instrumentation. | AS-VER-009 | Proposed; not proven by ordinary fixtures |
+| AS-LEX-010 | The frontend MUST report lexical/syntax failures with a source identity and offending span. | Test: exact source identity and both endpoints match the diagnostic rules and fixtures below, including malformed bytes/tokens, unclosed quotes/comments and missing tokens at EOF. | AS-CMP-009, AS-VIS-001 | Approved; verification pending |
+| AS-LEX-011 | The frontend MUST terminate malformed-input processing without reading beyond the supplied source length. | Analysis and tests: review bounds/progress; exercise every truncated token prefix, explicit embedded NUL, random bytes and resource limits under memory instrumentation. | AS-VER-009 | Approved; not proven by ordinary fixtures |
 
 For AS-LEX-010, primary diagnostic spans use the same source identity, byte
 coordinates and inclusive-start/exclusive-end convention as tokens. Both endpoints
@@ -329,7 +332,7 @@ RFC 0004 and cannot be established by syntax tests alone.
 
 ## 6. Examples and expected outcomes
 
-These are proposed acceptance fixtures, not claims about today's validator.
+These are approved acceptance fixtures, not claims about today's validator.
 
 ```java
 int32 add(int32 left, int32 right) {
@@ -406,7 +409,7 @@ actual bytes. Positions are `(offset, line, column)`; all ranges are half-open.
 Lexical fixtures are tested independently of parsing; the last two rows require
 the parser. Every reported span must retain source ID 7. Repeat representative
 fixtures under another source ID to verify identity propagation. These fixtures
-are proposed, not executed results.
+are approved acceptance criteria, not executed results.
 
 ## 7. Comparison against current source
 
@@ -414,7 +417,7 @@ Inspection on December 6, 2026 covered the lexer and validator headers/sources,
 their component guides, shared source contract and existing test descriptions
 and validator fixtures. No compiler tests were executed for this document.
 
-| Area | Current implementation | Required follow-up after approval |
+| Area | Current implementation | Required implementation follow-up |
 |---|---|---|
 | Lexer tokens | `lexer_next_token` emits one non-whitespace byte as `TOKEN_CHARACTER`; enum names do not establish classification | Implement classified tokens; do not interpret current `TOKEN_CHARACTER` as a character-literal implementation |
 | ASCII validation | Byte helpers and emitter preserve high-bit and zero bytes deliberately | Add language-level validation; retain raw byte helper contracts unless separately changed |
@@ -445,25 +448,48 @@ Rejecting a resource limit is a diagnostic, not acceptance of a partial program.
 Exact limits and parser strategy belong to implementation planning/RFC 0005.
 This grammar requires no new dependency and chooses no backend or build system.
 
-## 9. Remaining owner review and ticket completion
+## 9. Approved decisions and deferred work
 
-| Decision group | Proposal and alternative | Consequence / recommendation |
+| Decision group | Approved baseline | Deferred work / rationale |
 |---|---|---|
-| Lines and controls | Preserve current six whitespace bytes and LF-based positions; alternative: reject standalone CR or treat it as newline | Preserve current convention to avoid changing established spans; review legacy-CR comment behavior explicitly |
-| Literals | Decimal-only numbers, fixed small ASCII escape set; alternative: base prefixes/separators/numeric escapes | Adopt the small set initially; add only specified spellings later; no Unicode support is proposed |
-| Declarations/control flow | Fixed-width primitive spellings, `var`, required control-flow braces; alternative: aliases, different inference keyword or single-statement bodies | Adopt explicit spellings and braces; mutability and numeric semantics remain RFC 0003 work |
-| Operators and assignment | Reject adjacent `++`/`--`; permit separated unary signs; assignment is a statement form, allowed in appropriate `for` clauses; alternative: assignment expressions | Revised after review to reduce accidental side effects and surprising spellings; runtime operator semantics remain open |
-| Future reservations/extensions | Reserve `class` and `import` now, but keep them inactive; do not reserve speculative spellings | Prevent avoidable source compatibility breaks; extend grammar later for classes/imports and RFC 0010 annotations without implying inheritance/interfaces |
-| Diagnostic spans | Specify exact half-open endpoints, failure precedence and independent fixtures in sections 5 and 6.1 | Review endpoint policy before implementation; no diagnostic ABI or recovery strategy is approved |
+| Lines and controls | Six whitespace bytes and LF-based positions; standalone CR is whitespace, not a line terminator | Preserves established spans; a legacy-CR line comment continues until LF or EOF |
+| Literals | Decimal-only numbers and the fixed ASCII escape set in section 2.4 | Additional spellings require a normative revision; no Unicode source extension is planned here |
+| Declarations/control flow | Fixed-width primitive spellings, `var`, required control-flow braces | Mutability and numeric semantics remain RFC 0003 work |
+| Operators and assignment | Reject adjacent `++`/`--`; permit separated unary signs; statement-only assignment including permitted `for` clauses | Runtime operator semantics remain open |
+| Future reservations/extensions | Reserve `class` and `import` as inactive; do not reserve speculative spellings | Extend grammar later for classes/imports and RFC 0010 annotations without implying inheritance/interfaces |
+| Diagnostic spans | Exact half-open endpoints, failure precedence and fixtures in sections 5 and 6.1 | Diagnostic ABI and recovery strategy are not selected |
 
-Revision 0.1.1 incorporates review proposals for adjacent operators, inactive
-keyword reservation, statement-only assignment and diagnostic span precision.
-These changes remain proposals pending owner approval; the scope decisions in
-section 1 are unchanged.
+Issue #8's specification deliverables are satisfied by this approved baseline.
+Implementation remains tracked separately, including token classification under
+#22 and driver diagnostic integration under #21. Approval does not establish
+that any new acceptance fixture has passed.
 
-The ticket's source categories, whitespace/escapes/errors, EBNF, dot access,
-requirement IDs, examples and implementation comparison are covered by this
-draft. Its request for an authoritative specification remains gated on owner
-approval of the remaining rows above and the associated requirements/productions.
-Approval does not itself implement them. Do not close implementation work or
-claim tests passed from these proposed acceptance criteria.
+## 10. Approval record
+
+**Decision:** Approved
+
+**Approved by:** Cayden Lunt — Project Owner
+
+**Date:** December 6, 2026
+
+**Approved baseline:** Version 1.0.0
+
+The lexical grammar, minimal syntax, requirements, and associated verification
+criteria defined in this RFC are approved for implementation within the
+specified scope. Deferred semantic and architectural decisions remain subject
+to their respective RFCs.
+
+Approval establishes the authoritative specification for implementation and
+verification. It does not establish implementation completion or demonstrate
+compliance.
+
+Subsequent normative changes require explicit project owner approval and
+documented revision history.
+
+### Revision history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1.0 | December 6, 2026 | Initial lexical and minimal grammar draft |
+| 0.1.1 | December 6, 2026 | Adjacent operator rejection, inactive keyword reservation, statement-only assignment and exact diagnostic spans |
+| 1.0.0 | December 6, 2026 | Owner approval of the 0.1.1 baseline; status and traceability updated without changing grammar or normative obligations |
