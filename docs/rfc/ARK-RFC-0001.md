@@ -469,7 +469,7 @@ changes to existing requirement IDs.
   verification scope or document an approved supersession while preserving both
   IDs in the historical record.
 - AS-SYN-001 and AS-SYN-003 still need objective boundaries for "Java-inspired"
-  syntax and "applicable statements" in planned RFC 0002. Other semantic and
+  syntax and "applicable statements" in draft [RFC 0002](ARK-RFC-0002.md). Other semantic and
   timing details remain subject to the subordinate RFCs and open decisions in
   section 16.
 

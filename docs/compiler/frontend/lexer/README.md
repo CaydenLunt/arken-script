@@ -12,8 +12,8 @@ borrowed `source`, `length`, caller-assigned `source_id`, and a `source_position
 cursor. Each token stores the ID and both endpoints without a redundant pointer,
 length or separate coordinates. Initialize the cursor to `{0, 1, 1}`.
 LF increments line and resets column to 1; all other bytes increment column.
-Coordinates are byte-based, not Unicode/display columns. Source encoding remains
-subject to RFC 0002; this contract preserves the existing tracking convention.
+Coordinates are byte-based, not display columns. RFC 0002 records the approved
+ASCII-only source policy; this byte emitter does not yet enforce it.
 
 EOF returns `EOF`, initializes `TOKEN_EOF` with value zero, and has equal span
 endpoints at source length after trailing whitespace. Repeated EOF calls produce
@@ -120,7 +120,7 @@ decoding, file loading, or line/column tracking. Each buffer helper
 distinguishes null source from end of input; there is no separate diagnostic object.
 
 The existing validator uses an independent scanner. Connecting it to this module
-has not been implemented. RFC 0002 is planned, so these helpers do not settle
+has not been implemented. RFC 0002 is draft, so these helpers do not settle
 Arken's lexical grammar or source-encoding policy.
 
 The [VS Code extension](../../../../tools/vscode/README.md) uses an independent,

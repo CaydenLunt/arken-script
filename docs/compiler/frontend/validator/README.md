@@ -2,8 +2,8 @@
 
 This implements syntax checking for the forms in `compiler/example_files/braces.ark`.
 It is an experimental subset, not a finalized Arken grammar or a complete compiler.
-RFC 0001 remains a draft and RFC 0002 is not yet written. No normative requirements
-or requirement IDs were changed.
+RFC 0001 and RFC 0002 remain drafts. This prototype changed no normative requirements
+or requirement IDs.
 
 ## Supported input
 

@@ -3,7 +3,7 @@
 | RFC | Subject | Status |
 |---|---|---|
 | [0001](ARK-RFC-0001.md) | Foundational requirements | Draft |
-| 0002 | Lexical grammar and syntax | Planned |
+| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Draft; ASCII-only source, non-nesting comments and initial scope approved |
 | 0003 | Type system and composition-first object model | Planned |
 | 0004 | Ownership, borrowing and memory safety | Planned |
 | 0005 | Compiler architecture and native ABI | Planned |
@@ -52,4 +52,13 @@ current byte/EOF tokens under issues #20 and #22. Tests cover exact spans,
 multiline input, distinct source buffers, EOF and preserved error state.
 This provides AS-VIS-001 metadata for the current emitter. AS-CMP-009 driver
 reporting remains deferred to issue #21; token classification awaits lexical
-grammar decisions. RFC requirement text and IDs are unchanged.
+grammar decisions. That implementation update did not change RFC requirement text or IDs.
+
+## Lexical specification draft
+
+[RFC 0002](ARK-RFC-0002.md) records the owner's December 6, 2026 decisions:
+ASCII-only source (including comments and literals), non-nesting block comments,
+and a minimal compiler grammar. It proposes detailed lexical rules, EBNF,
+AS-LEX-001–011 and AS-GRM-001–003, examples and verification criteria. Remaining
+choices are explicitly pending approval. Current byte-emission behavior has not
+changed; the comparison in RFC 0002 identifies the implementation gaps.

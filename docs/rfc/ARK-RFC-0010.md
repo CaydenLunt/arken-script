@@ -9,7 +9,7 @@
 | Version | 0.1.0 |
 | Date | December 2026 |
 | Category | Language specification and toolchain |
-| Dependencies | ARK-RFC-0001; planned 0002–0007 |
+| Dependencies | ARK-RFC-0001; draft [0002](ARK-RFC-0002.md); planned 0003–0007 |
 
 ## Abstract
 

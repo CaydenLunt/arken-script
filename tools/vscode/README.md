@@ -110,7 +110,7 @@ checks remain local; the November 30 results are historical evidence. See the re
 ## Provisional grammar and traceability
 
 [RFC 0001](../../docs/rfc/ARK-RFC-0001.md) remains draft;
-[RFCs 0002 and 0005](../../docs/rfc/README.md) remain planned. Highlighting and
+[RFC 0002](../../docs/rfc/ARK-RFC-0002.md) is draft and RFC 0005 remains planned. Highlighting and
 snippets do not establish compiler support or approved grammar. The experimental
 function validator currently supports a much smaller subset.
 

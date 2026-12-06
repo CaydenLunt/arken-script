@@ -56,3 +56,4 @@ dkms.conf
 
 # VS Code / Electron diagnostic output
 debug.log
+.vscode/

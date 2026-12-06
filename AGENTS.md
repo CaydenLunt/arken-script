@@ -15,7 +15,7 @@ All paths below are relative to the repository root. Start with [README.md](READ
 | Task or subject | Foundational RFC 0001 section | Detailed RFC |
 |---|---|---|
 | Design goals and architectural constraints | §1–2 | RFC 0001 |
-| Tokens, comments, identifiers, grammar, declarations, imports, member access | §3 | 0002 — planned |
+| Tokens, comments, identifiers, grammar, declarations, imports, member access | §3 | [ARK-RFC-0002](docs/rfc/ARK-RFC-0002.md) — draft |
 | Primitive types, conversions, control flow, concrete classes, composition, generics, static method resolution | §4–5 | 0003 — planned; syntax also 0002 |
 | Ownership, borrowing, lifetimes, allocation, destruction, unsafe code and pointers | §6 | 0004 — planned |
 | Typed errors, Result, propagation, assertions and failure semantics | §7 | 0003/0005 — relevant planned RFCs; exact allocation of error semantics remains open |
@@ -24,7 +24,7 @@ All paths below are relative to the repository root. Start with [README.md](READ
 | WireForge networking, packet layouts, serialization and protocol validation | §10 | 0008 — planned |
 | Distributed execution, remote work, trust and workload negotiation | §11 | 0009 — planned |
 | Compiler stages, native generation, ABI, C interoperability and diagnostics | §12 | 0005 — planned |
-| Token/AST/control-flow visualization, scopes, lifetime and coverage analysis | §12.1 | 0002 and 0005 — planned |
+| Token/AST/control-flow visualization, scopes, lifetime and coverage analysis | §12.1 | 0002 — draft; 0005 — planned |
 | Structured docstrings, generated tests, documentation, contracts, coverage and benchmarks | §12.2 | [ARK-RFC-0010](docs/rfc/ARK-RFC-0010.md) — draft |
 | Verification, requirement IDs, traceability and review gaps | §13–13.1 | RFC 0001 and applicable subordinate RFC |
 | Security, milestones and unresolved design decisions | §14–16 | RFC 0001 and applicable subordinate RFC |
