@@ -3,7 +3,7 @@
 | RFC | Subject | Status |
 |---|---|---|
 | [0001](ARK-RFC-0001.md) | Foundational requirements | Draft |
-| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Draft; ASCII-only source, non-nesting comments and initial scope approved |
+| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; implementation pending |
 | 0003 | Type system and composition-first object model | Planned |
 | 0004 | Ownership, borrowing and memory safety | Planned |
 | 0005 | Compiler architecture and native ABI | Planned |
@@ -20,8 +20,7 @@ Implementation status is tracked separately in the
 [validator documentation](../compiler/frontend/validator/README.md), and
 [VS Code extension guide](../../tools/vscode/README.md).
 The byte-peek, advance, match, lookahead and whitespace helpers and experimental validator
-do not establish completion or
-approval of RFC 0002. Current test results are recorded in the
+do not establish implementation completion or verification of RFC 0002. Current test results are recorded in the
 [test guide](../../tests/README.md); foundational requirement IDs and normative
 text are unchanged by these implementation updates.
 
@@ -33,7 +32,7 @@ These review items do not approve language semantics or allocate new requirement
 
 The VS Code extension provides provisional highlighting, snippets and indentation
 formatting. Its TextMate grammar is maintained separately from the C frontend;
-it neither implements nor approves RFC 0002. The extension guide records the
+it does not establish implementation or verification of RFC 0002. The extension guide records the
 speculative spellings and maps tooling behavior to existing requirement IDs.
 Compiler diagnostics remain deferred until a suitable interface exists; RFC 0005
 is still planned. No new normative requirements follow from the extension.
@@ -51,14 +50,24 @@ caller-assigned ID convention and stored start/end positions implemented for
 current byte/EOF tokens under issues #20 and #22. Tests cover exact spans,
 multiline input, distinct source buffers, EOF and preserved error state.
 This provides AS-VIS-001 metadata for the current emitter. AS-CMP-009 driver
-reporting remains deferred to issue #21; token classification awaits lexical
-grammar decisions. That implementation update did not change RFC requirement text or IDs.
+reporting remains deferred to issue #21; token classification can proceed under
+approved RFC 0002. That implementation update did not change RFC requirement text or IDs.
 
-## Lexical specification draft
+## RFC approval convention
+
+Drafts use 0.x.x versions. The initial approved baseline is version 1.0.0.
+Record the owner, approval date, approved scope, implementation status and
+revision history in each approved RFC. Subsequent normative changes require
+explicit owner approval and documented revision history. Approval, implementation
+and verification are separate states. Existing drafts remain drafts until
+explicitly approved.
+
+## Approved lexical specification
 
 [RFC 0002](ARK-RFC-0002.md) records the owner's December 6, 2026 decisions:
 ASCII-only source (including comments and literals), non-nesting block comments,
-and a minimal compiler grammar. It proposes detailed lexical rules, EBNF,
-AS-LEX-001–011 and AS-GRM-001–003, examples and verification criteria. Remaining
-choices are explicitly pending approval. Current byte-emission behavior has not
+and a minimal compiler grammar. Version 1.0.0, approved by the project owner on December 6, 2026, establishes
+the detailed lexical rules, EBNF, AS-LEX-001–011 and AS-GRM-001–003, examples and
+verification criteria for the minimal profile. Deferred semantic and architectural
+choices remain outside the approval. Current byte-emission behavior has not
 changed; the comparison in RFC 0002 identifies the implementation gaps.
