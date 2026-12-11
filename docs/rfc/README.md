@@ -3,7 +3,7 @@
 | RFC | Subject | Status |
 |---|---|---|
 | [0001](ARK-RFC-0001.md) | Foundational requirements | Draft |
-| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; implementation pending |
+| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; partial lexer implementation |
 | 0003 | Type system and composition-first object model | Planned |
 | 0004 | Ownership, borrowing and memory safety | Planned |
 | 0005 | Compiler architecture and native ABI | Planned |
@@ -52,6 +52,8 @@ multiline input, distinct source buffers, EOF and preserved error state.
 This provides AS-VIS-001 metadata for the current emitter. AS-CMP-009 driver
 reporting remains deferred to issue #21; token classification can proceed under
 approved RFC 0002. That implementation update did not change RFC requirement text or IDs.
+The subsequent December 10 classifier update is documented in the lexer guide;
+source diagnostics are now available as values, while driver rendering remains deferred.
 
 ## RFC approval convention
 
@@ -69,5 +71,6 @@ ASCII-only source (including comments and literals), non-nesting block comments,
 and a minimal compiler grammar. Version 1.0.0, approved by the project owner on December 6, 2026, establishes
 the detailed lexical rules, EBNF, AS-LEX-001–011 and AS-GRM-001–003, examples and
 verification criteria for the minimal profile. Deferred semantic and architectural
-choices remain outside the approval. Current byte-emission behavior has not
-changed; the comparison in RFC 0002 identifies the implementation gaps.
+choices remain outside the approval. The December 10 lexer update implements trivia, identifiers/keywords, numbers
+and operators with token/error spans. Quoted literals and the parser remain
+pending; the lexer guide tracks current implementation evidence.

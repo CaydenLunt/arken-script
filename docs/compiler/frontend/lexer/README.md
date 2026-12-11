@@ -1,50 +1,81 @@
-# Lexer byte-access, whitespace and character-token helpers
+# Lexer: classified tokens and raw byte helpers
 
-`lexer_next_token(struct lexer *, struct token *)` skips ASCII whitespace and
-emits one `TOKEN_CHARACTER` per remaining byte, returning 0. The token contains
-`type`, `span`, and `unsigned char value`; embedded zero and high-bit bytes are
-retained. This is byte emission, not identifier, integer, string or punctuation
-recognition and not a character-literal grammar.
+The lexer implements identifiers, all active and inactive reserved keywords,
+decimal integers/floats, operators/punctuation, whitespace and comments from
+approved [RFC 0002](../../../rfc/ARK-RFC-0002.md). It remains a partial tokenizer:
+quoted strings and character literals are not implemented. The validator still
+uses its independent experimental scanner; no parser integration is claimed.
 
-The [shared source contract](../common/README.md) defines source identity,
-ownership, lifetimes, and inclusive-start/exclusive-end spans. The lexer retains
-borrowed `source`, `length`, caller-assigned `source_id`, and a `source_position`
-cursor. Each token stores the ID and both endpoints without a redundant pointer,
-length or separate coordinates. Initialize the cursor to `{0, 1, 1}`.
-LF increments line and resets column to 1; all other bytes increment column.
-Coordinates are byte-based, not display columns. RFC 0002 records the approved
-ASCII-only source policy; this byte emitter does not yet enforce it.
-
-EOF returns `EOF`, initializes `TOKEN_EOF` with value zero, and has equal span
-endpoints at source length after trailing whitespace. Repeated EOF calls produce
-the same token. Offset beyond length returns `LEXER_OUT_OF_BOUNDS`. Validation
-checks null lexer, null source, then null token before bounds. Coordinate overflow
-also returns `LEXER_OUT_OF_BOUNDS`; errors preserve both objects, including
-all span fields and identity after tentative whitespace consumption.
-
-The private advancement helper delegates byte consumption to `lexer_advance`.
-The public byte helpers still use offsets only. Full source spans implement
-AS-VIS-001 for currently emitted byte/EOF tokens; compiler-driver diagnostics
-under AS-CMP-009 remain deferred. See the shared guide for API migration details.
-
-The lexer module currently implements six public helpers in
-[`lexer.c`](../../../../compiler/frontend/lexer/lexer.c), declared by
-[`lexer.h`](../../../../compiler/frontend/lexer/lexer.h):
+## Stateful token API
 
 ```c
-int lexer_peek(const char *source, size_t length, size_t position);
-int lexer_advance(const char *source, size_t length, size_t *position);
-int lexer_peek_n_ahead(const char *source, size_t length, size_t position, size_t n);
-int lexer_match(const char *source, size_t length, size_t *position, unsigned char expected);
-bool lexer_is_whitespace(int character);
-int lexer_skip_whitespace(const char *source, size_t length, size_t *position);
+struct lexer lexer = {source, length, source_id, {0, 1, 1}};
+struct token token;
+struct lexer_diagnostic diagnostic;
+int status = lexer_next_token(&lexer, &token, &diagnostic);
 ```
 
-The header includes `<stddef.h>` for `size_t`, `<stdbool.h>` for `bool`, and has an include guard. Callers
-comparing the result with `EOF` also include `<stdio.h>`. Compile and link
-`lexer.c` with the caller; include its header, not the implementation file.
+The third argument is new; callers that do not need diagnostic details pass
+`NULL`. No driver, filename registry or diagnostic renderer is introduced.
 
-## Current behavior
+| Result | Meaning and outputs |
+|---|---|
+| 0 | One classified token; lexer cursor advances |
+| EOF | TOKEN_EOF with an empty span at length after trivia |
+| LEXER_LEXICAL_ERROR | Diagnostic kind and exact offending span; lexer/token unchanged |
+| LEXER_UNSUPPORTED | Opening quote encountered; diagnostic marks unsupported literal scanning, not invalid language syntax |
+| LEXER_INVALID_ARGUMENT | Null lexer/token or zero line/column |
+| LEXER_INVALID_SOURCE | Null source |
+| LEXER_OUT_OF_BOUNDS | Offset beyond length or coordinate overflow |
+
+Diagnostic output is optional and changes only for LEXICAL_ERROR or UNSUPPORTED.
+Other returns preserve it. Check the status before reading a diagnostic. Stop on
+failure: unchanged cursor state means retrying repeats the same error. Argument
+precedence is null lexer, null source, null token, offset bounds, then coordinates.
+All non-null pointers must be valid and outputs must not alias source or one another.
+
+Token kinds distinguish each keyword and operator; class/import have separate
+inactive-reservation kinds. TOKEN_STRING and TOKEN_CHARACTER remain reserved
+for future literal scanning, and TOKEN_UNKNOWN is not emitted on success.
+`token.value` is the first spelling byte (zero for EOF), not a parsed numeric
+or decoded literal value. Retrieve the complete spelling from its source span.
+No numeric range checking or runtime type inference occurs here.
+
+The [shared source contract](../common/README.md) defines borrowed source buffers,
+caller-assigned IDs and half-open endpoints. LF increments line and resets column
+to one; all other bytes increment column once. Token spans exclude trivia.
+Repeated EOF is stable. Stateful scanning uses a working copy; even a failure
+after multiple comments or partial token scanning preserves caller state.
+
+Source validation rejects non-ASCII and prohibited controls in code and comments.
+It is incremental, not a global pre-scan. Invalid bytes after a completed token
+are diagnosed on the next call. Error precedence follows the first encountered
+failure: an invalid byte where exponent digits are required is a byte error;
+a malformed identifier suffix is reported before a later invalid byte.
+Quoted-literal validation is still deferred, including invalid bytes inside it.
+
+## Internal helpers
+
+These ten functions are private implementation details, exercised through the
+public token API; they do not expand the raw byte-helper API.
+
+| Helper | Responsibility |
+|---|---|
+| lexer_is_valid_source_byte | ASCII/source-control classification |
+| lexer_report_error | Store kind, identity and exact endpoints |
+| lexer_skip_comments | Consume one line/block comment, or leave a non-opener untouched |
+| lexer_skip_trivia | Repeat whitespace and comment handling |
+| lexer_is_identifier_start | ASCII letter or underscore |
+| lexer_is_identifier_continue | Start characters plus decimal digits |
+| lexer_classify_keyword | Match complete, case-sensitive spellings |
+| lexer_scan_identifier | Consume and classify one complete name |
+| lexer_scan_number | Decimal/fraction/exponent scanning and malformed-number spans |
+| lexer_scan_operator_or_punctuation | Approved longest match and adjacent-sign rejection |
+
+Internal support functions handle bounded lookahead, coordinate advancement,
+digit runs and one-byte diagnostics. No allocation or new dependency is needed.
+
+## Raw byte-helper behavior
 
 - `source` points to caller-owned source bytes. For a non-null source, the caller
   supplies a valid readable buffer of at least `length` bytes.
@@ -114,50 +145,33 @@ null checks between advance, match and whitespace skipping. It returns zero on
 valid pointers or the applicable negative error; it does not check bounds.
 `lexer_match` propagates negative peek results directly, without an error map.
 
-The helpers cannot check whether a supplied non-null pointer and length describe
+The raw helpers cannot check whether a supplied non-null pointer and length describe
 a real allocation. They perform no allocation, token classification, Unicode
 decoding, file loading, or line/column tracking. Each buffer helper
 distinguishes null source from end of input; there is no separate diagnostic object.
 
-The existing validator uses an independent scanner. Connecting it to this module
-has not been implemented. RFC 0002 is draft, so these helpers do not settle
-Arken's lexical grammar or source-encoding policy.
-
-The [VS Code extension](../../../../tools/vscode/README.md) uses an independent,
-provisional TextMate grammar. It does not consume these C helpers, compiler tokens
-or source spans. Editor highlighting is not evidence that token emission or
-RFC 0002 grammar implementation is complete.
+The [VS Code extension](../../../../tools/vscode/README.md) remains independent.
+Editor highlighting does not establish frontend conformance.
 
 ## Verification and traceability
 
-The shared-span integration passed all 134 C runs under MSVC on December 5,
-2026, including 122 lexer scenarios (30 next-token scenarios). See the
-[shared source guide](../common/README.md#verification-and-traceability) for
-current acceptance evidence; older results below describe earlier revisions.
+The December 10, 2026 implementation has 246 discoverable lexer scenarios:
+92 unchanged raw-helper scenarios and 154 classified-token scenarios. The old
+byte-emitter expectations were deliberately migrated: identifiers consume their
+complete spelling, and embedded NUL/non-ASCII now fail at the language layer.
+Historical December 5 results (122 lexer scenarios, 134 C runs) apply to the old
+byte emitter, not this implementation. See the [lexer test guide](../../../../tests/lexer/README.md).
 
-The original [92 byte-helper scenarios](../../../../tests/lexer/README.md) are table-driven:
-nine peek, 14 advance, 15 match, 17 lookahead and 37 whitespace-skipping rows. The shared runner discovers
-and reports each row separately, grouped by file and function. Checks cover
-byte results, match/mismatch, offset changes, EOF and error precedence, null
-arguments, embedded zero, unsigned bytes, bounds and overflow-sized offsets.
-Sequence rows verify successive reads/matches and repeated EOF calls.
-Whitespace cases cover all six recognized bytes, mixed and trailing whitespace,
-length limits, nonzero offsets, adjacent control bytes and unsigned bytes.
-The classifier is exercised through skipping; there is no separate direct
-classifier test group. On December 4, 2026, MSVC passed all 92 lexer scenarios
-and all 104 C runs. The expanded suite has not been verified locally with GCC.
-The December 2, 2026 MSVC and WSL/GCC 13.3.0 runs passed all 55 lexer scenarios
-and all 67 C runs. Clang was not run. Large valid multi-gigabyte offsets have not
-been runtime-tested. Tests use private tables and include the production header
-directly; no separate test header is needed.
-
-| Draft requirement | Status and evidence | Dependency / milestone |
+| Requirement | Implemented scope and verification | Remaining work |
 |---|---|---|
-| AS-CMP-002 | Byte-access groundwork only; inspection and unit tests do not establish complete lexical analysis | RFC 0002 / minimal compiler, milestone 2 |
-| AS-CMP-009 | Shared source IDs and coordinates available; diagnostic rendering remains deferred to the driver | RFC 0005 / milestone 2 |
-| AS-VIS-001 | Caller-assigned source ID and stored start/end positions for every emitted byte/EOF token; exact span and identity fixtures pass | AS-CMP-002 / milestone 2 |
-| AS-VER-003 | 92 individually reported scenarios passed under MSVC on December 4, 2026; earlier 55 passed under MSVC and WSL/GCC on December 2 | Shared C test runner / milestone 2 |
+| AS-LEX-001/002 | Exhaustive invalid-byte matrix in code and both comment forms | Quoted-literal contexts |
+| AS-LEX-003/005 | Whitespace, LF/CRLF, line EOF, non-nesting blocks, trivia boundaries and unterminated-comment spans | Full parser integration |
+| AS-LEX-004 | All 24 active keywords, two inactive reservations, complete names and case sensitivity | Parser rejection of inactive keywords |
+| AS-LEX-006 | Entire operator inventory, longest match, forbidden adjacent signs and comment boundaries | Literal contexts |
+| AS-LEX-007 | Decimal/fraction/exponent fixtures, malformed suffixes and dot boundaries | Numeric semantics belong to RFC 0003 |
+| AS-LEX-009/010; AS-VIS-001 | Exact token/error endpoints, IDs, multiline trivia, EOF, rollback | Literal spans; driver filename rendering under AS-CMP-009 |
+| AS-LEX-011 | Bounded lookahead/progress review, exact-length truncation and randomized inputs under MSVC AddressSanitizer | Not a proof; other platforms and large allocations unverified |
+| AS-LEX-008 | Explicit unsupported-literal result | Entire quoted-literal scanner |
 
-These are implementation observations against the draft RFC, not new normative
-requirements or conformance approval. See the [test guide](../../../../tests/README.md)
-for the verified command, aggregate results, and platform limitations.
+No parser, runtime, native-code or full RFC-conformance claim follows from these
+lexer tests. Requirement text and language semantics are unchanged.

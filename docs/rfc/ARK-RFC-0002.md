@@ -8,7 +8,7 @@
 | Version | 1.0.0 |
 | Approval date | December 6, 2026 |
 | Approved by | Cayden Lunt — Project Owner |
-| Implementation status | Pending; existing prototype coverage only |
+| Implementation status | Partial lexer implementation; quoted literals and parser pending |
 | Date | December 6, 2026 |
 | Dependencies | RFC 0001; RFC 0010; planned RFCs 0003–0005 |
 
@@ -265,6 +265,10 @@ entries are acceptance criteria, not executed results. Design review is mileston
 implementation tests are milestone 2. Implementation is authorized within the scope
 of this RFC; approval does not establish implementation or verification.
 
+Status cells below preserve the December 6 approval-time implementation state.
+For subsequent implementation and executed verification, see section 7 and the
+[lexer traceability table](../compiler/frontend/lexer/README.md#verification-and-traceability).
+
 | ID | Obligation | Verification / acceptance criterion | Dependencies | Status |
 |---|---|---|---|---|
 | AS-LEX-001 | The lexer MUST reject bytes outside ASCII anywhere in source. | Test: each byte 0x80–0xFF fails in code, comments and literals, including BOM sequences. | AS-CMP-002 | Approved; unimplemented |
@@ -411,7 +415,15 @@ the parser. Every reported span must retain source ID 7. Repeat representative
 fixtures under another source ID to verify identity propagation. These fixtures
 are approved acceptance criteria, not executed results.
 
-## 7. Comparison against current source
+## 7. Historical comparison and implementation follow-up
+
+The table below records the pre-classification implementation on December 6,
+2026. The December 10 update implements the ten lexer helpers for source-byte
+validation, diagnostics, trivia, identifiers/keywords, numbers and operators.
+See the [lexer guide](../compiler/frontend/lexer/README.md) for current scope,
+API migration and requirement-level verification. Quoted literals, parsing and
+driver diagnostic rendering remain pending. This is an implementation-status
+update, not a normative revision.
 
 Inspection on December 6, 2026 covered the lexer and validator headers/sources,
 their component guides, shared source contract and existing test descriptions
@@ -428,10 +440,10 @@ and validator fixtures. No compiler tests were executed for this document.
 | Diagnostics | Validator returns first line/column/message; caller owns filename; no driver | Connect source identity and spans to reporting under RFC 0005; avoid inventing an existing driver |
 | Editor | Independent provisional highlighting/formatter | Review after syntax approval; highlighting is not frontend conformance |
 
-Existing lexer tests intentionally expect arbitrary byte emission, including
-non-ASCII and NUL. Those are valid tests of the present API, not evidence against
-the owner decision. Changing language-level tokenization will need a deliberate
-API/test migration; this RFC does not silently reinterpret historical passes.
+The December 6 lexer tests intentionally expected arbitrary byte emission, including
+non-ASCII and NUL. Those were valid tests of the then-current API, not evidence against
+the owner decision. The December 10 language-level tokenization update deliberately migrated these
+API/test expectations; this RFC does not silently reinterpret historical passes.
 
 ## 8. Security and implementation considerations
 

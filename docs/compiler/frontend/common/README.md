@@ -46,7 +46,7 @@ but cannot by itself recover a filename or text. No mapping service is introduce
 ```c
 struct lexer lexer = {buffer, byte_count, 7, {0, 1, 1}};
 struct token token;
-int status = lexer_next_token(&lexer, &token);
+int status = lexer_next_token(&lexer, &token, NULL);
 /* On status 0 or EOF, token.span contains ID 7 and both endpoints. */
 ```
 
@@ -61,14 +61,20 @@ state. Use `span.start`, `span.end`, and their offset difference; retrieve text
 from the source associated with `span.source_id`. This is a C struct API change,
 so external callers must migrate initializers and field access.
 
-The character-byte emitter starts a span after whitespace and ends it after
-the byte. EOF is an empty span after trailing whitespace. It cannot currently
-emit a multi-line token because it emits one non-whitespace byte at a time;
-the shared representation supports multi-line ranges for future consumers.
+The classifier starts a token span after whitespace/comments and ends it after
+the complete spelling. EOF is empty after trailing trivia. Comments can span
+lines; an unterminated-comment diagnostic can therefore have multiline endpoints.
+Quoted-literal tokens remain unimplemented. The third next-token argument is an
+optional diagnostic output (NULL discards it); see the lexer guide for statuses.
 All lexer errors leave the lexer and output token unchanged, including overflow
-after tentative whitespace consumption. Existing error precedence is preserved.
+after tentative trivia consumption. Lexical errors separately populate the
+optional diagnostic; argument/bounds/overflow failures leave it unchanged.
 
 ## Verification and traceability
+
+The following table and December 5 results describe the historical byte emitter.
+For classified-token and diagnostic coverage added December 10, see the
+[lexer traceability table](../lexer/README.md#verification-and-traceability).
 
 | Requirement / issue | Evidence and acceptance | Dependency / milestone / status |
 |---|---|---|

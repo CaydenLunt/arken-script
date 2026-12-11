@@ -15,7 +15,7 @@ All paths below are relative to the repository root. Start with [README.md](READ
 | Task or subject | Foundational RFC 0001 section | Detailed RFC |
 |---|---|---|
 | Design goals and architectural constraints | §1–2 | RFC 0001 |
-| Tokens, comments, identifiers, grammar, declarations, imports, member access | §3 | [ARK-RFC-0002](docs/rfc/ARK-RFC-0002.md) — draft |
+| Tokens, comments, identifiers, grammar, declarations, imports, member access | §3 | [ARK-RFC-0002](docs/rfc/ARK-RFC-0002.md) — approved v1.0.0 |
 | Primitive types, conversions, control flow, concrete classes, composition, generics, static method resolution | §4–5 | 0003 — planned; syntax also 0002 |
 | Ownership, borrowing, lifetimes, allocation, destruction, unsafe code and pointers | §6 | 0004 — planned |
 | Typed errors, Result, propagation, assertions and failure semantics | §7 | 0003/0005 — relevant planned RFCs; exact allocation of error semantics remains open |
@@ -24,7 +24,7 @@ All paths below are relative to the repository root. Start with [README.md](READ
 | WireForge networking, packet layouts, serialization and protocol validation | §10 | 0008 — planned |
 | Distributed execution, remote work, trust and workload negotiation | §11 | 0009 — planned |
 | Compiler stages, native generation, ABI, C interoperability and diagnostics | §12 | 0005 — planned |
-| Token/AST/control-flow visualization, scopes, lifetime and coverage analysis | §12.1 | 0002 — draft; 0005 — planned |
+| Token/AST/control-flow visualization, scopes, lifetime and coverage analysis | §12.1 | 0002 — approved; 0005 — planned |
 | Structured docstrings, generated tests, documentation, contracts, coverage and benchmarks | §12.2 | [ARK-RFC-0010](docs/rfc/ARK-RFC-0010.md) — draft |
 | Verification, requirement IDs, traceability and review gaps | §13–13.1 | RFC 0001 and applicable subordinate RFC |
 | Security, milestones and unresolved design decisions | §14–16 | RFC 0001 and applicable subordinate RFC |
@@ -36,7 +36,7 @@ For planned RFCs, consult the index and RFC 0001 rather than assuming the number
 | Task | Read first | Source and related tests |
 |---|---|---|
 | Shared source identity, positions, spans and token metadata | [Source contract](docs/compiler/frontend/common/README.md), lexer documentation | `compiler/frontend/common/source.h`; `compiler/frontend/lexer/lexer.h`, `lexer.c`; `tests/lexer/test_lexer.c` |
-| Lexer byte access, peek, advance, match, lookahead, whitespace classification and skipping | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
+| Lexer byte access, trivia, identifiers, keywords, numbers, operators and diagnostics | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
 | Function syntax validator and delimiter checking | [Validator documentation](docs/compiler/frontend/validator/README.md) | `compiler/frontend/validator/validator.c`, `validator.h` in the same directory; `tests/validator/` |
 | Validator linked-list implementation and adapter | [Linked-list tests and API scope](tests/linked_list/README.md), validator documentation | `compiler/frontend/validator/linked_list.c`, `linked_list.h` in the same directory; `tests/linked_list/` |
 | Experimental source examples | Validator documentation and RFC 0001 §3 | `compiler/example_files/braces.ark`, `compiler/example_files/example.ark` |
@@ -46,7 +46,7 @@ each scenario to the runner. There is no separate test header; tests include
 the production header at `compiler/frontend/lexer/lexer.h` directly.
 Shell scripts use LF endings, enforced by `.gitattributes`, for Linux/WSL execution.
 
-The lexer helpers are not a complete tokenizer; the validator implements an experimental subset, not a finalized parser. Verify actual interfaces in headers and source. For new components, consult applicable RFCs and inspect `docs/compiler/` for additional documentation before adding a new guide.
+The lexer classifies tokens except quoted literals and is not a complete tokenizer. The validator implements an experimental subset, not a finalized parser. Verify actual interfaces in headers and source. For new components, consult applicable RFCs and inspect `docs/compiler/` for additional documentation before adding a new guide.
 
 ### Testing, CI and editor tooling
 

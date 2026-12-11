@@ -8,6 +8,8 @@
 #define LEXER_INVALID_SOURCE (-2)
 #define LEXER_OUT_OF_BOUNDS (-3)
 #define LEXER_INVALID_ARGUMENT (-4)
+#define LEXER_LEXICAL_ERROR (-5)
+#define LEXER_UNSUPPORTED (-6)
 
 /* Peek, advance and lookahead return an unsigned byte (0-255), or a negative
  * status. Match returns 1/0 or a negative status as documented below.
@@ -40,13 +42,42 @@ enum token_type
     TOKEN_SEMICOLON,
     TOKEN_LEFT_PAREN,
     TOKEN_RIGHT_PAREN,
-    TOKEN_CHARACTER
+    TOKEN_CHARACTER, /* Reserved for future character-literal scanning. */
+    TOKEN_FLOAT,
+    TOKEN_STAR, TOKEN_SLASH, TOKEN_PERCENT, TOKEN_NOT,
+    TOKEN_EQUAL, TOKEN_NOT_EQUAL, TOKEN_LESS, TOKEN_LESS_EQUAL,
+    TOKEN_GREATER, TOKEN_GREATER_EQUAL, TOKEN_AND, TOKEN_OR,
+    TOKEN_DOT, TOKEN_COMMA, TOKEN_LEFT_BRACE, TOKEN_RIGHT_BRACE,
+    TOKEN_LEFT_BRACKET, TOKEN_RIGHT_BRACKET,
+    TOKEN_KW_BOOL, TOKEN_KW_BREAK, TOKEN_KW_CHAR, TOKEN_KW_CONTINUE,
+    TOKEN_KW_ELSE, TOKEN_KW_FALSE, TOKEN_KW_FLOAT32, TOKEN_KW_FLOAT64,
+    TOKEN_KW_FOR, TOKEN_KW_IF, TOKEN_KW_INT8, TOKEN_KW_INT16,
+    TOKEN_KW_INT32, TOKEN_KW_INT64, TOKEN_KW_RETURN, TOKEN_KW_STRING,
+    TOKEN_KW_TRUE, TOKEN_KW_UINT8, TOKEN_KW_UINT16, TOKEN_KW_UINT32,
+    TOKEN_KW_UINT64, TOKEN_KW_VAR, TOKEN_KW_VOID, TOKEN_KW_WHILE,
+    TOKEN_RESERVED_CLASS, TOKEN_RESERVED_IMPORT
 };
 struct token
 {
     enum token_type type;
     struct source_span span;
-    unsigned char value;
+    unsigned char value; /* First spelling byte; zero for EOF. Not a decoded value. */
+};
+
+enum lexer_error_kind
+{
+    LEXER_ERROR_INVALID_BYTE,
+    LEXER_ERROR_UNSUPPORTED_CHARACTER,
+    LEXER_ERROR_UNTERMINATED_COMMENT,
+    LEXER_ERROR_FORBIDDEN_OPERATOR,
+    LEXER_ERROR_MALFORMED_NUMBER,
+    LEXER_ERROR_UNSUPPORTED_LITERAL
+};
+
+struct lexer_diagnostic
+{
+    enum lexer_error_kind kind;
+    struct source_span span;
 };
 
 /* Read the current byte without advancing position. */
@@ -96,27 +127,25 @@ int lexer_skip_whitespace(
     size_t length,
     size_t *position);
 
-/* Skip ASCII whitespace, then emit one byte as TOKEN_CHARACTER with its value.
- * Return 0 after consuming that byte; EOF emits TOKEN_EOF with an empty span
- * at source length and value zero. Position offset == length is EOF;
- * trailing whitespace is consumed. Repeated EOF calls produce the same token.
- * Check order: null lexer -> INVALID_ARGUMENT; null source -> INVALID_SOURCE;
- * null token -> INVALID_ARGUMENT; position.offset > length -> OUT_OF_BOUNDS.
- * Coordinate overflow also returns OUT_OF_BOUNDS. Errors leave both objects
- * unchanged, including whitespace consumed before an overflow is detected.
- * Lexer source is borrowed and immutable; retain it during lexing and any later
- * text lookup. Tokens own no buffer pointers. See source.h for ID lifetimes.
- * Initialize position to {0, 1, 1} and assign source_id before reading tokens.
- * Each consumed LF advances
- * line and resets column to 1; every other byte (including CR and tab) advances
- * column by one. Token span.start is after skipped whitespace; span.end is
- * after the emitted byte. Both equal the final position for EOF. Token byte
- * length is span.end.offset - span.start.offset; text is resolved by source_id.
- * These are byte coordinates, not Unicode or display columns. Callers resuming
- * at a nonzero offset must supply the corresponding nonzero coordinates.
- * Non-null lexer/token pointers must be valid writable objects, and source
- * must provide length readable bytes. No token classification is implemented. */
+/* Classify the next identifier/keyword, decimal number or operator/punctuation.
+ * Skip whitespace and comments. Quoted literals return LEXER_UNSUPPORTED;
+ * they are not yet implemented. Raw byte helper contracts remain unchanged.
+ * Return 0 for a token, EOF for TOKEN_EOF, or a named negative error.
+ * EOF has an empty span at length after trivia; repeated EOF is stable.
+ * Check order: null lexer, null source, null token, offset > length.
+ * Zero line/column returns INVALID_ARGUMENT; coordinate overflow returns
+ * OUT_OF_BOUNDS. Callers resuming mid-source supply consistent coordinates.
+ * All failures preserve lexer and token. On LEXICAL_ERROR or UNSUPPORTED only,
+ * write the optional diagnostic (NULL discards it). Other returns leave it
+ * unchanged. Stop on failure: retrying the same cursor repeats the error.
+ * Spans retain source identity and inclusive start/exclusive end positions.
+ * LF advances line and resets column to 1; other bytes advance column once.
+ * Source is borrowed, immutable and length-delimited. Tokens own no storage.
+ * Initialize position to {0, 1, 1}. All non-null pointers must be valid, outputs
+ * must not alias each other or source, and source must provide length bytes.
+ * Internal scanners operate only on validated working copies of lexer state. */
 int lexer_next_token(
     struct lexer *lexer,
-    struct token *token);
+    struct token *token,
+    struct lexer_diagnostic *diagnostic);
 #endif

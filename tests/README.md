@@ -80,6 +80,16 @@ bash tests/run-tests.sh
 
 Invoking Bash explicitly alone does not remove CR characters in the script body.
 
+## Latest C verification
+
+On December 10, 2026, `CC=cl bash tests/run-tests.sh` passed all 258 runs
+under MSVC with `/std:c11 /W4 /WX /TC`. The lexer-only executable also passed
+all 246 scenarios with `/fsanitize=address /Zi` and `/link /INCREMENTAL:NO`,
+including exact-allocation truncation and randomized-input checks. No sanitizer
+findings were reported. GCC/Clang, remote CI and editor checks were not run
+for this lexer change. This is partial lexical verification, not parser or
+full-language conformance.
+
 ## Reporting
 
 | Group | Reported runs | Coverage |
@@ -88,16 +98,16 @@ Invoking Bash explicitly alone does not remove CR characters in the script body.
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
-| Lexer | 122 | Nine peek, 14 advance, 15 match, 17 lookahead, 37 whitespace and 30 next-token scenarios |
-| Total | 134 | Reported runs, not number of assertions |
+| Lexer | 246 | 92 raw-helper scenarios and 154 classified-token scenarios |
+| Total | 258 | Reported runs, not number of assertions |
 
 The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
 The validator and direct API executables each remain one reported group.
 
 Lexer results are grouped by test file, then by production function
-(`lexer_peek`, `lexer_advance`, `lexer_match`, `lexer_peek_n_ahead`, or
-`lexer_skip_whitespace`), with each test listed beneath its function.
+(`lexer_peek`, `lexer_advance`, `lexer_match`, `lexer_peek_n_ahead`,
+`lexer_skip_whitespace`, or `lexer_next_token`), with each test listed beneath its function.
 Subsequent function groups within the file have a preceding blank line.
 Keep lexer cases in their function's table and use the naming pattern
 `lexer.<function suffix>_<scenario>`, such as `lexer.advance_valid_position`.
