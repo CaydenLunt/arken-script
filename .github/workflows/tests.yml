@@ -16,6 +16,19 @@ jobs:
         env:
           CC: gcc
 
+  sanitizer-tests:
+    name: C tests (Clang ASan + UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run sanitized tests
+        run: bash tests/run-tests.sh
+        env:
+          CC: clang
+          SANITIZE: '1'
+          ASAN_OPTIONS: 'detect_leaks=1:halt_on_error=1'
+          UBSAN_OPTIONS: 'print_stacktrace=1:halt_on_error=1'
+
   msvc-tests:
     name: C tests (MSVC)
     runs-on: windows-latest

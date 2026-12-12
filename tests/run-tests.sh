@@ -4,6 +4,16 @@ set -euo pipefail
 tests_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 production="$tests_dir/../compiler/frontend/validator/linked_list.c"
 compiler="${CC:-cc}"
+sanitizer_flags=()
+if [[ "${SANITIZE:-0}" == "1" ]]; then
+    case "${compiler##*/}" in
+        cl|cl.exe)
+            printf 'SANITIZE=1 requires GCC or Clang\n' >&2
+            exit 1
+            ;;
+    esac
+    sanitizer_flags=(-g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+fi
 build="$(mktemp -d "${TMPDIR:-/tmp}/arken-list-tests.XXXXXX")"
 trap 'printf "Build artifacts: %s\n" "$build"' EXIT
 cd -- "$build"
@@ -21,7 +31,7 @@ compile_command() {
                 "${sources[@]}" "/Fe:$(cygpath -w "$output")"
             ;;
         *)
-            "$compiler" -std=c11 -Wall -Wextra -Werror -pedantic "$@" -o "$output"
+            "$compiler" -std=c11 -Wall -Wextra -Werror -pedantic "${sanitizer_flags[@]}" "$@" -o "$output"
             ;;
     esac
 }
