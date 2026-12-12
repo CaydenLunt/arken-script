@@ -70,4 +70,4 @@ jobs:
       - name: Install clang-format
         run: sudo apt-get install -y clang-format
       - name: Run clang-format tests
-        run: bash ./format-c.sh
+        run: bash ./format-c.sh --check
