@@ -2,6 +2,14 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
+check_only=false
+if (( $# == 1 )) && [[ $1 == --check ]]; then
+    check_only=true
+elif (( $# > 0 )); then
+    printf 'Usage: %s [--check]\n' "$0" >&2
+    exit 2
+fi
+
 # Ensure clang-format is available before starting
 if ! command -v clang-format >/dev/null 2>&1; then
     printf 'Error: clang-format is not installed or not in PATH.\n' >&2
@@ -24,7 +32,9 @@ for file in "${files[@]}"; do
         continue
     fi
 
-    if clang-format --dry-run -Werror -- "$file" >/dev/null 2>&1; then
+    if [[ $check_only == true ]]; then
+        clang-format --dry-run -Werror -- "$file" || exit_status=1
+    elif clang-format --dry-run -Werror -- "$file" >/dev/null 2>&1; then
         printf 'OK: %q\n' "$file"
     else
         printf 'Formatting: %q\n' "$file"
