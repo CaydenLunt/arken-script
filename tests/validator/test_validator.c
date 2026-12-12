@@ -1,3 +1,4 @@
+#include "../test_runner.h"
 #include "../../compiler/frontend/validator/validator.h"
 #include <stdlib.h>
 #include <string.h>
@@ -37,8 +38,10 @@ static void check_source(const char *text, bool valid, size_t line, size_t colum
     CHECK(fclose(source) == 0);
 }
 
-int main(int argc, char **argv)
+static void run(size_t index, const char *name, const char *fixture)
 {
+    (void)index;
+    (void)name;
     static const char *invalid[] = {
         "void () {}",    "void f(type) {}",   "void f(type x,) {}", "void f(type x type y) {}",
         "void f[] {}",   "void f() {]}",      "void f() {} }",      "void f() {return 1;}",
@@ -78,14 +81,18 @@ int main(int argc, char **argv)
         CHECK(diagnostic.column == 12);
         CHECK(fclose(source) == 0);
     }
-    CHECK(argc == 2);
     {
-        FILE *source = fopen(argv[1], "rb");
+        FILE *source = fopen(fixture, "rb");
         ValidatorDiagnostic diagnostic;
         CHECK(source != NULL);
         CHECK(validator_validate(source, &diagnostic));
         CHECK(fclose(source) == 0);
     }
-    puts("PASS: validator.function_syntax");
-    return EXIT_SUCCESS;
 }
+
+static void enumerate(TestRunner *runner)
+{
+    test_case(runner, "", "validator.function_syntax", run, 0);
+}
+
+const struct TestSuite test_suite = {enumerate, 1};

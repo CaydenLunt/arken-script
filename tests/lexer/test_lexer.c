@@ -1,3 +1,4 @@
+#include "../test_runner.h"
 #include "../../compiler/frontend/lexer/lexer.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -195,7 +196,6 @@ static void run_case(const Case *test, enum Operation operation, const char *nam
             exit(EXIT_FAILURE);
         }
     }
-    printf("%s passed\n", name);
 }
 
 static const struct
@@ -454,8 +454,9 @@ static bool same_span(struct source_span a, struct source_span b)
            same_position(a.end, b.end);
 }
 
-static void run_token_sequence(size_t index, const char *name)
+static void run_token_sequence(size_t index, const char *name, const char *fixture)
 {
+    (void)fixture;
     /* Arrange: keep the same lexer and output token across calls. */
     struct lexer lexer = {
         token_sequences[index].source, token_sequences[index].length, 17, {0, 1, 1}};
@@ -482,11 +483,11 @@ static void run_token_sequence(size_t index, const char *name)
             exit(EXIT_FAILURE);
         }
     }
-    printf("%s passed\n", name);
 }
 
-static void run_token_case(size_t index, const char *name)
+static void run_token_case(size_t index, const char *name, const char *fixture)
 {
+    (void)fixture;
     /* Arrange: every sentinel span field differs from emitted coordinates. */
     struct lexer lexer = {
         token_cases[index].source,
@@ -539,7 +540,6 @@ static void run_token_case(size_t index, const char *name)
                 goto failure;
         }
     }
-    printf("%s passed\n", name);
     return;
 failure:
     fprintf(stderr, "%s: unexpected status, state or token fields\n", name);
@@ -716,8 +716,10 @@ static const FailureCase failure_cases[] = {
      {3, 2, 1}},
 };
 
-static void run_failure_case(size_t index, const char *name)
+static void run_failure_case(size_t index, const char *name, const char *fixture)
 {
+    (void)fixture;
+    (void)name;
     const FailureCase *test = &failure_cases[index];
     uint32_t ids[] = {7, UINT32_MAX};
     size_t id_index;
@@ -748,7 +750,6 @@ static void run_failure_case(size_t index, const char *name)
                   same_span(token.span, before.span));
         }
     }
-    printf("%s passed\n", name);
 }
 
 static void check_invalid_byte_matrix(void)
@@ -1048,105 +1049,65 @@ static const struct
     {"long_literals", check_long_literals},
 };
 
-/* The same tables drive discovery and execution, including individual selection. */
-int main(int argc, char **argv)
+static void run_peek(size_t index, const char *name, const char *fixture)
 {
-    static const struct
-    {
-        const char *prefix;
-        const Case *cases;
-        size_t count;
-        enum Operation operation;
-    } groups[] = {
-        {"peek", peek_cases, COUNT(peek_cases), PEEK},
-        {"advance", advance_cases, COUNT(advance_cases), ADVANCE},
-        {"match", match_cases, COUNT(match_cases), MATCH},
-        {"peek_n_ahead", peek_n_ahead_cases, COUNT(peek_n_ahead_cases), LOOKAHEAD},
-        {"skip_whitespace", skip_whitespace_cases, COUNT(skip_whitespace_cases), SKIP_WHITESPACE},
-    };
-    size_t group, index;
-    int list = argc == 2 && strcmp(argv[1], "--list") == 0;
-    if (argc > 2)
-        goto usage;
-    for (group = 0; group < COUNT(groups); ++group)
-    {
-        for (index = 0; index < groups[group].count; ++index)
-        {
-            const Case *test = &groups[group].cases[index];
-            char name[128];
-            int length =
-                snprintf(name, sizeof name, "lexer.%s_%s", groups[group].prefix, test->name);
-            if (length < 0 || (size_t)length >= sizeof name)
-                return EXIT_FAILURE;
-            if (list)
-                puts(name);
-            else if (argc == 1 || strcmp(argv[1], name) == 0)
-            {
-                run_case(test, groups[group].operation, name);
-                if (argc == 2)
-                    return EXIT_SUCCESS;
-            }
-        }
-    }
-    for (index = 0; index < COUNT(token_cases); ++index)
-    {
-        char name[128];
-        snprintf(name, sizeof name, "lexer.next_token_%s", token_cases[index].name);
-        if (list)
-            puts(name);
-        else if (argc == 1 || strcmp(argv[1], name) == 0)
-        {
-            run_token_case(index, name);
-            if (argc == 2)
-                return EXIT_SUCCESS;
-        }
-    }
-    for (index = 0; index < COUNT(token_sequences); ++index)
-    {
-        char name[128];
-        int length =
-            snprintf(name, sizeof name, "lexer.next_token_%s", token_sequences[index].name);
-        if (length < 0 || (size_t)length >= sizeof name)
-            return EXIT_FAILURE;
-        if (list)
-            puts(name);
-        else if (argc == 1 || strcmp(argv[1], name) == 0)
-        {
-            run_token_sequence(index, name);
-            if (argc == 2)
-                return EXIT_SUCCESS;
-        }
-    }
-    for (index = 0; index < COUNT(span_cases); ++index)
-    {
-        char name[128];
-        snprintf(name, sizeof name, "lexer.next_token_%s", span_cases[index].name);
-        if (list)
-            puts(name);
-        else if (argc == 1 || strcmp(argv[1], name) == 0)
-        {
-            span_cases[index].run();
-            printf("%s passed\n", name);
-            if (argc == 2)
-                return EXIT_SUCCESS;
-        }
-    }
-    for (index = 0; index < COUNT(failure_cases); ++index)
-    {
-        char name[128];
-        snprintf(name, sizeof name, "lexer.next_token_error_%s", failure_cases[index].name);
-        if (list)
-            puts(name);
-        else if (argc == 1 || strcmp(argv[1], name) == 0)
-        {
-            run_failure_case(index, name);
-            if (argc == 2)
-                return EXIT_SUCCESS;
-        }
-    }
-    if (argc == 1 || list)
-        return EXIT_SUCCESS;
-usage:
-    fprintf(stderr, "Usage: %s [test-name|--list]\n", argv[0]);
-    return EXIT_FAILURE;
+    (void)fixture;
+    run_case(&peek_cases[index], PEEK, name);
 }
+
+static void run_advance(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    run_case(&advance_cases[index], ADVANCE, name);
+}
+
+static void run_match(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    run_case(&match_cases[index], MATCH, name);
+}
+
+static void run_peek_n_ahead(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    run_case(&peek_n_ahead_cases[index], LOOKAHEAD, name);
+}
+
+static void run_skip_whitespace(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    run_case(&skip_whitespace_cases[index], SKIP_WHITESPACE, name);
+}
+
+static void run_span(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    (void)name;
+    span_cases[index].run();
+}
+
+static void enumerate(TestRunner *runner)
+{
+    size_t i;
+    for (i = 0; i < COUNT(peek_cases); ++i)
+        test_case(runner, "lexer.peek_", peek_cases[i].name, run_peek, i);
+    for (i = 0; i < COUNT(advance_cases); ++i)
+        test_case(runner, "lexer.advance_", advance_cases[i].name, run_advance, i);
+    for (i = 0; i < COUNT(match_cases); ++i)
+        test_case(runner, "lexer.match_", match_cases[i].name, run_match, i);
+    for (i = 0; i < COUNT(peek_n_ahead_cases); ++i)
+        test_case(runner, "lexer.peek_n_ahead_", peek_n_ahead_cases[i].name, run_peek_n_ahead, i);
+    for (i = 0; i < COUNT(skip_whitespace_cases); ++i)
+        test_case(runner, "lexer.skip_whitespace_", skip_whitespace_cases[i].name,
+                  run_skip_whitespace, i);
+    for (i = 0; i < COUNT(token_cases); ++i)
+        test_case(runner, "lexer.next_token_", token_cases[i].name, run_token_case, i);
+    for (i = 0; i < COUNT(token_sequences); ++i)
+        test_case(runner, "lexer.next_token_", token_sequences[i].name, run_token_sequence, i);
+    for (i = 0; i < COUNT(span_cases); ++i)
+        test_case(runner, "lexer.next_token_", span_cases[i].name, run_span, i);
+    for (i = 0; i < COUNT(failure_cases); ++i)
+        test_case(runner, "lexer.next_token_error_", failure_cases[i].name, run_failure_case, i);
+}
+
+const struct TestSuite test_suite = {enumerate, 0};

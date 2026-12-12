@@ -49,8 +49,9 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 278 test runs: nine linked-list cases, one linked-list API
-group, two validator groups, and 266 lexer runs. All 278 passed locally under
+The runner reports 291 test runs across nine linked-list cases, one linked-list API
+group, two validator groups, 266 lexer runs and 13 parser cases.
+The earlier 278 runs passed locally under
 MSVC on December 11, 2026; the 266 lexer scenarios also passed under MSVC
 AddressSanitizer. The earlier December 4, 2026 local MSVC
 run passed all 104. The December 2 WSL/GCC 13.3.0 run covered the earlier 67-run

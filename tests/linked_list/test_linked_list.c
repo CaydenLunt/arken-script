@@ -1,3 +1,4 @@
+#include "../test_runner.h"
 #include "list_test_adapter.h"
 
 #include <limits.h>
@@ -222,43 +223,32 @@ static void repeated_growth_and_drain(void)
     list_test_destroy(list);
 }
 
-int main(int argc, char **argv)
+static const struct
 {
-    static const struct
-    {
-        const char *name;
-        void (*run)(void);
-    } cases[] = {{"linked_list.empty_list", empty_list},
-                 {"linked_list.insert_positions", insert_positions},
-                 {"linked_list.remove_positions", remove_positions},
-                 {"linked_list.singleton_removal_and_reuse", singleton_removal_and_reuse},
-                 {"linked_list.duplicates_and_char_boundaries", duplicates_and_char_boundaries},
-                 {"linked_list.invalid_indices_preserve_state", invalid_indices_preserve_state},
-                 {"linked_list.clear_and_reuse", clear_and_reuse},
-                 {"linked_list.independent_lists", independent_lists},
-                 {"linked_list.repeated_growth_and_drain", repeated_growth_and_drain}};
-    size_t index;
-    if (argc == 2)
-    {
-        for (index = 0; index < sizeof cases / sizeof cases[0]; ++index)
-        {
-            if (strcmp(argv[1], "--list") == 0)
-            {
-                puts(cases[index].name);
-            }
-            else if (strcmp(argv[1], cases[index].name) == 0)
-            {
-                active_test = cases[index].name;
-                cases[index].run();
-                printf("PASS: %s\n", active_test);
-                return EXIT_SUCCESS;
-            }
-        }
-        if (strcmp(argv[1], "--list") == 0)
-        {
-            return EXIT_SUCCESS;
-        }
-    }
-    fprintf(stderr, "Usage: %s <test-name|--list>\n", argv[0]);
-    return EXIT_FAILURE;
+    const char *name;
+    void (*run)(void);
+} cases[] = {{"linked_list.empty_list", empty_list},
+             {"linked_list.insert_positions", insert_positions},
+             {"linked_list.remove_positions", remove_positions},
+             {"linked_list.singleton_removal_and_reuse", singleton_removal_and_reuse},
+             {"linked_list.duplicates_and_char_boundaries", duplicates_and_char_boundaries},
+             {"linked_list.invalid_indices_preserve_state", invalid_indices_preserve_state},
+             {"linked_list.clear_and_reuse", clear_and_reuse},
+             {"linked_list.independent_lists", independent_lists},
+             {"linked_list.repeated_growth_and_drain", repeated_growth_and_drain}};
+
+static void run(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    active_test = name;
+    cases[index].run();
 }
+
+static void enumerate(TestRunner *runner)
+{
+    size_t index;
+    for (index = 0; index < sizeof cases / sizeof cases[0]; ++index)
+        test_case(runner, "", cases[index].name, run, index);
+}
+
+const struct TestSuite test_suite = {enumerate, 0};

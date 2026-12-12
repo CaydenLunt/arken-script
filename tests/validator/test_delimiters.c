@@ -1,3 +1,4 @@
+#include "../test_runner.h"
 #include "../../compiler/frontend/validator/validator.h"
 #include <stdlib.h>
 #include <string.h>
@@ -29,8 +30,10 @@ static void check(const char *text, bool valid, size_t line, size_t column)
     CHECK(fclose(source) == 0);
 }
 
-int main(int argc, char **argv)
+static void run(size_t index, const char *name, const char *fixture)
 {
+    (void)index;
+    (void)name;
     check("", true, 0, 0);
     check("{([])}", true, 0, 0);
     check("a / (b + c); // ([{\n/* } */ \"([{}\" '}'", true, 0, 0);
@@ -42,14 +45,18 @@ int main(int argc, char **argv)
     check("\"open", false, 1, 1);
     check("'open", false, 1, 1);
     check("\"line\nbreak\"", false, 1, 1);
-    CHECK(argc == 2);
     {
-        FILE *source = fopen(argv[1], "rb");
+        FILE *source = fopen(fixture, "rb");
         ValidatorDiagnostic diagnostic;
         CHECK(source != NULL);
         CHECK(validator_validate_delimiters(source, &diagnostic));
         CHECK(fclose(source) == 0);
     }
-    puts("PASS: validator.delimiters");
-    return EXIT_SUCCESS;
 }
+
+static void enumerate(TestRunner *runner)
+{
+    test_case(runner, "", "validator.delimiters", run, 0);
+}
+
+const struct TestSuite test_suite = {enumerate, 1};

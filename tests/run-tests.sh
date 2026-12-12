@@ -38,7 +38,7 @@ compile_command() {
 
 compile() {
     local log="$1.build.log"
-    if compile_command "$@" > "$log" 2>&1; then
+    if compile_command "$@" "$tests_dir/test_runner.c" > "$log" 2>&1; then
         # Keep successful compiler chatter in the log, but surface warnings.
         grep -i 'warning' "$log" || true
     else
@@ -49,6 +49,10 @@ compile() {
 }
 
 printf 'Building tests...\n'
+compile "$build/parser_tests.exe" \
+    "$tests_dir/parser/test_parser.c" \
+    "$tests_dir/../compiler/frontend/parser/parser.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c"
 compile "$build/lexer_tests.exe" \
     "$tests_dir/lexer/test_lexer.c" \
     "$tests_dir/../compiler/frontend/lexer/lexer.c"
@@ -106,47 +110,51 @@ run_test() {
     fi
 }
 
+run_suite() {
+    local executable="$1" test_names test_case case_suffix case_function lexer_function=''
+    shift
+    test_names="$("$executable" --list)"
+    while IFS= read -r test_case; do
+        test_case="${test_case%$'\r'}"
+        if [[ "$test_case" == lexer.* ]]; then
+            # Lexer case names use lexer.<function suffix>_<scenario>.
+            case_suffix="${test_case#lexer.}"
+            case_function="lexer_${case_suffix%%_*}"
+            if [[ "$case_suffix" == peek_n_ahead_* ]]; then
+                case_function='lexer_peek_n_ahead'
+            elif [[ "$case_suffix" == skip_whitespace_* ]]; then
+                case_function='lexer_skip_whitespace'
+            elif [[ "$case_suffix" == next_token_* ]]; then
+                case_function='lexer_next_token'
+            fi
+            if [[ "$case_function" != "$lexer_function" ]]; then
+                if [[ -n "$lexer_function" ]]; then
+                    printf '\n'
+                fi
+                printf '    %s\n' "$case_function"
+                lexer_function="$case_function"
+            fi
+        fi
+        run_test "$test_case" "$executable" "$test_case" "$@"
+    done <<< "$test_names"
+}
+
 section 'Linked List'
 printf '  test_linked_list.c\n'
-test_names="$("$build/linked_list_tests.exe" --list)"
-while IFS= read -r test_case; do
-    test_case="${test_case%$'\r'}"
-    run_test "$test_case" "$build/linked_list_tests.exe" "$test_case"
-done <<< "$test_names"
+run_suite "$build/linked_list_tests.exe"
 printf '\n  test_linked_list_api.c\n'
-run_test linked_list.direct_api "$build/linked_list_api_tests.exe"
+run_suite "$build/linked_list_api_tests.exe"
 section 'Validator'
 printf '  test_validator.c\n'
-run_test validator.function_syntax "$build/validator_tests.exe" \
-    "$tests_dir/../compiler/example_files/braces.ark"
+run_suite "$build/validator_tests.exe" "$tests_dir/../compiler/example_files/braces.ark"
 printf '\n  test_delimiters.c\n'
-run_test validator.delimiters "$build/delimiter_tests.exe" \
-    "$tests_dir/../compiler/example_files/example.ark"
+run_suite "$build/delimiter_tests.exe" "$tests_dir/../compiler/example_files/example.ark"
 section 'Lexer'
 printf '  test_lexer.c\n'
-test_names="$("$build/lexer_tests.exe" --list)"
-lexer_function=''
-while IFS= read -r test_case; do
-    test_case="${test_case%$'\r'}"
-    # Lexer case names use lexer.<function suffix>_<scenario>.
-    case_suffix="${test_case#lexer.}"
-    case_function="lexer_${case_suffix%%_*}"
-    if [[ "$case_suffix" == peek_n_ahead_* ]]; then
-        case_function='lexer_peek_n_ahead'
-    elif [[ "$case_suffix" == skip_whitespace_* ]]; then
-        case_function='lexer_skip_whitespace'
-    elif [[ "$case_suffix" == next_token_* ]]; then
-        case_function='lexer_next_token'
-    fi
-    if [[ "$case_function" != "$lexer_function" ]]; then
-        if [[ -n "$lexer_function" ]]; then
-            printf '\n'
-        fi
-        printf '    %s\n' "$case_function"
-        lexer_function="$case_function"
-    fi
-    run_test "$test_case" "$build/lexer_tests.exe" "$test_case"
-done <<< "$test_names"
+run_suite "$build/lexer_tests.exe"
+section 'Parser'
+printf '  test_parser.c\n'
+run_suite "$build/parser_tests.exe"
 printf '\n============================================================\n'
 printf 'Test runs: %s passed, %s failed\n' "$passed" "${#failed[@]}"
 if ((${#failed[@]})); then

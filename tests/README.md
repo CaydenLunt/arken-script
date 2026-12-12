@@ -57,7 +57,7 @@ An ordinary shell without compiler tools on its PATH will fail to build. The
 WindowsApps `bash.exe` is not necessarily Git Bash; use the Git for Windows Bash
 installation for the MSVC route. The runner uses `cygpath` for MSVC source paths.
 
-No external test framework is required. The runner compiles five executables in
+No external test framework is required. The runner compiles six executables in
 a temporary directory with C11 and warnings treated as errors. It resolves source
 paths relative to the script, so the caller's working directory does not affect
 fixture lookup. The temporary directory is printed on exit and retained for review.
@@ -109,11 +109,28 @@ full-language conformance.
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
 | Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
-| Total | 278 | Reported runs, not number of assertions |
+| Parser | 13 | 3 peek cases and 10 advance cases |
+| Total | 291 | Reported runs, not number of assertions |
 
-The runner discovers linked-list and lexer case names through `--list` and runs
+[Parser tests](parser/test_parser.c) construct parser state directly. They
+check token access, advancement, EOF, lexical diagnostics and invalid state
+(AS-VER-003, AS-VER-009). Initialization and syntax analysis remain untested.
+
+The shell runner discovers every suite's case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
 The validator and direct API executables each remain one reported group.
+
+Each executable links [test_runner.c](test_runner.c) for its entry point.
+Include [test_runner.h](test_runner.h) in the suite and define `test_suite`
+with an enumeration function and a flag indicating whether a fixture path is
+required. Keep typed case tables and assertions private to the suite. For each
+row, call `test_case` with a name prefix, suffix, callback and row index.
+The callback receives the index, complete name and optional fixture path.
+Return on success or exit with failure after printing an assertion diagnostic.
+
+Use `--list` alone for discovery. For execution, pass an optional case name
+followed by the fixture path if required. Omitting the name runs the entire
+suite in one process and stops at the first failed assertion.
 
 Lexer results are grouped by test file, then by production function
 (`lexer_peek`, `lexer_advance`, `lexer_match`, `lexer_peek_n_ahead`,

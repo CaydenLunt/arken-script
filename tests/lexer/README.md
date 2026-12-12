@@ -59,7 +59,8 @@ all failures. No arguments to the executable runs all cases, stopping at the
 first failure. Unknown names or extra arguments fail with usage text.
 
 For the lexer-only AddressSanitizer run, use a Visual Studio developer shell,
-choose a temporary build directory, and compile `test_lexer.c` and `lexer.c` with
+choose a temporary build directory, and compile `tests/test_runner.c`,
+`tests/lexer/test_lexer.c` and `compiler/frontend/lexer/lexer.c` with
 `cl /std:c11 /W4 /WX /TC /fsanitize=address /Zi` and `/link /INCREMENTAL:NO`.
 Run the resulting executable without arguments. This uses the installed compiler
 instrumentation and adds no project dependency.

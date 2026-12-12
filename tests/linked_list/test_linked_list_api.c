@@ -1,3 +1,4 @@
+#include "../test_runner.h"
 #include "../../compiler/frontend/validator/linked_list.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,8 +13,11 @@
         }                                                                                          \
     } while (0)
 
-int main(void)
+static void run(size_t index, const char *name, const char *fixture)
 {
+    (void)index;
+    (void)name;
+    (void)fixture;
     /* Arrange: an empty production list, with no adapter involved. */
     DelimiterNode *head = NULL;
     const DelimiterNode *first;
@@ -57,7 +61,11 @@ int main(void)
     CHECK(linked_list_pop(&head));
     CHECK(head == NULL);
     CHECK(!linked_list_pop(&head));
-
-    puts("PASS: linked_list.direct_api");
-    return EXIT_SUCCESS;
 }
+
+static void enumerate(TestRunner *runner)
+{
+    test_case(runner, "", "linked_list.direct_api", run, 0);
+}
+
+const struct TestSuite test_suite = {enumerate, 0};
