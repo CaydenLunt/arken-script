@@ -351,6 +351,80 @@ static int lexer_scan_number(struct lexer *lexer, struct token *token,
     return 0;
 }
 
+int lexer_decode_escape(int character)
+{
+    switch (character)
+    {
+    case '\\': return '\\';
+    case '"': return '"';
+    case '\'': return '\'';
+    case 'n': return '\n';
+    case 'r': return '\r';
+    case 't': return '\t';
+    case '0': return 0;
+    default: return LEXER_LEXICAL_ERROR;
+    }
+}
+
+/* Matching delimiters differ, but content and error precedence are shared.
+ * Saturate the decoded count at two: only character cardinality needs it.
+ * Tokens retain source spelling; decoded bytes never become lexer input. */
+static int lexer_scan_literal(struct lexer *lexer, struct token *token,
+                              struct lexer_diagnostic *diagnostic)
+{
+    struct source_position start = lexer->position;
+    int quote = lexer_current(lexer);
+    unsigned int count = 0;
+    int result = lexer_advance_state(lexer);
+    if (result < 0) return result;
+    for (;;)
+    {
+        int character = lexer_current(lexer);
+        if (character == EOF || character == '\r' || character == '\n')
+            return lexer_report_error(diagnostic, LEXER_ERROR_UNTERMINATED_LITERAL,
+                                      lexer->source_id, start, lexer->position);
+        if (!lexer_is_valid_source_byte(character))
+            return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_INVALID_BYTE);
+        if (character < 0x20)
+            return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_LITERAL_CONTROL);
+        if (character == quote)
+        {
+            result = lexer_advance_state(lexer);
+            if (result < 0) return result;
+            if (quote == '\'' && count != 1)
+                return lexer_report_error(diagnostic, LEXER_ERROR_CHARACTER_LENGTH,
+                                          lexer->source_id, start, lexer->position);
+            token->type = quote == '"' ? TOKEN_STRING : TOKEN_CHARACTER;
+            return 0;
+        }
+        if (character == '\\')
+        {
+            struct source_position escape = lexer->position;
+            result = lexer_advance_state(lexer);
+            if (result < 0) return result;
+            character = lexer_current(lexer);
+            if (character == EOF)
+                return lexer_report_error(diagnostic, LEXER_ERROR_DANGLING_ESCAPE,
+                                          lexer->source_id, escape, lexer->position);
+            if (!lexer_is_valid_source_byte(character))
+                return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_INVALID_BYTE);
+            if (character < 0x20)
+                return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_LITERAL_CONTROL);
+            result = lexer_advance_state(lexer);
+            if (result < 0) return result;
+            if (lexer_decode_escape(character) < 0)
+                return lexer_report_error(diagnostic, LEXER_ERROR_UNKNOWN_ESCAPE,
+                                          lexer->source_id, escape, lexer->position);
+        }
+        else
+        {
+            result = lexer_advance_state(lexer);
+            if (result < 0) return result;
+        }
+        if (count < 2) ++count;
+    }
+}
+
 static int lexer_scan_operator_or_punctuation(struct lexer *lexer, struct token *token,
                                               struct lexer_diagnostic *diagnostic)
 {
@@ -390,8 +464,6 @@ static int lexer_scan_operator_or_punctuation(struct lexer *lexer, struct token 
     case '}': token->type = TOKEN_RIGHT_BRACE; break;
     case '[': token->type = TOKEN_LEFT_BRACKET; break;
     case ']': token->type = TOKEN_RIGHT_BRACKET; break;
-    case '\'': case '"':
-        return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_UNSUPPORTED_LITERAL);
     default:
         return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_UNSUPPORTED_CHARACTER);
     }
@@ -439,6 +511,8 @@ int lexer_next_token(struct lexer *lexer, struct token *token,
         result = lexer_scan_identifier(&next, &output);
     else if (lexer_is_digit(character))
         result = lexer_scan_number(&next, &output, diagnostic);
+    else if (character == '"' || character == '\'')
+        result = lexer_scan_literal(&next, &output, diagnostic);
     else
         result = lexer_scan_operator_or_punctuation(&next, &output, diagnostic);
     if (result < 0) return result;

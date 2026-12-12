@@ -3,7 +3,7 @@
 | RFC | Subject | Status |
 |---|---|---|
 | [0001](ARK-RFC-0001.md) | Foundational requirements | Draft |
-| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; partial lexer implementation |
+| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; lexical inventory implemented; parser pending |
 | 0003 | Type system and composition-first object model | Planned |
 | 0004 | Ownership, borrowing and memory safety | Planned |
 | 0005 | Compiler architecture and native ABI | Planned |
@@ -72,5 +72,6 @@ and a minimal compiler grammar. Version 1.0.0, approved by the project owner on 
 the detailed lexical rules, EBNF, AS-LEX-001–011 and AS-GRM-001–003, examples and
 verification criteria for the minimal profile. Deferred semantic and architectural
 choices remain outside the approval. The December 10 lexer update implements trivia, identifiers/keywords, numbers
-and operators with token/error spans. Quoted literals and the parser remain
-pending; the lexer guide tracks current implementation evidence.
+and operators with token/error spans. The December 11 update adds quoted literals
+and shared escape decoding. The parser remains pending; the lexer guide tracks
+current implementation evidence.

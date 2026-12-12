@@ -11,8 +11,8 @@ The implemented frontend components are:
 
 - Raw lexer byte access and whitespace helpers, plus classified identifiers,
   keywords, decimal numbers, operators/punctuation, comments and exact token/error
-  spans under approved RFC 0002. Quoted-literal scanning remains unimplemented.
-  The suite contains 246 lexer scenarios.
+  spans under approved RFC 0002, including strings, characters and shared escape
+  decoding. The suite contains 266 lexer scenarios.
 - A streaming function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
 
@@ -49,9 +49,9 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 258 test runs: nine linked-list cases, one linked-list API
-group, two validator groups, and 246 lexer runs. All 258 passed locally under
-MSVC on December 10, 2026; the 246 lexer scenarios also passed under MSVC
+The runner reports 278 test runs: nine linked-list cases, one linked-list API
+group, two validator groups, and 266 lexer runs. All 278 passed locally under
+MSVC on December 11, 2026; the 266 lexer scenarios also passed under MSVC
 AddressSanitizer. The earlier December 4, 2026 local MSVC
 run passed all 104. The December 2 WSL/GCC 13.3.0 run covered the earlier 67-run
 suite. CI runs the C suite independently with GCC on Ubuntu and MSVC on Windows

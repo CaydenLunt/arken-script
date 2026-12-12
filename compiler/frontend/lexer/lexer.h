@@ -42,7 +42,7 @@ enum token_type
     TOKEN_SEMICOLON,
     TOKEN_LEFT_PAREN,
     TOKEN_RIGHT_PAREN,
-    TOKEN_CHARACTER, /* Reserved for future character-literal scanning. */
+    TOKEN_CHARACTER,
     TOKEN_FLOAT,
     TOKEN_STAR, TOKEN_SLASH, TOKEN_PERCENT, TOKEN_NOT,
     TOKEN_EQUAL, TOKEN_NOT_EQUAL, TOKEN_LESS, TOKEN_LESS_EQUAL,
@@ -71,7 +71,12 @@ enum lexer_error_kind
     LEXER_ERROR_UNTERMINATED_COMMENT,
     LEXER_ERROR_FORBIDDEN_OPERATOR,
     LEXER_ERROR_MALFORMED_NUMBER,
-    LEXER_ERROR_UNSUPPORTED_LITERAL
+    LEXER_ERROR_UNSUPPORTED_LITERAL, /* Legacy value; no longer emitted. */
+    LEXER_ERROR_UNKNOWN_ESCAPE,
+    LEXER_ERROR_DANGLING_ESCAPE,
+    LEXER_ERROR_LITERAL_CONTROL,
+    LEXER_ERROR_UNTERMINATED_LITERAL,
+    LEXER_ERROR_CHARACTER_LENGTH
 };
 
 struct lexer_diagnostic
@@ -127,15 +132,19 @@ int lexer_skip_whitespace(
     size_t length,
     size_t *position);
 
-/* Classify the next identifier/keyword, decimal number or operator/punctuation.
- * Skip whitespace and comments. Quoted literals return LEXER_UNSUPPORTED;
- * they are not yet implemented. Raw byte helper contracts remain unchanged.
+/* Decode the byte following a backslash: return its ASCII value (including
+ * zero), or LEXER_LEXICAL_ERROR for any other integer. No state or allocation.
+ * Both quoted-literal scanners use this fixed RFC 0002 escape mapping. */
+int lexer_decode_escape(int character);
+
+/* Classify the next identifier/keyword, number, quoted literal or operator.
+ * Skip whitespace and comments. Raw byte helper contracts remain unchanged.
  * Return 0 for a token, EOF for TOKEN_EOF, or a named negative error.
  * EOF has an empty span at length after trivia; repeated EOF is stable.
  * Check order: null lexer, null source, null token, offset > length.
  * Zero line/column returns INVALID_ARGUMENT; coordinate overflow returns
  * OUT_OF_BOUNDS. Callers resuming mid-source supply consistent coordinates.
- * All failures preserve lexer and token. On LEXICAL_ERROR or UNSUPPORTED only,
+ * All failures preserve lexer and token. On LEXICAL_ERROR only,
  * write the optional diagnostic (NULL discards it). Other returns leave it
  * unchanged. Stop on failure: retrying the same cursor repeats the error.
  * Spans retain source identity and inclusive start/exclusive end positions.

@@ -64,7 +64,7 @@ so external callers must migrate initializers and field access.
 The classifier starts a token span after whitespace/comments and ends it after
 the complete spelling. EOF is empty after trailing trivia. Comments can span
 lines; an unterminated-comment diagnostic can therefore have multiline endpoints.
-Quoted-literal tokens remain unimplemented. The third next-token argument is an
+Quoted-literal token spans include both delimiters. The third next-token argument is an
 optional diagnostic output (NULL discards it); see the lexer guide for statuses.
 All lexer errors leave the lexer and output token unchanged, including overflow
 after tentative trivia consumption. Lexical errors separately populate the

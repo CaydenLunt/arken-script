@@ -46,7 +46,7 @@ each scenario to the runner. There is no separate test header; tests include
 the production header at `compiler/frontend/lexer/lexer.h` directly.
 Shell scripts use LF endings, enforced by `.gitattributes`, for Linux/WSL execution.
 
-The lexer classifies tokens except quoted literals and is not a complete tokenizer. The validator implements an experimental subset, not a finalized parser. Verify actual interfaces in headers and source. For new components, consult applicable RFCs and inspect `docs/compiler/` for additional documentation before adding a new guide.
+The lexer classifies the RFC 0002 lexical inventory, including quoted literals and shared escape decoding. The validator implements an experimental subset, not a finalized parser. Verify actual interfaces in headers and source. For new components, consult applicable RFCs and inspect `docs/compiler/` for additional documentation before adding a new guide.
 
 ### Testing, CI and editor tooling
 

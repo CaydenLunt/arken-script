@@ -82,6 +82,16 @@ Invoking Bash explicitly alone does not remove CR characters in the script body.
 
 ## Latest C verification
 
+On December 11, 2026, `CC=cl bash tests/run-tests.sh` passed all 278 runs
+under MSVC with `/std:c11 /W4 /WX /TC`. The 266-scenario lexer suite also passed
+with `/fsanitize=address /Zi` and `/link /INCREMENTAL:NO`, with no findings.
+This includes shared escape decoding, quoted literals, exhaustive raw/escaped
+byte matrices, exact failure spans, long literals and truncated prefixes.
+RFC 0002 lexical requirements were reviewed against implementation and tests;
+parser conformance and driver rendering remain pending. GCC/Clang, remote CI
+and editor checks were not run for this change. See the lexer test guide for
+traceability, retained artifacts and limits.
+
 On December 10, 2026, `CC=cl bash tests/run-tests.sh` passed all 258 runs
 under MSVC with `/std:c11 /W4 /WX /TC`. The lexer-only executable also passed
 all 246 scenarios with `/fsanitize=address /Zi` and `/link /INCREMENTAL:NO`,
@@ -98,8 +108,8 @@ full-language conformance.
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
-| Lexer | 246 | 92 raw-helper scenarios and 154 classified-token scenarios |
-| Total | 258 | Reported runs, not number of assertions |
+| Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
+| Total | 278 | Reported runs, not number of assertions |
 
 The runner discovers linked-list and lexer case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.

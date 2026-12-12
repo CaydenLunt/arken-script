@@ -8,7 +8,7 @@
 | Version | 1.0.0 |
 | Approval date | December 6, 2026 |
 | Approved by | Cayden Lunt — Project Owner |
-| Implementation status | Partial lexer implementation; quoted literals and parser pending |
+| Implementation status | Lexical inventory implemented; parser and driver reporting pending |
 | Date | December 6, 2026 |
 | Dependencies | RFC 0001; RFC 0010; planned RFCs 0003–0005 |
 
@@ -421,8 +421,9 @@ The table below records the pre-classification implementation on December 6,
 2026. The December 10 update implements the ten lexer helpers for source-byte
 validation, diagnostics, trivia, identifiers/keywords, numbers and operators.
 See the [lexer guide](../compiler/frontend/lexer/README.md) for current scope,
-API migration and requirement-level verification. Quoted literals, parsing and
-driver diagnostic rendering remain pending. This is an implementation-status
+API migration and requirement-level verification. The December 11 update adds
+quoted literals and shared escape decoding. Parsing and driver diagnostic
+rendering remain pending. This is an implementation-status
 update, not a normative revision.
 
 Inspection on December 6, 2026 covered the lexer and validator headers/sources,

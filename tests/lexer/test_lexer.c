@@ -553,10 +553,26 @@ static const FailureCase failure_cases[] = {
     BAD("number_invalid_exponent_byte", "1e\0", 0, LEXER_ERROR_INVALID_BYTE, 2, 3),
     BAD("number_first_error_before_invalid_byte", "123abc\0", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 6),
     BAD("number_first_error_before_invalid_exponent_suffix", "1e+abc\0", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 6),
-    {"unsupported_string", " \"/*x*/\"", 8, 0, LEXER_UNSUPPORTED,
-        LEXER_ERROR_UNSUPPORTED_LITERAL, {1,1,2}, {2,1,3}},
-    {"unsupported_character", "'x'", 3, 0, LEXER_UNSUPPORTED,
-        LEXER_ERROR_UNSUPPORTED_LITERAL, {0,1,1}, {1,1,2}},
+    BAD("string_unknown_escape", "\"\\q\"", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
+    BAD("string_unicode_escape", "\"\\u0041\"", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
+    BAD("string_hex_escape", "\"\\x41\"", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
+    BAD("character_octal_escape", "'\\1'", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
+    BAD("string_dangling", "\"abc\\", 0, LEXER_ERROR_DANGLING_ESCAPE, 4, 5),
+    BAD("character_dangling", "'\\", 0, LEXER_ERROR_DANGLING_ESCAPE, 1, 2),
+    BAD("string_unclosed", "\"abc", 0, LEXER_ERROR_UNTERMINATED_LITERAL, 0, 4),
+    BAD("character_unclosed", "'ab", 0, LEXER_ERROR_UNTERMINATED_LITERAL, 0, 3),
+    BAD("string_lf", "\"abc\n", 0, LEXER_ERROR_UNTERMINATED_LITERAL, 0, 4),
+    BAD("character_crlf", "'a\r\n", 0, LEXER_ERROR_UNTERMINATED_LITERAL, 0, 2),
+    BAD("character_empty", "''", 0, LEXER_ERROR_CHARACTER_LENGTH, 0, 2),
+    BAD("character_multiple", "'ab'", 0, LEXER_ERROR_CHARACTER_LENGTH, 0, 4),
+    BAD("character_multiple_escapes", "'\\0\\n'", 0, LEXER_ERROR_CHARACTER_LENGTH, 0, 6),
+    BAD("character_zero_then_digit", "'\\01'", 0, LEXER_ERROR_CHARACTER_LENGTH, 0, 5),
+    BAD("character_error_before_length", "'ab\\q'", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 3, 5),
+    BAD("literal_first_error", "\"\\q\0", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
+    {"literal_after_multiline_trivia", "/*\n*/\t\"\\q\"", 10, 0, LEXER_LEXICAL_ERROR,
+        LEXER_ERROR_UNKNOWN_ESCAPE, {7,2,5}, {9,2,7}},
+    {"escaped_lf", "\"\\\n", 3, 0, LEXER_LEXICAL_ERROR,
+        LEXER_ERROR_LITERAL_CONTROL, {2,1,3}, {3,2,1}},
 };
 
 static void run_failure_case(size_t index, const char *name)
@@ -615,6 +631,129 @@ static void check_invalid_byte_matrix(void)
     }
 }
 
+/* AS-LEX-008: independent mapping, including zero as successful decoded data. */
+static void check_escape_decoder(void)
+{
+    const int spellings[] = {'\\', '"', '\'', 'n', 'r', 't', '0'};
+    const int values[] = {92, 34, 39, 10, 13, 9, 0};
+    int byte;
+    for (byte = -1; byte <= 256; ++byte)
+    {
+        int expected = LEXER_LEXICAL_ERROR;
+        size_t index;
+        for (index = 0; index < COUNT(spellings); ++index)
+            if (byte == spellings[index]) expected = values[index];
+        CHECK(lexer_decode_escape(byte) == expected);
+    }
+}
+
+static void check_literal_bytes(void)
+{
+    int quote, escaped, byte;
+    /* Arrange: every byte in both delimiters, raw and following backslash.
+     * Explicit lengths preserve NUL and exact allocations need no terminator. */
+    for (quote = 0; quote < 2; ++quote)
+    for (escaped = 0; escaped < 2; ++escaped)
+    for (byte = 0; byte <= 255; ++byte)
+    {
+        char delimiter = quote == 0 ? '"' : '\'';
+        char source[] = {delimiter, escaped ? '\\' : (char)byte,
+                         escaped ? (char)byte : delimiter, delimiter};
+        size_t length = escaped ? 4 : 3;
+        size_t offending = escaped ? 2 : 1;
+        bool invalid = byte < 9 || (byte > 13 && byte < 32) || byte >= 127;
+        bool allowed_escape = byte == 92 || byte == 34 || byte == 39 ||
+                              byte == 'n' || byte == 'r' || byte == 't' || byte == '0';
+        struct lexer lexer = {source,length,7,{0,1,1}};
+        struct token token = {0};
+        struct lexer_diagnostic diagnostic = {0};
+        int result;
+        /* Matching raw delimiters and raw backslashes have separate fixtures. */
+        if (!escaped && (byte == delimiter || byte == '\\')) continue;
+        result = lexer_next_token(&lexer, &token, &diagnostic);
+        if (!invalid && byte >= 32 && (!escaped || allowed_escape))
+        {
+            CHECK(result == 0);
+            CHECK(token.type == (quote == 0 ? TOKEN_STRING : TOKEN_CHARACTER));
+            CHECK(same_span(token.span, (struct source_span){7,{0,1,1},{length,1,length+1}}));
+            CHECK(lexer_next_token(&lexer, &token, NULL) == EOF);
+        }
+        else
+        {
+            struct source_position start = {offending,1,offending+1};
+            struct source_position end = {offending+1,1,offending+2};
+            enum lexer_error_kind kind = invalid ? LEXER_ERROR_INVALID_BYTE : LEXER_ERROR_LITERAL_CONTROL;
+            if (!invalid && !escaped && (byte == 10 || byte == 13))
+            {
+                kind = LEXER_ERROR_UNTERMINATED_LITERAL;
+                start = (struct source_position){0,1,1};
+                end = (struct source_position){1,1,2};
+            }
+            else if (!invalid && byte >= 32)
+            {
+                kind = LEXER_ERROR_UNKNOWN_ESCAPE;
+                start = (struct source_position){1,1,2};
+            }
+            else if (byte == 10) end = (struct source_position){offending+1,2,1};
+            CHECK(result == LEXER_LEXICAL_ERROR && diagnostic.kind == kind);
+            CHECK(same_span(diagnostic.span, (struct source_span){7,start,end}));
+            CHECK(lexer.position.offset == 0);
+        }
+    }
+}
+
+static void check_literal_sequences(void)
+{
+    /* Arrange: empty string, inert syntax, decoded NUL followed by content,
+     * opposite quote, adjacent literals, then trivia and stable EOF. */
+    const char source[] = "\"\"\"/* ++ -- // @ ${x} */\"'\"'\"\\0a\"'\\\\'\r\n\t";
+    const size_t starts[] = {0,2,25,28,33};
+    const size_t ends[] = {2,25,28,33,37};
+    const enum token_type types[] = {TOKEN_STRING,TOKEN_STRING,TOKEN_CHARACTER,TOKEN_STRING,TOKEN_CHARACTER};
+    struct lexer lexer = {source,sizeof source - 1,UINT32_MAX,{0,1,1}};
+    struct token token = {0};
+    struct lexer_diagnostic diagnostic = {LEXER_ERROR_UNKNOWN_ESCAPE,{7,{1,2,3},{4,5,6}}};
+    struct lexer_diagnostic saved = diagnostic;
+    size_t index;
+    for (index = 0; index < COUNT(types); ++index)
+    {
+        CHECK(lexer_next_token(&lexer, &token, &diagnostic) == 0);
+        CHECK(token.type == types[index]);
+        CHECK(token.value == (unsigned char)source[starts[index]]);
+        CHECK(same_span(token.span, (struct source_span){UINT32_MAX,
+            {starts[index],1,starts[index]+1},{ends[index],1,ends[index]+1}}));
+    }
+    for (index = 0; index < 2; ++index)
+    {
+        CHECK(lexer_next_token(&lexer, &token, &diagnostic) == EOF);
+        CHECK(same_span(token.span, (struct source_span){UINT32_MAX,{40,2,2},{40,2,2}}));
+    }
+    CHECK(diagnostic.kind == saved.kind && same_span(diagnostic.span, saved.span));
+}
+
+static void check_long_literals(void)
+{
+    /* Arrange: exact allocation, no terminator; length must not wrap a small
+     * decoded counter (257 contents also must not become one character). */
+    const size_t length = 65539;
+    char *source = malloc(length);
+    struct lexer lexer;
+    struct token token = {0};
+    struct lexer_diagnostic diagnostic = {0};
+    CHECK(source != NULL);
+    memset(source, 'a', length);
+    source[0] = source[length-1] = '"';
+    lexer = (struct lexer){source,length,7,{0,1,1}};
+    CHECK(lexer_next_token(&lexer, &token, NULL) == 0);
+    CHECK(token.type == TOKEN_STRING && token.span.end.offset == length);
+    source[0] = source[258] = '\'';
+    lexer = (struct lexer){source,259,7,{0,1,1}};
+    CHECK(lexer_next_token(&lexer, &token, &diagnostic) == LEXER_LEXICAL_ERROR);
+    CHECK(diagnostic.kind == LEXER_ERROR_CHARACTER_LENGTH);
+    CHECK(same_span(diagnostic.span, (struct source_span){7,{0,1,1},{259,1,260}}));
+    free(source);
+}
+
 static void check_diagnostic_preservation(void)
 {
     struct lexer lexer = {"/*x*/a", 6, 7, {0,1,1}};
@@ -639,7 +778,8 @@ static void check_diagnostic_preservation(void)
 
 static void check_scanner_overflow(void)
 {
-    const char *sources[] = {"/*x*/", "//x", "abc", "1.2", "1e+", "123abc", "==", "++", "@", "\x80"};
+    const char *sources[] = {"/*x*/", "//x", "abc", "1.2", "1e+", "123abc", "==", "++", "@", "\x80",
+        "\"abc\"", "'\\0'", "\"\\q", "\"\\", "'ab'", "\"\t", "\"\\\t", "\"\x80", "\"\\\x80"};
     size_t index;
     for (index = 0; index < COUNT(sources); ++index)
     {
@@ -669,7 +809,8 @@ static void check_scanner_overflow(void)
  * This checks bounds/progress, not lexical correctness or a proof of safety. */
 static void check_bounded_inputs(void)
 {
-    const char *prefixes[] = {"/*a\n*/x", "//a\r\nx", "returnValue", "1.25e-2", "1e+abc;", "&&||==!=<= >=", "\"//x\"", "'x'"};
+    const char *prefixes[] = {"/*a\n*/x", "//a\r\nx", "returnValue", "1.25e-2", "1e+abc;", "&&||==!=<= >=", "\"//x\"", "'x'",
+        "\"\\0a\\n\\\"\"", "'\\0'", "\"\\q\"", "'ab'", "\"\\\r\n", "\"\\\\\""};
     uint32_t random = 12345;
     size_t iteration;
     for (iteration = 0; iteration < 2048 + COUNT(prefixes) * 16; ++iteration)
@@ -735,6 +876,10 @@ static const struct {
     {"diagnostic_preservation", check_diagnostic_preservation},
     {"scanner_overflow", check_scanner_overflow},
     {"bounded_inputs", check_bounded_inputs},
+    {"escape_decoder", check_escape_decoder},
+    {"literal_bytes", check_literal_bytes},
+    {"literal_sequences", check_literal_sequences},
+    {"long_literals", check_long_literals},
 };
 
 /* The same tables drive discovery and execution, including individual selection. */

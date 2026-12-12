@@ -1,9 +1,9 @@
 # Lexer: classified tokens and raw byte helpers
 
 The lexer implements identifiers, all active and inactive reserved keywords,
-decimal integers/floats, operators/punctuation, whitespace and comments from
-approved [RFC 0002](../../../rfc/ARK-RFC-0002.md). It remains a partial tokenizer:
-quoted strings and character literals are not implemented. The validator still
+decimal integers/floats, quoted strings/characters, operators/punctuation,
+whitespace and comments from approved [RFC 0002](../../../rfc/ARK-RFC-0002.md).
+The validator still
 uses its independent experimental scanner; no parser integration is claimed.
 
 ## Stateful token API
@@ -23,20 +23,19 @@ The third argument is new; callers that do not need diagnostic details pass
 | 0 | One classified token; lexer cursor advances |
 | EOF | TOKEN_EOF with an empty span at length after trivia |
 | LEXER_LEXICAL_ERROR | Diagnostic kind and exact offending span; lexer/token unchanged |
-| LEXER_UNSUPPORTED | Opening quote encountered; diagnostic marks unsupported literal scanning, not invalid language syntax |
 | LEXER_INVALID_ARGUMENT | Null lexer/token or zero line/column |
 | LEXER_INVALID_SOURCE | Null source |
 | LEXER_OUT_OF_BOUNDS | Offset beyond length or coordinate overflow |
 
-Diagnostic output is optional and changes only for LEXICAL_ERROR or UNSUPPORTED.
+Diagnostic output is optional and changes only for LEXICAL_ERROR.
 Other returns preserve it. Check the status before reading a diagnostic. Stop on
 failure: unchanged cursor state means retrying repeats the same error. Argument
 precedence is null lexer, null source, null token, offset bounds, then coordinates.
 All non-null pointers must be valid and outputs must not alias source or one another.
 
 Token kinds distinguish each keyword and operator; class/import have separate
-inactive-reservation kinds. TOKEN_STRING and TOKEN_CHARACTER remain reserved
-for future literal scanning, and TOKEN_UNKNOWN is not emitted on success.
+inactive-reservation kinds. Quoted literals emit TOKEN_STRING or TOKEN_CHARACTER;
+TOKEN_UNKNOWN is not emitted on success.
 `token.value` is the first spelling byte (zero for EOF), not a parsed numeric
 or decoded literal value. Retrieve the complete spelling from its source span.
 No numeric range checking or runtime type inference occurs here.
@@ -47,16 +46,29 @@ to one; all other bytes increment column once. Token spans exclude trivia.
 Repeated EOF is stable. Stateful scanning uses a working copy; even a failure
 after multiple comments or partial token scanning preserves caller state.
 
-Source validation rejects non-ASCII and prohibited controls in code and comments.
+Source validation rejects non-ASCII and prohibited controls in every lexical context.
 It is incremental, not a global pre-scan. Invalid bytes after a completed token
 are diagnosed on the next call. Error precedence follows the first encountered
 failure: an invalid byte where exponent digits are required is a byte error;
 a malformed identifier suffix is reported before a later invalid byte.
-Quoted-literal validation is still deferred, including invalid bytes inside it.
+Quoted literals use a shared scanner and `lexer_decode_escape(int)`. The decoder
+returns the decoded ASCII byte, including zero, or LEXER_LEXICAL_ERROR for any
+integer outside the seven approved escape spellings. It performs no allocation.
+Consumers can use it on escape bytes in a validated token's source spelling;
+tokens themselves retain the existing first-spelling-byte value contract.
+
+Literal diagnostics distinguish unknown escapes (backslash plus following byte),
+dangling escapes (backslash at EOF), prohibited literal controls (one byte),
+unterminated literals (opener to EOF or before raw CR/LF), and invalid character
+length (entire closed literal). Invalid source bytes take precedence at the same
+byte. Decoded NUL is data, and escaped quotes, comments and operators are never
+rescanned. Character counts saturate at two, avoiding counter overflow on long
+literals. LEXER_UNSUPPORTED and LEXER_ERROR_UNSUPPORTED_LITERAL are retained as
+legacy constants but are no longer emitted.
 
 ## Internal helpers
 
-These ten functions are private implementation details, exercised through the
+These functions are private implementation details, exercised through the
 public token API; they do not expand the raw byte-helper API.
 
 | Helper | Responsibility |
@@ -70,6 +82,7 @@ public token API; they do not expand the raw byte-helper API.
 | lexer_classify_keyword | Match complete, case-sensitive spellings |
 | lexer_scan_identifier | Consume and classify one complete name |
 | lexer_scan_number | Decimal/fraction/exponent scanning and malformed-number spans |
+| lexer_scan_literal | Shared string/character validation, escape decoding and exact failure spans |
 | lexer_scan_operator_or_punctuation | Approved longest match and adjacent-sign rejection |
 
 Internal support functions handle bounded lookahead, coordinate advancement,
@@ -155,23 +168,80 @@ Editor highlighting does not establish frontend conformance.
 
 ## Verification and traceability
 
-The December 10, 2026 implementation has 246 discoverable lexer scenarios:
-92 unchanged raw-helper scenarios and 154 classified-token scenarios. The old
+The December 11, 2026 implementation has 266 discoverable lexer scenarios:
+92 unchanged raw-helper scenarios and 174 token/decoder scenarios. The old
 byte-emitter expectations were deliberately migrated: identifiers consume their
 complete spelling, and embedded NUL/non-ASCII now fail at the language layer.
 Historical December 5 results (122 lexer scenarios, 134 C runs) apply to the old
 byte emitter, not this implementation. See the [lexer test guide](../../../../tests/lexer/README.md).
 
-| Requirement | Implemented scope and verification | Remaining work |
-|---|---|---|
-| AS-LEX-001/002 | Exhaustive invalid-byte matrix in code and both comment forms | Quoted-literal contexts |
-| AS-LEX-003/005 | Whitespace, LF/CRLF, line EOF, non-nesting blocks, trivia boundaries and unterminated-comment spans | Full parser integration |
-| AS-LEX-004 | All 24 active keywords, two inactive reservations, complete names and case sensitivity | Parser rejection of inactive keywords |
-| AS-LEX-006 | Entire operator inventory, longest match, forbidden adjacent signs and comment boundaries | Literal contexts |
-| AS-LEX-007 | Decimal/fraction/exponent fixtures, malformed suffixes and dot boundaries | Numeric semantics belong to RFC 0003 |
-| AS-LEX-009/010; AS-VIS-001 | Exact token/error endpoints, IDs, multiline trivia, EOF, rollback | Literal spans; driver filename rendering under AS-CMP-009 |
-| AS-LEX-011 | Bounded lookahead/progress review, exact-length truncation and randomized inputs under MSVC AddressSanitizer | Not a proof; other platforms and large allocations unverified |
-| AS-LEX-008 | Explicit unsupported-literal result | Entire quoted-literal scanner |
+### Lexical compliance matrix
+
+Baseline: RFC 0002 v1.0.0, sections 2, 5 and 6.1. Implementation symbols below
+refer to [lexer.c](../../../../compiler/frontend/lexer/lexer.c) and its public
+contract in [lexer.h](../../../../compiler/frontend/lexer/lexer.h). Test names
+refer to [test_lexer.c](../../../../tests/lexer/test_lexer.c); named checks and
+fixture groups are discoverable through `--list`. Dependencies and milestone 2
+remain as specified in RFC 0002 section 5; this matrix does not redefine them.
+
+Evidence E1: December 11, 2026, `CC=cl bash tests/run-tests.sh`, MSVC C11
+`/W4 /WX /TC`: 278 passed, 0 failed, including 266 lexer scenarios.
+Evidence E2: the same 266 lexer scenarios passed with MSVC AddressSanitizer,
+`/fsanitize=address /Zi /link /INCREMENTAL:NO`, with no reported findings.
+See the [verification record](../../../../tests/lexer/README.md#verification-record-and-limits)
+for retained artifact locations. These are executed results from this change,
+not fresh test executions during the acceptance documentation update.
+
+| Requirement | Implementation | Verification / acceptance evidence | Status and limits |
+|---|---|---|---|
+| AS-LEX-001 | `lexer_is_valid_source_byte`, comment/literal scanners, `lexer_next_token` | E1/E2: `invalid_byte_matrix`, `literal_bytes`, BOM failures; every high-bit byte rejected in code, comments and raw/escaped literals | Locally verified |
+| AS-LEX-002 | Same validation paths | E1/E2: same byte matrices, embedded-NUL cases; excluded controls rejected without early EOF | Locally verified |
+| AS-LEX-003 | `lexer_is_whitespace`, `lexer_skip_trivia`, `lexer_advance_state` | E1/E2: whitespace helper cases, CRLF, standalone CR, newline and final EOF fixtures | Locally verified |
+| AS-LEX-004 | `lexer_scan_identifier`, `lexer_classify_keyword` | E1/E2: keyword/reserved/identifier fixtures; 24 active and two inactive keywords, complete names and case sensitivity | Lexical classification locally verified; parser rejection of inactive keywords pending |
+| AS-LEX-005 | `lexer_skip_comments`, `lexer_skip_trivia` | E1/E2: comment fixtures; first closer, non-nesting, LF/EOF termination, boundaries and unclosed-comment spans | Locally verified; parser integration pending |
+| AS-LEX-006 | `lexer_scan_operator_or_punctuation`, trivia and literal scanners | E1/E2: operator/punctuation inventory, `operators_longest_match`, comment boundaries, increment/decrement failures, `literal_sequences` | Locally verified; arrow rejection in parsing belongs to AS-GRM-003 |
+| AS-LEX-007 | `lexer_scan_number` | E1/E2: integer/float fixtures, `dot_boundaries`, malformed-number failures; exact token and diagnostic spans | Locally verified; numeric value/type semantics outside scope |
+| AS-LEX-008 | `lexer_decode_escape`, `lexer_scan_literal` | E1/E2: `escape_decoder`, `literal_bytes`, `literal_sequences`, `long_literals`, literal failure fixtures; exact mappings, cardinality, controls, EOF and precedence | Locally verified; runtime string representation outside scope |
+| AS-LEX-009 | `lexer_next_token`, `lexer_advance_state`, shared source spans | E1/E2: token sequences, `source_identity`, `multiline_span`, literal spans, stable EOF and rollback | Locally verified; also supplies AS-VIS-001 metadata |
+| AS-LEX-010 | `lexer_report_error`, `lexer_byte_error`, scanner error paths | E1/E2: failure table checks exact kind, both endpoints and IDs 7/UINT32_MAX; `literal_bytes`, `diagnostic_preservation` | Lexical diagnostics locally verified; syntax diagnostics and driver filename rendering pending |
+| AS-LEX-011 | Bounded byte helpers, checked coordinate increments, iterative scanners | Inspection/analysis below; E1/E2: `bounded_inputs`, `scanner_overflow`, `long_literals`, helper bounds tests | Bounded local evidence; no safety proof, multi-gigabyte allocation test or cross-platform verification |
+
+Bounds/progress inspection: each literal loop consumes a byte or escape pair,
+returns a token, or terminates with an error. All reads use length-checked helpers;
+coordinate increments are checked, and decoding performs no allocation or rescan.
+Exact-allocation truncated prefixes, random buffers and long literals exercise
+these paths. See the test guides for executed results and instrumentation limits.
 
 No parser, runtime, native-code or full RFC-conformance claim follows from these
 lexer tests. Requirement text and language semantics are unchanged.
+
+### Owner acceptance and completion checklist
+
+**Accepted by:** Cayden Lunt, project owner.
+
+**Date:** December 11, 2026.
+
+**Authorization:** Owner requested recording acceptance and completing the
+pre-commit documentation in the implementation conversation.
+
+Accepted: RFC 0002 v1.0.0 lexer implementation within the lexical scope and
+verification limits in the matrix above. Local MSVC and AddressSanitizer
+verification passed. Parser conformance, driver diagnostic rendering and
+cross-platform verification remain outside this acceptance. This records
+implementation acceptance, not a normative RFC revision or full-language
+conformance certification. RFC 0002's approval-time status table remains historical.
+
+- [x] Implement a shared escape sequence decoder: `lexer_decode_escape`.
+- [x] Implement string literal scanning: `lexer_scan_literal`, TOKEN_STRING.
+- [x] Implement character literal scanning: `lexer_scan_literal`, TOKEN_CHARACTER.
+- [x] Handle malformed literals and precise diagnostic spans: literal error paths and failure fixtures.
+- [x] Add tests covering AS-LEX-008: decoder, byte matrix, sequence, length and failure tests mapped above.
+- [x] Verify the completed lexer against RFC 0002: lexical review and E1/E2, subject to the recorded limits.
+
+Pre-commit review inspected the source/header/test diff for the fixed escape set,
+diagnostic precedence, borrowed token storage, rollback, bounded progress and
+counter/coordinate overflow. No consequential language changes were identified.
+This checklist is the repository completion record; it does not claim that an
+external issue was updated or closed. The commit containing this record identifies
+the accepted source, tests and documentation together; later changes require
+appropriate review and verification.
