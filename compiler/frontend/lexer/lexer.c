@@ -5,8 +5,10 @@
 /* Validate pointer arguments in source-first order without dereferencing them. */
 static inline int lexer_validate_arguments(const char *source, const size_t *position)
 {
-    if (source == NULL) return LEXER_INVALID_SOURCE;
-    if (position == NULL) return LEXER_INVALID_ARGUMENT;
+    if (source == NULL)
+        return LEXER_INVALID_SOURCE;
+    if (position == NULL)
+        return LEXER_INVALID_ARGUMENT;
     return 0;
 }
 
@@ -79,8 +81,7 @@ int lexer_match(const char *source, size_t length, size_t *position, unsigned ch
 
 bool lexer_is_whitespace(int character)
 {
-    return character == 0x20 ||
-           (character >= 0x09 && character <= 0x0D);
+    return character == 0x20 || (character >= 0x09 && character <= 0x0D);
 }
 
 int lexer_skip_whitespace(const char *source, size_t length, size_t *position)
@@ -93,8 +94,7 @@ int lexer_skip_whitespace(const char *source, size_t length, size_t *position)
 
     size_t cursor = *position;
 
-    while (cursor < length &&
-           lexer_is_whitespace((unsigned char)source[cursor]))
+    while (cursor < length && lexer_is_whitespace((unsigned char)source[cursor]))
     {
         ++cursor;
     }
@@ -139,13 +139,11 @@ static int lexer_advance_state(struct lexer *lexer)
  * a working copy. Only it commits cursor/token state after successful scanning. */
 static bool lexer_is_valid_source_byte(int character)
 {
-    return (character >= 0x20 && character <= 0x7E) ||
-           lexer_is_whitespace(character);
+    return (character >= 0x20 && character <= 0x7E) || lexer_is_whitespace(character);
 }
 
-static int lexer_report_error(struct lexer_diagnostic *diagnostic,
-                              enum lexer_error_kind kind, uint32_t source_id,
-                              struct source_position start,
+static int lexer_report_error(struct lexer_diagnostic *diagnostic, enum lexer_error_kind kind,
+                              uint32_t source_id, struct source_position start,
                               struct source_position end)
 {
     if (diagnostic != NULL)
@@ -153,8 +151,7 @@ static int lexer_report_error(struct lexer_diagnostic *diagnostic,
         diagnostic->kind = kind;
         diagnostic->span = (struct source_span){source_id, start, end};
     }
-    return kind == LEXER_ERROR_UNSUPPORTED_LITERAL ?
-           LEXER_UNSUPPORTED : LEXER_LEXICAL_ERROR;
+    return kind == LEXER_ERROR_UNSUPPORTED_LITERAL ? LEXER_UNSUPPORTED : LEXER_LEXICAL_ERROR;
 }
 
 static int lexer_current(const struct lexer *lexer)
@@ -164,8 +161,7 @@ static int lexer_current(const struct lexer *lexer)
 
 static int lexer_following(const struct lexer *lexer)
 {
-    return lexer_peek_n_ahead(lexer->source, lexer->length,
-                             lexer->position.offset, 1);
+    return lexer_peek_n_ahead(lexer->source, lexer->length, lexer->position.offset, 1);
 }
 
 /* The offending byte is known to exist. Advance on the working copy to obtain
@@ -175,7 +171,8 @@ static int lexer_byte_error(struct lexer *lexer, struct lexer_diagnostic *diagno
 {
     struct source_position start = lexer->position;
     int result = lexer_advance_state(lexer);
-    if (result < 0) return result;
+    if (result < 0)
+        return result;
     return lexer_report_error(diagnostic, kind, lexer->source_id, start, lexer->position);
 }
 
@@ -186,34 +183,42 @@ static int lexer_skip_comments(struct lexer *lexer, struct lexer_diagnostic *dia
     int following;
     int result;
     struct source_position start = lexer->position;
-    if (lexer_current(lexer) != '/') return 0;
+    if (lexer_current(lexer) != '/')
+        return 0;
     following = lexer_following(lexer);
-    if (following != '/' && following != '*') return 0;
+    if (following != '/' && following != '*')
+        return 0;
     result = lexer_advance_state(lexer);
-    if (result < 0) return result;
+    if (result < 0)
+        return result;
     result = lexer_advance_state(lexer);
-    if (result < 0) return result;
+    if (result < 0)
+        return result;
     for (;;)
     {
         int character = lexer_current(lexer);
         if (character == EOF)
         {
-            if (following == '/') return 1;
+            if (following == '/')
+                return 1;
             return lexer_report_error(diagnostic, LEXER_ERROR_UNTERMINATED_COMMENT,
                                       lexer->source_id, start, lexer->position);
         }
         if (!lexer_is_valid_source_byte(character))
             return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_INVALID_BYTE);
-        if (following == '/' && character == '\n') return 1;
+        if (following == '/' && character == '\n')
+            return 1;
         if (following == '*' && character == '*' && lexer_following(lexer) == '/')
         {
             result = lexer_advance_state(lexer);
-            if (result < 0) return result;
+            if (result < 0)
+                return result;
             result = lexer_advance_state(lexer);
             return result < 0 ? result : 1;
         }
         result = lexer_advance_state(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
     }
 }
 
@@ -225,18 +230,21 @@ static int lexer_skip_trivia(struct lexer *lexer, struct lexer_diagnostic *diagn
         while (lexer_is_whitespace(lexer_current(lexer)))
         {
             result = lexer_advance_state(lexer);
-            if (result < 0) return result;
+            if (result < 0)
+                return result;
         }
         result = lexer_skip_comments(lexer, diagnostic);
-        if (result < 0) return result;
-        if (result == 0) return 0;
+        if (result < 0)
+            return result;
+        if (result == 0)
+            return 0;
     }
 }
 
 static bool lexer_is_identifier_start(int character)
 {
-    return (character >= 'A' && character <= 'Z') ||
-           (character >= 'a' && character <= 'z') || character == '_';
+    return (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') ||
+           character == '_';
 }
 
 static bool lexer_is_digit(int character)
@@ -251,24 +259,23 @@ static bool lexer_is_identifier_continue(int character)
 
 static enum token_type lexer_classify_keyword(const char *spelling, size_t length)
 {
-    static const struct {
+    static const struct
+    {
         const char *spelling;
         enum token_type type;
-    } keywords[] = {
-        {"bool", TOKEN_KW_BOOL}, {"break", TOKEN_KW_BREAK},
-        {"char", TOKEN_KW_CHAR}, {"continue", TOKEN_KW_CONTINUE},
-        {"else", TOKEN_KW_ELSE}, {"false", TOKEN_KW_FALSE},
-        {"float32", TOKEN_KW_FLOAT32}, {"float64", TOKEN_KW_FLOAT64},
-        {"for", TOKEN_KW_FOR}, {"if", TOKEN_KW_IF},
-        {"int8", TOKEN_KW_INT8}, {"int16", TOKEN_KW_INT16},
-        {"int32", TOKEN_KW_INT32}, {"int64", TOKEN_KW_INT64},
-        {"return", TOKEN_KW_RETURN}, {"string", TOKEN_KW_STRING},
-        {"true", TOKEN_KW_TRUE}, {"uint8", TOKEN_KW_UINT8},
-        {"uint16", TOKEN_KW_UINT16}, {"uint32", TOKEN_KW_UINT32},
-        {"uint64", TOKEN_KW_UINT64}, {"var", TOKEN_KW_VAR},
-        {"void", TOKEN_KW_VOID}, {"while", TOKEN_KW_WHILE},
-        {"class", TOKEN_RESERVED_CLASS}, {"import", TOKEN_RESERVED_IMPORT}
-    };
+    } keywords[] = {{"bool", TOKEN_KW_BOOL},         {"break", TOKEN_KW_BREAK},
+                    {"char", TOKEN_KW_CHAR},         {"continue", TOKEN_KW_CONTINUE},
+                    {"else", TOKEN_KW_ELSE},         {"false", TOKEN_KW_FALSE},
+                    {"float32", TOKEN_KW_FLOAT32},   {"float64", TOKEN_KW_FLOAT64},
+                    {"for", TOKEN_KW_FOR},           {"if", TOKEN_KW_IF},
+                    {"int8", TOKEN_KW_INT8},         {"int16", TOKEN_KW_INT16},
+                    {"int32", TOKEN_KW_INT32},       {"int64", TOKEN_KW_INT64},
+                    {"return", TOKEN_KW_RETURN},     {"string", TOKEN_KW_STRING},
+                    {"true", TOKEN_KW_TRUE},         {"uint8", TOKEN_KW_UINT8},
+                    {"uint16", TOKEN_KW_UINT16},     {"uint32", TOKEN_KW_UINT32},
+                    {"uint64", TOKEN_KW_UINT64},     {"var", TOKEN_KW_VAR},
+                    {"void", TOKEN_KW_VOID},         {"while", TOKEN_KW_WHILE},
+                    {"class", TOKEN_RESERVED_CLASS}, {"import", TOKEN_RESERVED_IMPORT}};
     size_t index;
     for (index = 0; index < sizeof keywords / sizeof keywords[0]; ++index)
     {
@@ -285,7 +292,8 @@ static int lexer_scan_identifier(struct lexer *lexer, struct token *token)
     do
     {
         int result = lexer_advance_state(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
     } while (lexer_is_identifier_continue(lexer_current(lexer)));
     token->type = lexer_classify_keyword(lexer->source + start, lexer->position.offset - start);
     return 0;
@@ -296,7 +304,8 @@ static int lexer_consume_digits(struct lexer *lexer)
     while (lexer_is_digit(lexer_current(lexer)))
     {
         int result = lexer_advance_state(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
     }
     return 0;
 }
@@ -307,32 +316,38 @@ static int lexer_scan_number(struct lexer *lexer, struct token *token,
     struct source_position start = lexer->position;
     bool malformed = false;
     int result = lexer_consume_digits(lexer);
-    if (result < 0) return result;
+    if (result < 0)
+        return result;
     token->type = TOKEN_INTEGER;
     if (lexer_current(lexer) == '.' && lexer_is_digit(lexer_following(lexer)))
     {
         token->type = TOKEN_FLOAT;
         result = lexer_advance_state(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
         result = lexer_consume_digits(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
     }
     if (lexer_current(lexer) == 'e' || lexer_current(lexer) == 'E')
     {
         token->type = TOKEN_FLOAT;
         result = lexer_advance_state(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
         if (lexer_current(lexer) == '+' || lexer_current(lexer) == '-')
         {
             result = lexer_advance_state(lexer);
-            if (result < 0) return result;
+            if (result < 0)
+                return result;
         }
         malformed = !lexer_is_digit(lexer_current(lexer));
         if (malformed && lexer_current(lexer) != EOF &&
             !lexer_is_valid_source_byte(lexer_current(lexer)))
             return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_INVALID_BYTE);
         result = lexer_consume_digits(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
     }
     if (lexer_is_identifier_start(lexer_current(lexer)))
     {
@@ -340,13 +355,14 @@ static int lexer_scan_number(struct lexer *lexer, struct token *token,
         do
         {
             result = lexer_advance_state(lexer);
-            if (result < 0) return result;
+            if (result < 0)
+                return result;
         } while (lexer_is_identifier_continue(lexer_current(lexer)));
     }
     if (malformed)
     {
-        return lexer_report_error(diagnostic, LEXER_ERROR_MALFORMED_NUMBER,
-                                  lexer->source_id, start, lexer->position);
+        return lexer_report_error(diagnostic, LEXER_ERROR_MALFORMED_NUMBER, lexer->source_id, start,
+                                  lexer->position);
     }
     return 0;
 }
@@ -355,14 +371,22 @@ int lexer_decode_escape(int character)
 {
     switch (character)
     {
-    case '\\': return '\\';
-    case '"': return '"';
-    case '\'': return '\'';
-    case 'n': return '\n';
-    case 'r': return '\r';
-    case 't': return '\t';
-    case '0': return 0;
-    default: return LEXER_LEXICAL_ERROR;
+    case '\\':
+        return '\\';
+    case '"':
+        return '"';
+    case '\'':
+        return '\'';
+    case 'n':
+        return '\n';
+    case 'r':
+        return '\r';
+    case 't':
+        return '\t';
+    case '0':
+        return 0;
+    default:
+        return LEXER_LEXICAL_ERROR;
     }
 }
 
@@ -376,7 +400,8 @@ static int lexer_scan_literal(struct lexer *lexer, struct token *token,
     int quote = lexer_current(lexer);
     unsigned int count = 0;
     int result = lexer_advance_state(lexer);
-    if (result < 0) return result;
+    if (result < 0)
+        return result;
     for (;;)
     {
         int character = lexer_current(lexer);
@@ -390,7 +415,8 @@ static int lexer_scan_literal(struct lexer *lexer, struct token *token,
         if (character == quote)
         {
             result = lexer_advance_state(lexer);
-            if (result < 0) return result;
+            if (result < 0)
+                return result;
             if (quote == '\'' && count != 1)
                 return lexer_report_error(diagnostic, LEXER_ERROR_CHARACTER_LENGTH,
                                           lexer->source_id, start, lexer->position);
@@ -401,27 +427,31 @@ static int lexer_scan_literal(struct lexer *lexer, struct token *token,
         {
             struct source_position escape = lexer->position;
             result = lexer_advance_state(lexer);
-            if (result < 0) return result;
+            if (result < 0)
+                return result;
             character = lexer_current(lexer);
             if (character == EOF)
-                return lexer_report_error(diagnostic, LEXER_ERROR_DANGLING_ESCAPE,
-                                          lexer->source_id, escape, lexer->position);
+                return lexer_report_error(diagnostic, LEXER_ERROR_DANGLING_ESCAPE, lexer->source_id,
+                                          escape, lexer->position);
             if (!lexer_is_valid_source_byte(character))
                 return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_INVALID_BYTE);
             if (character < 0x20)
                 return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_LITERAL_CONTROL);
             result = lexer_advance_state(lexer);
-            if (result < 0) return result;
+            if (result < 0)
+                return result;
             if (lexer_decode_escape(character) < 0)
-                return lexer_report_error(diagnostic, LEXER_ERROR_UNKNOWN_ESCAPE,
-                                          lexer->source_id, escape, lexer->position);
+                return lexer_report_error(diagnostic, LEXER_ERROR_UNKNOWN_ESCAPE, lexer->source_id,
+                                          escape, lexer->position);
         }
         else
         {
             result = lexer_advance_state(lexer);
-            if (result < 0) return result;
+            if (result < 0)
+                return result;
         }
-        if (count < 2) ++count;
+        if (count < 2)
+            ++count;
     }
 }
 
@@ -436,66 +466,120 @@ static int lexer_scan_operator_or_punctuation(struct lexer *lexer, struct token 
     {
         struct source_position start = lexer->position;
         result = lexer_advance_state(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
         result = lexer_advance_state(lexer);
-        if (result < 0) return result;
-        return lexer_report_error(diagnostic, LEXER_ERROR_FORBIDDEN_OPERATOR,
-                                  lexer->source_id, start, lexer->position);
+        if (result < 0)
+            return result;
+        return lexer_report_error(diagnostic, LEXER_ERROR_FORBIDDEN_OPERATOR, lexer->source_id,
+                                  start, lexer->position);
     }
     switch (character)
     {
-    case '+': token->type = TOKEN_PLUS; break;
-    case '-': token->type = TOKEN_MINUS; break;
-    case '*': token->type = TOKEN_STAR; break;
-    case '/': token->type = TOKEN_SLASH; break;
-    case '%': token->type = TOKEN_PERCENT; break;
-    case '!': pair = following == '='; token->type = pair ? TOKEN_NOT_EQUAL : TOKEN_NOT; break;
-    case '=': pair = following == '='; token->type = pair ? TOKEN_EQUAL : TOKEN_ASSIGN; break;
-    case '<': pair = following == '='; token->type = pair ? TOKEN_LESS_EQUAL : TOKEN_LESS; break;
-    case '>': pair = following == '='; token->type = pair ? TOKEN_GREATER_EQUAL : TOKEN_GREATER; break;
-    case '&': pair = following == '&'; token->type = TOKEN_AND; break;
-    case '|': pair = following == '|'; token->type = TOKEN_OR; break;
-    case '.': token->type = TOKEN_DOT; break;
-    case ',': token->type = TOKEN_COMMA; break;
-    case ';': token->type = TOKEN_SEMICOLON; break;
-    case '(': token->type = TOKEN_LEFT_PAREN; break;
-    case ')': token->type = TOKEN_RIGHT_PAREN; break;
-    case '{': token->type = TOKEN_LEFT_BRACE; break;
-    case '}': token->type = TOKEN_RIGHT_BRACE; break;
-    case '[': token->type = TOKEN_LEFT_BRACKET; break;
-    case ']': token->type = TOKEN_RIGHT_BRACKET; break;
+    case '+':
+        token->type = TOKEN_PLUS;
+        break;
+    case '-':
+        token->type = TOKEN_MINUS;
+        break;
+    case '*':
+        token->type = TOKEN_STAR;
+        break;
+    case '/':
+        token->type = TOKEN_SLASH;
+        break;
+    case '%':
+        token->type = TOKEN_PERCENT;
+        break;
+    case '!':
+        pair = following == '=';
+        token->type = pair ? TOKEN_NOT_EQUAL : TOKEN_NOT;
+        break;
+    case '=':
+        pair = following == '=';
+        token->type = pair ? TOKEN_EQUAL : TOKEN_ASSIGN;
+        break;
+    case '<':
+        pair = following == '=';
+        token->type = pair ? TOKEN_LESS_EQUAL : TOKEN_LESS;
+        break;
+    case '>':
+        pair = following == '=';
+        token->type = pair ? TOKEN_GREATER_EQUAL : TOKEN_GREATER;
+        break;
+    case '&':
+        pair = following == '&';
+        token->type = TOKEN_AND;
+        break;
+    case '|':
+        pair = following == '|';
+        token->type = TOKEN_OR;
+        break;
+    case '.':
+        token->type = TOKEN_DOT;
+        break;
+    case ',':
+        token->type = TOKEN_COMMA;
+        break;
+    case ';':
+        token->type = TOKEN_SEMICOLON;
+        break;
+    case '(':
+        token->type = TOKEN_LEFT_PAREN;
+        break;
+    case ')':
+        token->type = TOKEN_RIGHT_PAREN;
+        break;
+    case '{':
+        token->type = TOKEN_LEFT_BRACE;
+        break;
+    case '}':
+        token->type = TOKEN_RIGHT_BRACE;
+        break;
+    case '[':
+        token->type = TOKEN_LEFT_BRACKET;
+        break;
+    case ']':
+        token->type = TOKEN_RIGHT_BRACKET;
+        break;
     default:
         return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_UNSUPPORTED_CHARACTER);
     }
     if ((character == '&' || character == '|') && !pair)
         return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_UNSUPPORTED_CHARACTER);
     result = lexer_advance_state(lexer);
-    if (result < 0) return result;
+    if (result < 0)
+        return result;
     if (pair)
     {
         result = lexer_advance_state(lexer);
-        if (result < 0) return result;
+        if (result < 0)
+            return result;
     }
     return 0;
 }
 
-int lexer_next_token(struct lexer *lexer, struct token *token,
-                     struct lexer_diagnostic *diagnostic)
+int lexer_next_token(struct lexer *lexer, struct token *token, struct lexer_diagnostic *diagnostic)
 {
     struct lexer next;
     struct token output;
     int character;
     int result;
-    if (lexer == NULL) return LEXER_INVALID_ARGUMENT;
-    if (lexer->source == NULL) return LEXER_INVALID_SOURCE;
-    if (token == NULL) return LEXER_INVALID_ARGUMENT;
-    if (lexer->position.offset > lexer->length) return LEXER_OUT_OF_BOUNDS;
+    if (lexer == NULL)
+        return LEXER_INVALID_ARGUMENT;
+    if (lexer->source == NULL)
+        return LEXER_INVALID_SOURCE;
+    if (token == NULL)
+        return LEXER_INVALID_ARGUMENT;
+    if (lexer->position.offset > lexer->length)
+        return LEXER_OUT_OF_BOUNDS;
     if (lexer->position.line == 0 || lexer->position.column == 0)
         return LEXER_INVALID_ARGUMENT;
 
     next = *lexer;
     result = lexer_skip_trivia(&next, diagnostic);
-    if (result < 0) return result;
+    if (result < 0)
+        return result;
     character = lexer_current(&next);
     if (character != EOF && !lexer_is_valid_source_byte(character))
         return lexer_byte_error(&next, diagnostic, LEXER_ERROR_INVALID_BYTE);
@@ -515,7 +599,8 @@ int lexer_next_token(struct lexer *lexer, struct token *token,
         result = lexer_scan_literal(&next, &output, diagnostic);
     else
         result = lexer_scan_operator_or_punctuation(&next, &output, diagnostic);
-    if (result < 0) return result;
+    if (result < 0)
+        return result;
     output.span.end = next.position;
     *lexer = next;
     *token = output;

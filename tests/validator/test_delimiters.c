@@ -2,9 +2,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define CHECK(c) do { if (!(c)) { \
-    fprintf(stderr, "%s:%d: FAIL: %s\n", __FILE__, __LINE__, #c); \
-    exit(EXIT_FAILURE); } } while (0)
+#define CHECK(c)                                                                                   \
+    do                                                                                             \
+    {                                                                                              \
+        if (!(c))                                                                                  \
+        {                                                                                          \
+            fprintf(stderr, "%s:%d: FAIL: %s\n", __FILE__, __LINE__, #c);                          \
+            exit(EXIT_FAILURE);                                                                    \
+        }                                                                                          \
+    } while (0)
 
 static void check(const char *text, bool valid, size_t line, size_t column)
 {

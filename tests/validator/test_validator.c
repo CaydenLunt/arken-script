@@ -2,12 +2,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define CHECK(condition) do { \
-    if (!(condition)) { \
-        fprintf(stderr, "%s:%d: FAIL: %s\n", __FILE__, __LINE__, #condition); \
-        exit(EXIT_FAILURE); \
-    } \
-} while (0)
+#define CHECK(condition)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        if (!(condition))                                                                          \
+        {                                                                                          \
+            fprintf(stderr, "%s:%d: FAIL: %s\n", __FILE__, __LINE__, #condition);                  \
+            exit(EXIT_FAILURE);                                                                    \
+        }                                                                                          \
+    } while (0)
 
 static void check_source(const char *text, bool valid, size_t line, size_t column)
 {
@@ -21,10 +24,13 @@ static void check_source(const char *text, bool valid, size_t line, size_t colum
     bool result = validator_validate(source, &diagnostic);
     /* Assert */
     CHECK(result == valid);
-    if (valid) {
+    if (valid)
+    {
         CHECK(diagnostic.message == NULL);
         CHECK(diagnostic.line == 0 && diagnostic.column == 0);
-    } else {
+    }
+    else
+    {
         CHECK(diagnostic.message != NULL);
         CHECK(diagnostic.line == line && diagnostic.column == column);
     }
@@ -34,12 +40,10 @@ static void check_source(const char *text, bool valid, size_t line, size_t colum
 int main(int argc, char **argv)
 {
     static const char *invalid[] = {
-        "void () {}", "void f(type) {}", "void f(type x,) {}",
-        "void f(type x type y) {}", "void f[] {}", "void f() {]}",
-        "void f() {} }", "void f() {return 1;}", "void f() {x;}",
-        "void f() {\"}\";}", "void f() {return}", "void f() {",
-        "void f()", "void f() {} junk", "void return() {}"
-    };
+        "void () {}",    "void f(type) {}",   "void f(type x,) {}", "void f(type x type y) {}",
+        "void f[] {}",   "void f() {]}",      "void f() {} }",      "void f() {return 1;}",
+        "void f() {x;}", "void f() {\"}\";}", "void f() {return}",  "void f() {",
+        "void f()",      "void f() {} junk",  "void return() {}"};
     size_t i;
     check_source("", true, 0, 0);
     check_source("void f() {}", true, 0, 0);
@@ -51,7 +55,8 @@ int main(int argc, char **argv)
     check_source("/* unfinished", false, 1, 1);
     check_source("void f() {}\n@", false, 2, 1);
     check_source("void broken() { return }\n", false, 1, 24);
-    for (i = 0; i < sizeof invalid / sizeof invalid[0]; ++i) {
+    for (i = 0; i < sizeof invalid / sizeof invalid[0]; ++i)
+    {
         FILE *source = tmpfile();
         ValidatorDiagnostic diagnostic;
         CHECK(source != NULL);

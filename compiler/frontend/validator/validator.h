@@ -5,7 +5,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-typedef struct ValidatorDiagnostic {
+typedef struct ValidatorDiagnostic
+{
     size_t line;
     size_t column;
     const char *message;

@@ -44,18 +44,50 @@ enum token_type
     TOKEN_RIGHT_PAREN,
     TOKEN_CHARACTER,
     TOKEN_FLOAT,
-    TOKEN_STAR, TOKEN_SLASH, TOKEN_PERCENT, TOKEN_NOT,
-    TOKEN_EQUAL, TOKEN_NOT_EQUAL, TOKEN_LESS, TOKEN_LESS_EQUAL,
-    TOKEN_GREATER, TOKEN_GREATER_EQUAL, TOKEN_AND, TOKEN_OR,
-    TOKEN_DOT, TOKEN_COMMA, TOKEN_LEFT_BRACE, TOKEN_RIGHT_BRACE,
-    TOKEN_LEFT_BRACKET, TOKEN_RIGHT_BRACKET,
-    TOKEN_KW_BOOL, TOKEN_KW_BREAK, TOKEN_KW_CHAR, TOKEN_KW_CONTINUE,
-    TOKEN_KW_ELSE, TOKEN_KW_FALSE, TOKEN_KW_FLOAT32, TOKEN_KW_FLOAT64,
-    TOKEN_KW_FOR, TOKEN_KW_IF, TOKEN_KW_INT8, TOKEN_KW_INT16,
-    TOKEN_KW_INT32, TOKEN_KW_INT64, TOKEN_KW_RETURN, TOKEN_KW_STRING,
-    TOKEN_KW_TRUE, TOKEN_KW_UINT8, TOKEN_KW_UINT16, TOKEN_KW_UINT32,
-    TOKEN_KW_UINT64, TOKEN_KW_VAR, TOKEN_KW_VOID, TOKEN_KW_WHILE,
-    TOKEN_RESERVED_CLASS, TOKEN_RESERVED_IMPORT
+    TOKEN_STAR,
+    TOKEN_SLASH,
+    TOKEN_PERCENT,
+    TOKEN_NOT,
+    TOKEN_EQUAL,
+    TOKEN_NOT_EQUAL,
+    TOKEN_LESS,
+    TOKEN_LESS_EQUAL,
+    TOKEN_GREATER,
+    TOKEN_GREATER_EQUAL,
+    TOKEN_AND,
+    TOKEN_OR,
+    TOKEN_DOT,
+    TOKEN_COMMA,
+    TOKEN_LEFT_BRACE,
+    TOKEN_RIGHT_BRACE,
+    TOKEN_LEFT_BRACKET,
+    TOKEN_RIGHT_BRACKET,
+    TOKEN_KW_BOOL,
+    TOKEN_KW_BREAK,
+    TOKEN_KW_CHAR,
+    TOKEN_KW_CONTINUE,
+    TOKEN_KW_ELSE,
+    TOKEN_KW_FALSE,
+    TOKEN_KW_FLOAT32,
+    TOKEN_KW_FLOAT64,
+    TOKEN_KW_FOR,
+    TOKEN_KW_IF,
+    TOKEN_KW_INT8,
+    TOKEN_KW_INT16,
+    TOKEN_KW_INT32,
+    TOKEN_KW_INT64,
+    TOKEN_KW_RETURN,
+    TOKEN_KW_STRING,
+    TOKEN_KW_TRUE,
+    TOKEN_KW_UINT8,
+    TOKEN_KW_UINT16,
+    TOKEN_KW_UINT32,
+    TOKEN_KW_UINT64,
+    TOKEN_KW_VAR,
+    TOKEN_KW_VOID,
+    TOKEN_KW_WHILE,
+    TOKEN_RESERVED_CLASS,
+    TOKEN_RESERVED_IMPORT
 };
 struct token
 {
@@ -86,51 +118,33 @@ struct lexer_diagnostic
 };
 
 /* Read the current byte without advancing position. */
-int lexer_peek(
-    const char *source,
-    size_t length,
-    size_t position);
+int lexer_peek(const char *source, size_t length, size_t position);
 
 /* Read the current byte and increment *position only on success.
  * A non-null position must point to a valid writable size_t. */
-int lexer_advance(
-    const char *source,
-    size_t length,
-    size_t *position);
+int lexer_advance(const char *source, size_t length, size_t *position);
 
 /* Read n bytes ahead without advancing; zero n reads the current byte.
  * After validating position < length, check n >= length - position before
  * addition to prevent overflow. */
-int lexer_peek_n_ahead(
-    const char *source,
-    size_t length,
-    size_t position,
-    size_t n);
+int lexer_peek_n_ahead(const char *source, size_t length, size_t position, size_t n);
 
 /* Match the expected byte; advance once only on a match.
  * Return 1 on match, 0 on mismatch, EOF at/beyond length, or a negative error.
  * A non-null position must point to a valid writable size_t.
  * Mismatch, EOF and errors leave the offset unchanged. Compare with 1 explicitly;
  * negative statuses are nonzero too. */
-int lexer_match(
-    const char *source,
-    size_t length,
-    size_t *position,
-    unsigned char expected);
+int lexer_match(const char *source, size_t length, size_t *position, unsigned char expected);
 
 /* True only for ASCII space (0x20) and 0x09-0x0D; false for all other integers. */
-bool lexer_is_whitespace(
-    int character);
+bool lexer_is_whitespace(int character);
 
 /* Skip consecutive ASCII whitespace within length and return the next unsigned
  * byte without consuming it, or EOF. A non-null position must be writable.
  * Null source takes precedence over null position; errors leave state unchanged.
  * An initial offset >= length is unchanged. Consuming trailing whitespace
  * advances to length and returns EOF. Embedded zero is a non-whitespace byte. */
-int lexer_skip_whitespace(
-    const char *source,
-    size_t length,
-    size_t *position);
+int lexer_skip_whitespace(const char *source, size_t length, size_t *position);
 
 /* Decode the byte following a backslash: return its ASCII value (including
  * zero), or LEXER_LEXICAL_ERROR for any other integer. No state or allocation.
@@ -153,8 +167,5 @@ int lexer_decode_escape(int character);
  * Initialize position to {0, 1, 1}. All non-null pointers must be valid, outputs
  * must not alias each other or source, and source must provide length bytes.
  * Internal scanners operate only on validated working copies of lexer state. */
-int lexer_next_token(
-    struct lexer *lexer,
-    struct token *token,
-    struct lexer_diagnostic *diagnostic);
+int lexer_next_token(struct lexer *lexer, struct token *token, struct lexer_diagnostic *diagnostic);
 #endif

@@ -4,16 +4,18 @@
 #include <string.h>
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
-#define MAX_POSITION ((size_t)-1)
+#define MAX_POSITION ((size_t) - 1)
 static const unsigned char bytes[] = {'a', 0, 0xFF};
 
-typedef struct {
+typedef struct
+{
     unsigned char byte;
     int result;
     size_t position;
 } Step;
 
-typedef struct {
+typedef struct
+{
     const char *name;
     const char *source;
     size_t length, position, distance;
@@ -49,7 +51,14 @@ static const Case advance_cases[] = {
     {"null_before_eof", NULL, 0, 0, 0, 0, 1, {{0, LEXER_INVALID_SOURCE, 0}}},
     {"embedded_zero", (const char *)bytes, sizeof bytes, 1, 0, 0, 1, {{0, 0, 2}}},
     {"unsigned_byte", (const char *)bytes, sizeof bytes, 2, 0, 0, 1, {{0xFF, 255, 3}}},
-    {"multiple", "abc", 3, 0, 0, 0, 5, {{0, 'a', 1}, {0, 'b', 2}, {0, 'c', 3}, {0, EOF, 3}, {0, EOF, 3}}},
+    {"multiple",
+     "abc",
+     3,
+     0,
+     0,
+     0,
+     5,
+     {{0, 'a', 1}, {0, 'b', 2}, {0, 'c', 3}, {0, EOF, 3}, {0, EOF, 3}}},
 };
 
 static const Case match_cases[] = {
@@ -67,7 +76,14 @@ static const Case match_cases[] = {
     {"embedded_zero", (const char *)bytes, sizeof bytes, 1, 0, 0, 1, {{0, 1, 2}}},
     {"unsigned_byte", (const char *)bytes, sizeof bytes, 2, 0, 0, 1, {{0xFF, 1, 3}}},
     {"mismatch", "abc", 3, 0, 0, 0, 1, {{'b', 0, 0}}},
-    {"multiple", "ab", 2, 0, 0, 0, 5, {{'x', 0, 0}, {'a', 1, 1}, {'b', 1, 2}, {0, EOF, 2}, {0, EOF, 2}}},
+    {"multiple",
+     "ab",
+     2,
+     0,
+     0,
+     0,
+     5,
+     {{'x', 0, 0}, {'a', 1, 1}, {'b', 1, 2}, {0, EOF, 2}, {0, EOF, 2}}},
 };
 
 static const Case peek_n_ahead_cases[] = {
@@ -131,41 +147,59 @@ static const Case skip_whitespace_cases[] = {
     {"spaces_before_nonbreaking_space", "  \xA0", 3, 0, 0, 0, 1, {{0, 160, 2}}},
 };
 
-enum Operation { PEEK, ADVANCE, MATCH, LOOKAHEAD, SKIP_WHITESPACE };
+enum Operation
+{
+    PEEK,
+    ADVANCE,
+    MATCH,
+    LOOKAHEAD,
+    SKIP_WHITESPACE
+};
 
 static void run_case(const Case *test, enum Operation operation, const char *name)
 {
     /* Arrange */
     size_t position = test->position;
     size_t step;
-    for (step = 0; step < test->step_count; ++step) {
+    for (step = 0; step < test->step_count; ++step)
+    {
         const Step *expected = &test->steps[step];
         size_t *argument = test->null_position ? NULL : &position;
         int result;
         /* Act */
-        switch (operation) {
-        case PEEK: result = lexer_peek(test->source, test->length, position); break;
-        case ADVANCE: result = lexer_advance(test->source, test->length, argument); break;
-        case MATCH: result = lexer_match(test->source, test->length, argument, expected->byte); break;
+        switch (operation)
+        {
+        case PEEK:
+            result = lexer_peek(test->source, test->length, position);
+            break;
+        case ADVANCE:
+            result = lexer_advance(test->source, test->length, argument);
+            break;
+        case MATCH:
+            result = lexer_match(test->source, test->length, argument, expected->byte);
+            break;
         case SKIP_WHITESPACE:
             result = lexer_skip_whitespace(test->source, test->length, argument);
             break;
         case LOOKAHEAD:
             result = lexer_peek_n_ahead(test->source, test->length, position, test->distance);
             break;
-        default: exit(EXIT_FAILURE);
+        default:
+            exit(EXIT_FAILURE);
         }
         /* Assert */
-        if (result != expected->result || position != expected->position) {
-            fprintf(stderr, "%s step %zu: expected result %d, position %zu; got %d, %zu\n",
-                    name, step + 1, expected->result, expected->position, result, position);
+        if (result != expected->result || position != expected->position)
+        {
+            fprintf(stderr, "%s step %zu: expected result %d, position %zu; got %d, %zu\n", name,
+                    step + 1, expected->result, expected->position, result, position);
             exit(EXIT_FAILURE);
         }
     }
     printf("%s passed\n", name);
 }
 
-static const struct {
+static const struct
+{
     const char *name;
     const char *source;
     size_t length, position;
@@ -175,12 +209,14 @@ static const struct {
 } token_cases[] = {
     {"identifier", "abc", 3, 0, 0, 0, 0, 3, 0, 3, 7, 9, 7, 12, 7, 9},
     {"whitespace", " \t\n\r\f\va", 7, 0, 0, 0, 0, 7, 6, 1, 7, 9, 8, 5, 8, 4},
-    {"embedded_zero", (const char *)bytes, 3, 1, 0, 0, LEXER_LEXICAL_ERROR, 1, 0, 0, 7, 9, 7, 9, 0, 0},
-    {"unsigned_byte", (const char *)bytes, 3, 2, 0, 0, LEXER_LEXICAL_ERROR, 2, 0, 0, 7, 9, 7, 9, 0, 0},
+    {"embedded_zero", (const char *)bytes, 3, 1, 0, 0, LEXER_LEXICAL_ERROR, 1, 0, 0, 7, 9, 7, 9, 0,
+     0},
+    {"unsigned_byte", (const char *)bytes, 3, 2, 0, 0, LEXER_LEXICAL_ERROR, 2, 0, 0, 7, 9, 7, 9, 0,
+     0},
     {"empty", "", 0, 0, 0, 0, EOF, 0, 0, 0, 7, 9, 7, 9, 7, 9},
     {"end", "abc", 3, 3, 0, 0, EOF, 3, 3, 0, 7, 9, 7, 9, 7, 9},
-    {"past_end", "abc", 3, MAX_POSITION, 0, 0, LEXER_OUT_OF_BOUNDS,
-        MAX_POSITION, 0, 0, 7, 9, 7, 9, 0, 0},
+    {"past_end", "abc", 3, MAX_POSITION, 0, 0, LEXER_OUT_OF_BOUNDS, MAX_POSITION, 0, 0, 7, 9, 7, 9,
+     0, 0},
     {"trailing_whitespace", "a  ", 3, 1, 0, 0, EOF, 3, 3, 0, 7, 9, 7, 11, 7, 11},
     {"limited_length", "  a", 2, 0, 0, 0, EOF, 2, 2, 0, 7, 9, 7, 11, 7, 11},
     {"null_lexer", "a", 1, 0, 1, 0, LEXER_INVALID_ARGUMENT, 0, 0, 0, 7, 9, 7, 9, 0, 0},
@@ -191,19 +227,20 @@ static const struct {
     {"crlf", "\r\na", 3, 0, 0, 0, 0, 3, 2, 1, 1, 1, 2, 2, 2, 1},
     {"trailing_newlines", "\n\n", 2, 0, 0, 0, EOF, 2, 2, 0, 1, 1, 3, 1, 3, 1},
     {"tab_and_cr", "\t\ra", 3, 0, 0, 0, 0, 3, 2, 1, 1, 1, 1, 4, 1, 3},
-    {"column_overflow", "a", 1, 0, 0, 0, LEXER_OUT_OF_BOUNDS,
-        0, 0, 0, 1, MAX_POSITION, 1, MAX_POSITION, 0, 0},
-    {"line_overflow_after_space", " \n", 2, 0, 0, 0, LEXER_OUT_OF_BOUNDS,
-        0, 0, 0, MAX_POSITION, 1, MAX_POSITION, 1, 0, 0},
-    {"column_overflow_after_space", " a", 2, 0, 0, 0, LEXER_OUT_OF_BOUNDS,
-        0, 0, 0, 1, MAX_POSITION - 1, 1, MAX_POSITION - 1, 0, 0},
+    {"column_overflow", "a", 1, 0, 0, 0, LEXER_OUT_OF_BOUNDS, 0, 0, 0, 1, MAX_POSITION, 1,
+     MAX_POSITION, 0, 0},
+    {"line_overflow_after_space", " \n", 2, 0, 0, 0, LEXER_OUT_OF_BOUNDS, 0, 0, 0, MAX_POSITION, 1,
+     MAX_POSITION, 1, 0, 0},
+    {"column_overflow_after_space", " a", 2, 0, 0, 0, LEXER_OUT_OF_BOUNDS, 0, 0, 0, 1,
+     MAX_POSITION - 1, 1, MAX_POSITION - 1, 0, 0},
     {"single_character", "Z", 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 2, 1, 1},
     {"whitespace_only", " \t\n\r\f\v", 6, 0, 0, 0, EOF, 6, 6, 0, 1, 1, 2, 4, 2, 4},
     {"newline_handling", "\na", 2, 0, 0, 0, 0, 2, 1, 1, 4, 8, 5, 2, 5, 1},
     {"multiline_whitespace", " \n\t\n  x", 7, 0, 0, 0, 0, 7, 6, 1, 1, 1, 3, 4, 3, 3},
 };
 
-typedef struct {
+typedef struct
+{
     int result;
     enum token_type type;
     unsigned char value;
@@ -213,11 +250,23 @@ typedef struct {
 /* No terminator or spare byte is part of this source array. */
 static const unsigned char token_buffer[] = {'A', '+', '1'};
 /* Independent expected token kinds; sizeof excludes the C terminator. */
-#define SINGLE(name, text, kind, first) {name, text, sizeof(text)-1, 2, { \
-    {0, kind, first, 0, sizeof(text)-1, 1, 1, sizeof(text)-1, 1, sizeof(text)}, \
-    {EOF, TOKEN_EOF, 0, sizeof(text)-1, 0, 1, sizeof(text), sizeof(text)-1, 1, sizeof(text)} }}
-#define STEP(kind, byte, start, end) {0, kind, byte, start, end-start, 1, start+1, end, 1, end+1}
-static const struct {
+#define SINGLE(name, text, kind, first)                                                            \
+    {                                                                                              \
+        name, text, sizeof(text) - 1, 2,                                                           \
+        {                                                                                          \
+            {0, kind, first, 0, sizeof(text) - 1, 1, 1, sizeof(text) - 1, 1, sizeof(text)},        \
+            {                                                                                      \
+                EOF, TOKEN_EOF, 0, sizeof(text) - 1, 0, 1, sizeof(text), sizeof(text) - 1, 1,      \
+                    sizeof(text)                                                                   \
+            }                                                                                      \
+        }                                                                                          \
+    }
+#define STEP(kind, byte, start, end)                                                               \
+    {                                                                                              \
+        0, kind, byte, start, end - start, 1, start + 1, end, 1, end + 1                           \
+    }
+static const struct
+{
     const char *name, *source;
     size_t length, step_count;
     TokenStep steps[40];
@@ -288,75 +337,110 @@ static const struct {
     SINGLE("punctuation_right_brace", "}", TOKEN_RIGHT_BRACE, '}'),
     SINGLE("punctuation_left_bracket", "[", TOKEN_LEFT_BRACKET, '['),
     SINGLE("punctuation_right_bracket", "]", TOKEN_RIGHT_BRACKET, ']'),
-    {"dot_boundaries", "1.member .5 1. 1.2.3", 20, 10, {
-        STEP(TOKEN_INTEGER, '1', 0, 1), STEP(TOKEN_DOT, '.', 1, 2),
-        STEP(TOKEN_IDENTIFIER, 'm', 2, 8), STEP(TOKEN_DOT, '.', 9, 10),
-        STEP(TOKEN_INTEGER, '5', 10, 11), STEP(TOKEN_INTEGER, '1', 12, 13),
-        STEP(TOKEN_DOT, '.', 13, 14), STEP(TOKEN_FLOAT, '1', 15, 18),
-        STEP(TOKEN_DOT, '.', 18, 19), STEP(TOKEN_INTEGER, '3', 19, 20)}},
-    {"comment_identifier_boundary", "ab/**/cd", 8, 2, {
-        STEP(TOKEN_IDENTIFIER, 'a', 0, 2), STEP(TOKEN_IDENTIFIER, 'c', 6, 8)}},
-    {"comment_sign_boundary", "+/**/+ - -", 10, 4, {
-        STEP(TOKEN_PLUS, '+', 0, 1), STEP(TOKEN_PLUS, '+', 5, 6),
-        STEP(TOKEN_MINUS, '-', 7, 8), STEP(TOKEN_MINUS, '-', 9, 10)}},
-    {"comment_number_boundary", "12/**/abc", 9, 2, {
-        STEP(TOKEN_INTEGER, '1', 0, 2), STEP(TOKEN_IDENTIFIER, 'a', 6, 9)}},
-    {"comment_non_nesting", "/* outer /* inner */x", 21, 1, {
-        STEP(TOKEN_IDENTIFIER, 'x', 20, 21)}},
-    {"comment_quotes_operators", "/* \"' ++ -- */x", 15, 1, {
-        STEP(TOKEN_IDENTIFIER, 'x', 14, 15)}},
-    {"comment_line_eof", "//end", 5, 1, {
-        {EOF, TOKEN_EOF, 0, 5, 0, 1, 6, 5, 1, 6}}},
-    {"comment_line_cr_not_terminator", "//a\rb", 5, 1, {
-        {EOF, TOKEN_EOF, 0, 5, 0, 1, 6, 5, 1, 6}}},
-    {"comment_crlf_and_trivia", " \t/**/ //x\r\n/*\na*/\tfoo", 22, 2, {
-        {0, TOKEN_IDENTIFIER, 'f', 19, 3, 3, 5, 22, 3, 8},
-        {EOF, TOKEN_EOF, 0, 22, 0, 3, 8, 22, 3, 8}}},
-    {"comment_adjacent_empty", "/**//**/", 8, 1, {
-        {EOF, TOKEN_EOF, 0, 8, 0, 1, 9, 8, 1, 9}}},
-    {"comment_empty_line", "//\nx", 4, 1, {
-        {0, TOKEN_IDENTIFIER, 'x', 3, 1, 2, 1, 4, 2, 2}}},
-    {"comment_trailing_whitespace", "x /*a*/ \n", 9, 2, {
-        STEP(TOKEN_IDENTIFIER, 'x', 0, 1),
-        {EOF, TOKEN_EOF, 0, 9, 0, 2, 1, 9, 2, 1}}},
-    {"operators_longest_match", "=== !== >== <== &&||", 20, 10, {
-        STEP(TOKEN_EQUAL, '=', 0, 2), STEP(TOKEN_ASSIGN, '=', 2, 3),
-        STEP(TOKEN_NOT_EQUAL, '!', 4, 6), STEP(TOKEN_ASSIGN, '=', 6, 7),
-        STEP(TOKEN_GREATER_EQUAL, '>', 8, 10), STEP(TOKEN_ASSIGN, '=', 10, 11),
-        STEP(TOKEN_LESS_EQUAL, '<', 12, 14), STEP(TOKEN_ASSIGN, '=', 14, 15),
-        STEP(TOKEN_AND, '&', 16, 18), STEP(TOKEN_OR, '|', 18, 20)}},
-    {"arrow_is_two_operators", "a->b", 4, 4, {
-        STEP(TOKEN_IDENTIFIER, 'a', 0, 1), STEP(TOKEN_MINUS, '-', 1, 2),
-        STEP(TOKEN_GREATER, '>', 2, 3), STEP(TOKEN_IDENTIFIER, 'b', 3, 4)}},
-    {"function_tokens", "void f(){return 1e-2;}", 22, 9, {
-        STEP(TOKEN_KW_VOID, 'v', 0, 4), STEP(TOKEN_IDENTIFIER, 'f', 5, 6),
-        STEP(TOKEN_LEFT_PAREN, '(', 6, 7), STEP(TOKEN_RIGHT_PAREN, ')', 7, 8),
-        STEP(TOKEN_LEFT_BRACE, '{', 8, 9), STEP(TOKEN_KW_RETURN, 'r', 9, 15),
-        STEP(TOKEN_FLOAT, '1', 16, 20), STEP(TOKEN_SEMICOLON, ';', 20, 21),
-        STEP(TOKEN_RIGHT_BRACE, '}', 21, 22)}},
-    {"complete_identifier", "abc", 3, 3, {
-        {0, TOKEN_IDENTIFIER, 'a', 0, 3, 1, 1, 3, 1, 4},
-        {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
-        {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
-    }},
-    {"intermediate_whitespace", "a \t b\nc", 7, 4, {
-        {0, TOKEN_IDENTIFIER, 'a', 0, 1, 1, 1, 1, 1, 2},
-        {0, TOKEN_IDENTIFIER, 'b', 4, 1, 1, 5, 5, 1, 6},
-        {0, TOKEN_IDENTIFIER, 'c', 6, 1, 2, 1, 7, 2, 2},
-        {EOF, TOKEN_EOF, 0, 7, 0, 2, 2, 7, 2, 2},
-    }},
-    {"trailing_whitespace_sequence", "a \n\t", 4, 3, {
-        {0, TOKEN_IDENTIFIER, 'a', 0, 1, 1, 1, 1, 1, 2},
-        {EOF, TOKEN_EOF, 0, 4, 0, 2, 2, 4, 2, 2},
-        {EOF, TOKEN_EOF, 0, 4, 0, 2, 2, 4, 2, 2},
-    }},
-    {"non_null_terminated_source", (const char *)token_buffer, sizeof token_buffer, 5, {
-        {0, TOKEN_IDENTIFIER, 'A', 0, 1, 1, 1, 1, 1, 2},
-        {0, TOKEN_PLUS, '+', 1, 1, 1, 2, 2, 1, 3},
-        {0, TOKEN_INTEGER, '1', 2, 1, 1, 3, 3, 1, 4},
-        {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
-        {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
-    }},
+    {"dot_boundaries",
+     "1.member .5 1. 1.2.3",
+     20,
+     10,
+     {STEP(TOKEN_INTEGER, '1', 0, 1), STEP(TOKEN_DOT, '.', 1, 2), STEP(TOKEN_IDENTIFIER, 'm', 2, 8),
+      STEP(TOKEN_DOT, '.', 9, 10), STEP(TOKEN_INTEGER, '5', 10, 11),
+      STEP(TOKEN_INTEGER, '1', 12, 13), STEP(TOKEN_DOT, '.', 13, 14),
+      STEP(TOKEN_FLOAT, '1', 15, 18), STEP(TOKEN_DOT, '.', 18, 19),
+      STEP(TOKEN_INTEGER, '3', 19, 20)}},
+    {"comment_identifier_boundary",
+     "ab/**/cd",
+     8,
+     2,
+     {STEP(TOKEN_IDENTIFIER, 'a', 0, 2), STEP(TOKEN_IDENTIFIER, 'c', 6, 8)}},
+    {"comment_sign_boundary",
+     "+/**/+ - -",
+     10,
+     4,
+     {STEP(TOKEN_PLUS, '+', 0, 1), STEP(TOKEN_PLUS, '+', 5, 6), STEP(TOKEN_MINUS, '-', 7, 8),
+      STEP(TOKEN_MINUS, '-', 9, 10)}},
+    {"comment_number_boundary",
+     "12/**/abc",
+     9,
+     2,
+     {STEP(TOKEN_INTEGER, '1', 0, 2), STEP(TOKEN_IDENTIFIER, 'a', 6, 9)}},
+    {"comment_non_nesting", "/* outer /* inner */x", 21, 1, {STEP(TOKEN_IDENTIFIER, 'x', 20, 21)}},
+    {"comment_quotes_operators", "/* \"' ++ -- */x", 15, 1, {STEP(TOKEN_IDENTIFIER, 'x', 14, 15)}},
+    {"comment_line_eof", "//end", 5, 1, {{EOF, TOKEN_EOF, 0, 5, 0, 1, 6, 5, 1, 6}}},
+    {"comment_line_cr_not_terminator", "//a\rb", 5, 1, {{EOF, TOKEN_EOF, 0, 5, 0, 1, 6, 5, 1, 6}}},
+    {"comment_crlf_and_trivia",
+     " \t/**/ //x\r\n/*\na*/\tfoo",
+     22,
+     2,
+     {{0, TOKEN_IDENTIFIER, 'f', 19, 3, 3, 5, 22, 3, 8},
+      {EOF, TOKEN_EOF, 0, 22, 0, 3, 8, 22, 3, 8}}},
+    {"comment_adjacent_empty", "/**//**/", 8, 1, {{EOF, TOKEN_EOF, 0, 8, 0, 1, 9, 8, 1, 9}}},
+    {"comment_empty_line", "//\nx", 4, 1, {{0, TOKEN_IDENTIFIER, 'x', 3, 1, 2, 1, 4, 2, 2}}},
+    {"comment_trailing_whitespace",
+     "x /*a*/ \n",
+     9,
+     2,
+     {STEP(TOKEN_IDENTIFIER, 'x', 0, 1), {EOF, TOKEN_EOF, 0, 9, 0, 2, 1, 9, 2, 1}}},
+    {"operators_longest_match",
+     "=== !== >== <== &&||",
+     20,
+     10,
+     {STEP(TOKEN_EQUAL, '=', 0, 2), STEP(TOKEN_ASSIGN, '=', 2, 3), STEP(TOKEN_NOT_EQUAL, '!', 4, 6),
+      STEP(TOKEN_ASSIGN, '=', 6, 7), STEP(TOKEN_GREATER_EQUAL, '>', 8, 10),
+      STEP(TOKEN_ASSIGN, '=', 10, 11), STEP(TOKEN_LESS_EQUAL, '<', 12, 14),
+      STEP(TOKEN_ASSIGN, '=', 14, 15), STEP(TOKEN_AND, '&', 16, 18), STEP(TOKEN_OR, '|', 18, 20)}},
+    {"arrow_is_two_operators",
+     "a->b",
+     4,
+     4,
+     {STEP(TOKEN_IDENTIFIER, 'a', 0, 1), STEP(TOKEN_MINUS, '-', 1, 2),
+      STEP(TOKEN_GREATER, '>', 2, 3), STEP(TOKEN_IDENTIFIER, 'b', 3, 4)}},
+    {"function_tokens",
+     "void f(){return 1e-2;}",
+     22,
+     9,
+     {STEP(TOKEN_KW_VOID, 'v', 0, 4), STEP(TOKEN_IDENTIFIER, 'f', 5, 6),
+      STEP(TOKEN_LEFT_PAREN, '(', 6, 7), STEP(TOKEN_RIGHT_PAREN, ')', 7, 8),
+      STEP(TOKEN_LEFT_BRACE, '{', 8, 9), STEP(TOKEN_KW_RETURN, 'r', 9, 15),
+      STEP(TOKEN_FLOAT, '1', 16, 20), STEP(TOKEN_SEMICOLON, ';', 20, 21),
+      STEP(TOKEN_RIGHT_BRACE, '}', 21, 22)}},
+    {"complete_identifier",
+     "abc",
+     3,
+     3,
+     {
+         {0, TOKEN_IDENTIFIER, 'a', 0, 3, 1, 1, 3, 1, 4},
+         {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
+         {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
+     }},
+    {"intermediate_whitespace",
+     "a \t b\nc",
+     7,
+     4,
+     {
+         {0, TOKEN_IDENTIFIER, 'a', 0, 1, 1, 1, 1, 1, 2},
+         {0, TOKEN_IDENTIFIER, 'b', 4, 1, 1, 5, 5, 1, 6},
+         {0, TOKEN_IDENTIFIER, 'c', 6, 1, 2, 1, 7, 2, 2},
+         {EOF, TOKEN_EOF, 0, 7, 0, 2, 2, 7, 2, 2},
+     }},
+    {"trailing_whitespace_sequence",
+     "a \n\t",
+     4,
+     3,
+     {
+         {0, TOKEN_IDENTIFIER, 'a', 0, 1, 1, 1, 1, 1, 2},
+         {EOF, TOKEN_EOF, 0, 4, 0, 2, 2, 4, 2, 2},
+         {EOF, TOKEN_EOF, 0, 4, 0, 2, 2, 4, 2, 2},
+     }},
+    {"non_null_terminated_source",
+     (const char *)token_buffer,
+     sizeof token_buffer,
+     5,
+     {
+         {0, TOKEN_IDENTIFIER, 'A', 0, 1, 1, 1, 1, 1, 2},
+         {0, TOKEN_PLUS, '+', 1, 1, 1, 2, 2, 1, 3},
+         {0, TOKEN_INTEGER, '1', 2, 1, 1, 3, 3, 1, 4},
+         {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
+         {EOF, TOKEN_EOF, 0, 3, 0, 1, 4, 3, 1, 4},
+     }},
 };
 
 static bool same_position(struct source_position a, struct source_position b)
@@ -373,13 +457,15 @@ static bool same_span(struct source_span a, struct source_span b)
 static void run_token_sequence(size_t index, const char *name)
 {
     /* Arrange: keep the same lexer and output token across calls. */
-    struct lexer lexer = {token_sequences[index].source, token_sequences[index].length,
-                          17, {0, 1, 1}};
+    struct lexer lexer = {
+        token_sequences[index].source, token_sequences[index].length, 17, {0, 1, 1}};
     struct token token = {0};
     size_t step;
-    for (step = 0; step < token_sequences[index].step_count; ++step) {
+    for (step = 0; step < token_sequences[index].step_count; ++step)
+    {
         const TokenStep *expected = &token_sequences[index].steps[step];
-        struct source_span span = {17,
+        struct source_span span = {
+            17,
             {expected->start, expected->line, expected->column},
             {expected->position, expected->final_line, expected->final_column}};
         /* Act */
@@ -389,7 +475,9 @@ static void run_token_sequence(size_t index, const char *name)
             token.value != expected->value || !same_span(token.span, span) ||
             token.span.end.offset - token.span.start.offset != expected->length ||
             !same_position(lexer.position, span.end) || lexer.source_id != 17 ||
-            lexer.source != token_sequences[index].source || lexer.length != token_sequences[index].length) {
+            lexer.source != token_sequences[index].source ||
+            lexer.length != token_sequences[index].length)
+        {
             fprintf(stderr, "%s step %zu: unexpected status, span or state\n", name, step + 1);
             exit(EXIT_FAILURE);
         }
@@ -400,13 +488,15 @@ static void run_token_sequence(size_t index, const char *name)
 static void run_token_case(size_t index, const char *name)
 {
     /* Arrange: every sentinel span field differs from emitted coordinates. */
-    struct lexer lexer = {token_cases[index].source, token_cases[index].length, 29,
-                         {token_cases[index].position,
-                          token_cases[index].line, token_cases[index].column}};
+    struct lexer lexer = {
+        token_cases[index].source,
+        token_cases[index].length,
+        29,
+        {token_cases[index].position, token_cases[index].line, token_cases[index].column}};
     struct token token = {TOKEN_STRING, {UINT32_MAX, {8, 11, 13}, {19, 23, 31}}, 42};
     struct token before = token;
     struct source_position final = {token_cases[index].final_position,
-                                   token_cases[index].final_line, token_cases[index].final_column};
+                                    token_cases[index].final_line, token_cases[index].final_column};
     int result;
     /* Act */
     result = lexer_next_token(token_cases[index].null_lexer ? NULL : &lexer,
@@ -414,26 +504,39 @@ static void run_token_case(size_t index, const char *name)
     /* Assert */
     if (result != token_cases[index].result || !same_position(lexer.position, final) ||
         lexer.source != token_cases[index].source || lexer.source_id != 29 ||
-        lexer.length != token_cases[index].length) goto failure;
-    if (result != 0 && result != EOF) {
+        lexer.length != token_cases[index].length)
+        goto failure;
+    if (result != 0 && result != EOF)
+    {
         if (token.type != before.type || !same_span(token.span, before.span) ||
-            token.value != before.value) goto failure;
-    } else {
+            token.value != before.value)
+            goto failure;
+    }
+    else
+    {
         struct source_span expected = {29,
-            {token_cases[index].start, token_cases[index].token_line, token_cases[index].token_column},
-            {token_cases[index].final_position, token_cases[index].final_line, token_cases[index].final_column}};
+                                       {token_cases[index].start, token_cases[index].token_line,
+                                        token_cases[index].token_column},
+                                       {token_cases[index].final_position,
+                                        token_cases[index].final_line,
+                                        token_cases[index].final_column}};
         if (token.type != (result == EOF ? TOKEN_EOF : TOKEN_IDENTIFIER) ||
             !same_span(token.span, expected) ||
             token.span.end.offset - token.span.start.offset != token_cases[index].token_length ||
-            token.value != (result == EOF ? 0 :
-                (unsigned char)token_cases[index].source[token_cases[index].start])) goto failure;
-        if (result == EOF) {
+            token.value !=
+                (result == EOF
+                     ? 0
+                     : (unsigned char)token_cases[index].source[token_cases[index].start]))
+            goto failure;
+        if (result == EOF)
+        {
             before = token;
             if (lexer_next_token(&lexer, &token, NULL) != EOF ||
                 !same_position(lexer.position, final) || lexer.source_id != 29 ||
-                lexer.source != token_cases[index].source || lexer.length != token_cases[index].length ||
-                token.type != before.type || !same_span(token.span, before.span) ||
-                token.value != 0) goto failure;
+                lexer.source != token_cases[index].source ||
+                lexer.length != token_cases[index].length || token.type != before.type ||
+                !same_span(token.span, before.span) || token.value != 0)
+                goto failure;
         }
     }
     printf("%s passed\n", name);
@@ -443,9 +546,15 @@ failure:
     exit(EXIT_FAILURE);
 }
 
-#define CHECK(condition) do { if (!(condition)) { \
-    fprintf(stderr, "%s:%d: FAIL: %s\n", __FILE__, __LINE__, #condition); \
-    exit(EXIT_FAILURE); } } while (0)
+#define CHECK(condition)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        if (!(condition))                                                                          \
+        {                                                                                          \
+            fprintf(stderr, "%s:%d: FAIL: %s\n", __FILE__, __LINE__, #condition);                  \
+            exit(EXIT_FAILURE);                                                                    \
+        }                                                                                          \
+    } while (0)
 
 static void check_source_identity(void)
 {
@@ -503,7 +612,8 @@ static void check_multiline_span(void)
     CHECK(same_position(first.span.end, (struct source_position){3, 1, 4}));
 }
 
-typedef struct {
+typedef struct
+{
     const char *name, *source;
     size_t length, successful_tokens;
     int status;
@@ -511,8 +621,13 @@ typedef struct {
     struct source_position start, end;
 } FailureCase;
 
-#define BAD(name, text, skip, kind, start, end) \
-    {name, text, sizeof(text)-1, skip, LEXER_LEXICAL_ERROR, kind, {start,1,start+1}, {end,1,end+1}}
+#define BAD(name, text, skip, kind, start, end)                                                    \
+    {                                                                                              \
+        name, text, sizeof(text) - 1, skip, LEXER_LEXICAL_ERROR, kind, {start, 1, start + 1},      \
+        {                                                                                          \
+            end, 1, end + 1                                                                        \
+        }                                                                                          \
+    }
 static const FailureCase failure_cases[] = {
     BAD("increment", "a++b", 1, LEXER_ERROR_FORBIDDEN_OPERATOR, 1, 3),
     BAD("decrement", "a--b", 1, LEXER_ERROR_FORBIDDEN_OPERATOR, 1, 3),
@@ -533,10 +648,22 @@ static const FailureCase failure_cases[] = {
     BAD("unterminated_empty_block", "/*", 0, LEXER_ERROR_UNTERMINATED_COMMENT, 0, 2),
     BAD("unterminated_star", "/**", 0, LEXER_ERROR_UNTERMINATED_COMMENT, 0, 3),
     BAD("unterminated_after_trivia", " /**/ /*x", 0, LEXER_ERROR_UNTERMINATED_COMMENT, 6, 9),
-    {"unterminated_multiline", "/*a\nb", 5, 0, LEXER_LEXICAL_ERROR,
-        LEXER_ERROR_UNTERMINATED_COMMENT, {0,1,1}, {5,2,2}},
-    {"invalid_after_multiline", "/*a\n*/\t@", 8, 0, LEXER_LEXICAL_ERROR,
-        LEXER_ERROR_UNSUPPORTED_CHARACTER, {7,2,4}, {8,2,5}},
+    {"unterminated_multiline",
+     "/*a\nb",
+     5,
+     0,
+     LEXER_LEXICAL_ERROR,
+     LEXER_ERROR_UNTERMINATED_COMMENT,
+     {0, 1, 1},
+     {5, 2, 2}},
+    {"invalid_after_multiline",
+     "/*a\n*/\t@",
+     8,
+     0,
+     LEXER_LEXICAL_ERROR,
+     LEXER_ERROR_UNSUPPORTED_CHARACTER,
+     {7, 2, 4},
+     {8, 2, 5}},
     BAD("number_hex", "0x10", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 4),
     BAD("number_separator", "1_000", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 5),
     BAD("number_suffix", "123abc", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 6),
@@ -551,8 +678,10 @@ static const FailureCase failure_cases[] = {
     BAD("number_bad_before_comment", "1e/*x*/", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 2),
     BAD("number_double_sign", "1e++2", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 3),
     BAD("number_invalid_exponent_byte", "1e\0", 0, LEXER_ERROR_INVALID_BYTE, 2, 3),
-    BAD("number_first_error_before_invalid_byte", "123abc\0", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 6),
-    BAD("number_first_error_before_invalid_exponent_suffix", "1e+abc\0", 0, LEXER_ERROR_MALFORMED_NUMBER, 0, 6),
+    BAD("number_first_error_before_invalid_byte", "123abc\0", 0, LEXER_ERROR_MALFORMED_NUMBER, 0,
+        6),
+    BAD("number_first_error_before_invalid_exponent_suffix", "1e+abc\0", 0,
+        LEXER_ERROR_MALFORMED_NUMBER, 0, 6),
     BAD("string_unknown_escape", "\"\\q\"", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
     BAD("string_unicode_escape", "\"\\u0041\"", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
     BAD("string_hex_escape", "\"\\x41\"", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
@@ -569,10 +698,22 @@ static const FailureCase failure_cases[] = {
     BAD("character_zero_then_digit", "'\\01'", 0, LEXER_ERROR_CHARACTER_LENGTH, 0, 5),
     BAD("character_error_before_length", "'ab\\q'", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 3, 5),
     BAD("literal_first_error", "\"\\q\0", 0, LEXER_ERROR_UNKNOWN_ESCAPE, 1, 3),
-    {"literal_after_multiline_trivia", "/*\n*/\t\"\\q\"", 10, 0, LEXER_LEXICAL_ERROR,
-        LEXER_ERROR_UNKNOWN_ESCAPE, {7,2,5}, {9,2,7}},
-    {"escaped_lf", "\"\\\n", 3, 0, LEXER_LEXICAL_ERROR,
-        LEXER_ERROR_LITERAL_CONTROL, {2,1,3}, {3,2,1}},
+    {"literal_after_multiline_trivia",
+     "/*\n*/\t\"\\q\"",
+     10,
+     0,
+     LEXER_LEXICAL_ERROR,
+     LEXER_ERROR_UNKNOWN_ESCAPE,
+     {7, 2, 5},
+     {9, 2, 7}},
+    {"escaped_lf",
+     "\"\\\n",
+     3,
+     0,
+     LEXER_LEXICAL_ERROR,
+     LEXER_ERROR_LITERAL_CONTROL,
+     {2, 1, 3},
+     {3, 2, 1}},
 };
 
 static void run_failure_case(size_t index, const char *name)
@@ -583,9 +724,9 @@ static void run_failure_case(size_t index, const char *name)
     for (id_index = 0; id_index < COUNT(ids); ++id_index)
     {
         /* Arrange: successful prefix tokens, then a stable error cursor. */
-        struct lexer lexer = {test->source, test->length, ids[id_index], {0,1,1}};
-        struct token token = {TOKEN_UNKNOWN, {0,{8,9,10},{11,12,13}}, 42};
-        struct lexer_diagnostic diagnostic = {LEXER_ERROR_INVALID_BYTE, {0,{0,1,1},{0,1,1}}};
+        struct lexer lexer = {test->source, test->length, ids[id_index], {0, 1, 1}};
+        struct token token = {TOKEN_UNKNOWN, {0, {8, 9, 10}, {11, 12, 13}}, 42};
+        struct lexer_diagnostic diagnostic = {LEXER_ERROR_INVALID_BYTE, {0, {0, 1, 1}, {0, 1, 1}}};
         struct token before;
         struct lexer saved;
         size_t step;
@@ -598,10 +739,13 @@ static void run_failure_case(size_t index, const char *name)
         {
             CHECK(lexer_next_token(&lexer, &token, step == 2 ? NULL : &diagnostic) == test->status);
             CHECK(diagnostic.kind == test->kind);
-            CHECK(same_span(diagnostic.span, (struct source_span){ids[id_index],test->start,test->end}));
+            CHECK(same_span(diagnostic.span,
+                            (struct source_span){ids[id_index], test->start, test->end}));
             CHECK(same_position(lexer.position, saved.position));
-            CHECK(lexer.source == saved.source && lexer.length == saved.length && lexer.source_id == saved.source_id);
-            CHECK(token.type == before.type && token.value == before.value && same_span(token.span, before.span));
+            CHECK(lexer.source == saved.source && lexer.length == saved.length &&
+                  lexer.source_id == saved.source_id);
+            CHECK(token.type == before.type && token.value == before.value &&
+                  same_span(token.span, before.span));
         }
     }
     printf("%s passed\n", name);
@@ -614,18 +758,21 @@ static void check_invalid_byte_matrix(void)
     for (byte = 0; byte <= 255; ++byte)
     {
         size_t context;
-        if ((byte >= 32 && byte <= 126) || (byte >= 9 && byte <= 13)) continue;
+        if ((byte >= 32 && byte <= 126) || (byte >= 9 && byte <= 13))
+            continue;
         for (context = 0; context < 3; ++context)
         {
             char source[] = {'/', context == 1 ? '/' : '*', (char)byte, '*', '/'};
             size_t start = context == 0 ? 0 : 2;
-            struct lexer lexer = {context == 0 ? source + 2 : source,
-                                  context == 0 ? 1 : sizeof source, 7, {0,1,1}};
+            struct lexer lexer = {
+                context == 0 ? source + 2 : source, context == 0 ? 1 : sizeof source, 7, {0, 1, 1}};
             struct token token = {0};
             struct lexer_diagnostic diagnostic = {0};
             CHECK(lexer_next_token(&lexer, &token, &diagnostic) == LEXER_LEXICAL_ERROR);
             CHECK(diagnostic.kind == LEXER_ERROR_INVALID_BYTE);
-            CHECK(same_span(diagnostic.span, (struct source_span){7,{start,1,start+1},{start+1,1,start+2}}));
+            CHECK(same_span(
+                diagnostic.span,
+                (struct source_span){7, {start, 1, start + 1}, {start + 1, 1, start + 2}}));
             CHECK(lexer.position.offset == 0);
         }
     }
@@ -642,7 +789,8 @@ static void check_escape_decoder(void)
         int expected = LEXER_LEXICAL_ERROR;
         size_t index;
         for (index = 0; index < COUNT(spellings); ++index)
-            if (byte == spellings[index]) expected = values[index];
+            if (byte == spellings[index])
+                expected = values[index];
         CHECK(lexer_decode_escape(byte) == expected);
     }
 }
@@ -653,53 +801,57 @@ static void check_literal_bytes(void)
     /* Arrange: every byte in both delimiters, raw and following backslash.
      * Explicit lengths preserve NUL and exact allocations need no terminator. */
     for (quote = 0; quote < 2; ++quote)
-    for (escaped = 0; escaped < 2; ++escaped)
-    for (byte = 0; byte <= 255; ++byte)
-    {
-        char delimiter = quote == 0 ? '"' : '\'';
-        char source[] = {delimiter, escaped ? '\\' : (char)byte,
-                         escaped ? (char)byte : delimiter, delimiter};
-        size_t length = escaped ? 4 : 3;
-        size_t offending = escaped ? 2 : 1;
-        bool invalid = byte < 9 || (byte > 13 && byte < 32) || byte >= 127;
-        bool allowed_escape = byte == 92 || byte == 34 || byte == 39 ||
-                              byte == 'n' || byte == 'r' || byte == 't' || byte == '0';
-        struct lexer lexer = {source,length,7,{0,1,1}};
-        struct token token = {0};
-        struct lexer_diagnostic diagnostic = {0};
-        int result;
-        /* Matching raw delimiters and raw backslashes have separate fixtures. */
-        if (!escaped && (byte == delimiter || byte == '\\')) continue;
-        result = lexer_next_token(&lexer, &token, &diagnostic);
-        if (!invalid && byte >= 32 && (!escaped || allowed_escape))
-        {
-            CHECK(result == 0);
-            CHECK(token.type == (quote == 0 ? TOKEN_STRING : TOKEN_CHARACTER));
-            CHECK(same_span(token.span, (struct source_span){7,{0,1,1},{length,1,length+1}}));
-            CHECK(lexer_next_token(&lexer, &token, NULL) == EOF);
-        }
-        else
-        {
-            struct source_position start = {offending,1,offending+1};
-            struct source_position end = {offending+1,1,offending+2};
-            enum lexer_error_kind kind = invalid ? LEXER_ERROR_INVALID_BYTE : LEXER_ERROR_LITERAL_CONTROL;
-            if (!invalid && !escaped && (byte == 10 || byte == 13))
+        for (escaped = 0; escaped < 2; ++escaped)
+            for (byte = 0; byte <= 255; ++byte)
             {
-                kind = LEXER_ERROR_UNTERMINATED_LITERAL;
-                start = (struct source_position){0,1,1};
-                end = (struct source_position){1,1,2};
+                char delimiter = quote == 0 ? '"' : '\'';
+                char source[] = {delimiter, escaped ? '\\' : (char)byte,
+                                 escaped ? (char)byte : delimiter, delimiter};
+                size_t length = escaped ? 4 : 3;
+                size_t offending = escaped ? 2 : 1;
+                bool invalid = byte < 9 || (byte > 13 && byte < 32) || byte >= 127;
+                bool allowed_escape = byte == 92 || byte == 34 || byte == 39 || byte == 'n' ||
+                                      byte == 'r' || byte == 't' || byte == '0';
+                struct lexer lexer = {source, length, 7, {0, 1, 1}};
+                struct token token = {0};
+                struct lexer_diagnostic diagnostic = {0};
+                int result;
+                /* Matching raw delimiters and raw backslashes have separate fixtures. */
+                if (!escaped && (byte == delimiter || byte == '\\'))
+                    continue;
+                result = lexer_next_token(&lexer, &token, &diagnostic);
+                if (!invalid && byte >= 32 && (!escaped || allowed_escape))
+                {
+                    CHECK(result == 0);
+                    CHECK(token.type == (quote == 0 ? TOKEN_STRING : TOKEN_CHARACTER));
+                    CHECK(same_span(token.span,
+                                    (struct source_span){7, {0, 1, 1}, {length, 1, length + 1}}));
+                    CHECK(lexer_next_token(&lexer, &token, NULL) == EOF);
+                }
+                else
+                {
+                    struct source_position start = {offending, 1, offending + 1};
+                    struct source_position end = {offending + 1, 1, offending + 2};
+                    enum lexer_error_kind kind =
+                        invalid ? LEXER_ERROR_INVALID_BYTE : LEXER_ERROR_LITERAL_CONTROL;
+                    if (!invalid && !escaped && (byte == 10 || byte == 13))
+                    {
+                        kind = LEXER_ERROR_UNTERMINATED_LITERAL;
+                        start = (struct source_position){0, 1, 1};
+                        end = (struct source_position){1, 1, 2};
+                    }
+                    else if (!invalid && byte >= 32)
+                    {
+                        kind = LEXER_ERROR_UNKNOWN_ESCAPE;
+                        start = (struct source_position){1, 1, 2};
+                    }
+                    else if (byte == 10)
+                        end = (struct source_position){offending + 1, 2, 1};
+                    CHECK(result == LEXER_LEXICAL_ERROR && diagnostic.kind == kind);
+                    CHECK(same_span(diagnostic.span, (struct source_span){7, start, end}));
+                    CHECK(lexer.position.offset == 0);
+                }
             }
-            else if (!invalid && byte >= 32)
-            {
-                kind = LEXER_ERROR_UNKNOWN_ESCAPE;
-                start = (struct source_position){1,1,2};
-            }
-            else if (byte == 10) end = (struct source_position){offending+1,2,1};
-            CHECK(result == LEXER_LEXICAL_ERROR && diagnostic.kind == kind);
-            CHECK(same_span(diagnostic.span, (struct source_span){7,start,end}));
-            CHECK(lexer.position.offset == 0);
-        }
-    }
 }
 
 static void check_literal_sequences(void)
@@ -707,12 +859,13 @@ static void check_literal_sequences(void)
     /* Arrange: empty string, inert syntax, decoded NUL followed by content,
      * opposite quote, adjacent literals, then trivia and stable EOF. */
     const char source[] = "\"\"\"/* ++ -- // @ ${x} */\"'\"'\"\\0a\"'\\\\'\r\n\t";
-    const size_t starts[] = {0,2,25,28,33};
-    const size_t ends[] = {2,25,28,33,37};
-    const enum token_type types[] = {TOKEN_STRING,TOKEN_STRING,TOKEN_CHARACTER,TOKEN_STRING,TOKEN_CHARACTER};
-    struct lexer lexer = {source,sizeof source - 1,UINT32_MAX,{0,1,1}};
+    const size_t starts[] = {0, 2, 25, 28, 33};
+    const size_t ends[] = {2, 25, 28, 33, 37};
+    const enum token_type types[] = {TOKEN_STRING, TOKEN_STRING, TOKEN_CHARACTER, TOKEN_STRING,
+                                     TOKEN_CHARACTER};
+    struct lexer lexer = {source, sizeof source - 1, UINT32_MAX, {0, 1, 1}};
     struct token token = {0};
-    struct lexer_diagnostic diagnostic = {LEXER_ERROR_UNKNOWN_ESCAPE,{7,{1,2,3},{4,5,6}}};
+    struct lexer_diagnostic diagnostic = {LEXER_ERROR_UNKNOWN_ESCAPE, {7, {1, 2, 3}, {4, 5, 6}}};
     struct lexer_diagnostic saved = diagnostic;
     size_t index;
     for (index = 0; index < COUNT(types); ++index)
@@ -721,12 +874,13 @@ static void check_literal_sequences(void)
         CHECK(token.type == types[index]);
         CHECK(token.value == (unsigned char)source[starts[index]]);
         CHECK(same_span(token.span, (struct source_span){UINT32_MAX,
-            {starts[index],1,starts[index]+1},{ends[index],1,ends[index]+1}}));
+                                                         {starts[index], 1, starts[index] + 1},
+                                                         {ends[index], 1, ends[index] + 1}}));
     }
     for (index = 0; index < 2; ++index)
     {
         CHECK(lexer_next_token(&lexer, &token, &diagnostic) == EOF);
-        CHECK(same_span(token.span, (struct source_span){UINT32_MAX,{40,2,2},{40,2,2}}));
+        CHECK(same_span(token.span, (struct source_span){UINT32_MAX, {40, 2, 2}, {40, 2, 2}}));
     }
     CHECK(diagnostic.kind == saved.kind && same_span(diagnostic.span, saved.span));
 }
@@ -742,23 +896,24 @@ static void check_long_literals(void)
     struct lexer_diagnostic diagnostic = {0};
     CHECK(source != NULL);
     memset(source, 'a', length);
-    source[0] = source[length-1] = '"';
-    lexer = (struct lexer){source,length,7,{0,1,1}};
+    source[0] = source[length - 1] = '"';
+    lexer = (struct lexer){source, length, 7, {0, 1, 1}};
     CHECK(lexer_next_token(&lexer, &token, NULL) == 0);
     CHECK(token.type == TOKEN_STRING && token.span.end.offset == length);
     source[0] = source[258] = '\'';
-    lexer = (struct lexer){source,259,7,{0,1,1}};
+    lexer = (struct lexer){source, 259, 7, {0, 1, 1}};
     CHECK(lexer_next_token(&lexer, &token, &diagnostic) == LEXER_LEXICAL_ERROR);
     CHECK(diagnostic.kind == LEXER_ERROR_CHARACTER_LENGTH);
-    CHECK(same_span(diagnostic.span, (struct source_span){7,{0,1,1},{259,1,260}}));
+    CHECK(same_span(diagnostic.span, (struct source_span){7, {0, 1, 1}, {259, 1, 260}}));
     free(source);
 }
 
 static void check_diagnostic_preservation(void)
 {
-    struct lexer lexer = {"/*x*/a", 6, 7, {0,1,1}};
+    struct lexer lexer = {"/*x*/a", 6, 7, {0, 1, 1}};
     struct token token = {0};
-    struct lexer_diagnostic diagnostic = {LEXER_ERROR_MALFORMED_NUMBER, {29,{8,9,10},{11,12,13}}};
+    struct lexer_diagnostic diagnostic = {LEXER_ERROR_MALFORMED_NUMBER,
+                                          {29, {8, 9, 10}, {11, 12, 13}}};
     struct lexer_diagnostic before = diagnostic;
     CHECK(lexer_next_token(&lexer, &token, &diagnostic) == 0);
     CHECK(lexer_next_token(&lexer, &token, &diagnostic) == EOF);
@@ -769,39 +924,44 @@ static void check_diagnostic_preservation(void)
     lexer.source = "x";
     lexer.length = 1;
     CHECK(lexer_next_token(&lexer, &token, &diagnostic) == LEXER_OUT_OF_BOUNDS);
-    lexer.position = (struct source_position){0,0,1};
+    lexer.position = (struct source_position){0, 0, 1};
     CHECK(lexer_next_token(&lexer, &token, &diagnostic) == LEXER_INVALID_ARGUMENT);
-    lexer.position = (struct source_position){0,1,0};
+    lexer.position = (struct source_position){0, 1, 0};
     CHECK(lexer_next_token(&lexer, &token, &diagnostic) == LEXER_INVALID_ARGUMENT);
     CHECK(diagnostic.kind == before.kind && same_span(diagnostic.span, before.span));
 }
 
 static void check_scanner_overflow(void)
 {
-    const char *sources[] = {"/*x*/", "//x", "abc", "1.2", "1e+", "123abc", "==", "++", "@", "\x80",
-        "\"abc\"", "'\\0'", "\"\\q", "\"\\", "'ab'", "\"\t", "\"\\\t", "\"\x80", "\"\\\x80"};
+    const char *sources[] = {"/*x*/", "//x",  "abc",    "1.2",     "1e+",     "123abc", "==",
+                             "++",    "@",    "\x80",   "\"abc\"", "'\\0'",   "\"\\q",  "\"\\",
+                             "'ab'",  "\"\t", "\"\\\t", "\"\x80",  "\"\\\x80"};
     size_t index;
     for (index = 0; index < COUNT(sources); ++index)
     {
         size_t offset;
         for (offset = 0; offset < strlen(sources[index]); ++offset)
         {
-            struct lexer lexer = {sources[index], strlen(sources[index]), 7, {0,1,MAX_POSITION-offset}};
-            struct token token = {TOKEN_UNKNOWN,{17,{8,9,10},{11,12,13}},42};
+            struct lexer lexer = {
+                sources[index], strlen(sources[index]), 7, {0, 1, MAX_POSITION - offset}};
+            struct token token = {TOKEN_UNKNOWN, {17, {8, 9, 10}, {11, 12, 13}}, 42};
             struct token before = token;
-            struct lexer_diagnostic diagnostic = {LEXER_ERROR_MALFORMED_NUMBER,{17,{8,9,10},{11,12,13}}};
+            struct lexer_diagnostic diagnostic = {LEXER_ERROR_MALFORMED_NUMBER,
+                                                  {17, {8, 9, 10}, {11, 12, 13}}};
             struct lexer_diagnostic saved = diagnostic;
             CHECK(lexer_next_token(&lexer, &token, &diagnostic) == LEXER_OUT_OF_BOUNDS);
-            CHECK(same_position(lexer.position, (struct source_position){0,1,MAX_POSITION-offset}));
-            CHECK(token.type == before.type && token.value == before.value && same_span(token.span, before.span));
+            CHECK(same_position(lexer.position,
+                                (struct source_position){0, 1, MAX_POSITION - offset}));
+            CHECK(token.type == before.type && token.value == before.value &&
+                  same_span(token.span, before.span));
             CHECK(diagnostic.kind == saved.kind && same_span(diagnostic.span, saved.span));
         }
     }
     {
-        struct lexer lexer = {"/*\n*/",5,7,{0,MAX_POSITION,1}};
+        struct lexer lexer = {"/*\n*/", 5, 7, {0, MAX_POSITION, 1}};
         struct token token = {0};
         CHECK(lexer_next_token(&lexer, &token, NULL) == LEXER_OUT_OF_BOUNDS);
-        CHECK(same_position(lexer.position, (struct source_position){0,MAX_POSITION,1}));
+        CHECK(same_position(lexer.position, (struct source_position){0, MAX_POSITION, 1}));
     }
 }
 
@@ -809,8 +969,10 @@ static void check_scanner_overflow(void)
  * This checks bounds/progress, not lexical correctness or a proof of safety. */
 static void check_bounded_inputs(void)
 {
-    const char *prefixes[] = {"/*a\n*/x", "//a\r\nx", "returnValue", "1.25e-2", "1e+abc;", "&&||==!=<= >=", "\"//x\"", "'x'",
-        "\"\\0a\\n\\\"\"", "'\\0'", "\"\\q\"", "'ab'", "\"\\\r\n", "\"\\\\\""};
+    const char *prefixes[] = {"/*a\n*/x",        "//a\r\nx",      "returnValue", "1.25e-2",
+                              "1e+abc;",         "&&||==!=<= >=", "\"//x\"",     "'x'",
+                              "\"\\0a\\n\\\"\"", "'\\0'",         "\"\\q\"",     "'ab'",
+                              "\"\\\r\n",        "\"\\\\\""};
     uint32_t random = 12345;
     size_t iteration;
     for (iteration = 0; iteration < 2048 + COUNT(prefixes) * 16; ++iteration)
@@ -823,17 +985,18 @@ static void check_bounded_inputs(void)
         if (iteration < COUNT(prefixes) * 16)
         {
             size_t available = strlen(prefixes[iteration / 16]);
-            if (length > available) length = available;
+            if (length > available)
+                length = available;
         }
         source = malloc(length == 0 ? 1 : length);
         CHECK(source != NULL);
         for (byte = 0; byte < length; ++byte)
         {
             random = random * UINT32_C(1664525) + UINT32_C(1013904223);
-            source[byte] = iteration < COUNT(prefixes) * 16 ?
-                prefixes[iteration / 16][byte] : (char)(random >> 24);
+            source[byte] = iteration < COUNT(prefixes) * 16 ? prefixes[iteration / 16][byte]
+                                                            : (char)(random >> 24);
         }
-        lexer = (struct lexer){source,length,7,{0,1,1}};
+        lexer = (struct lexer){source, length, 7, {0, 1, 1}};
         for (step = 0; step <= length; ++step)
         {
             struct lexer_diagnostic diagnostic = {0};
@@ -856,8 +1019,10 @@ static void check_bounded_inputs(void)
             {
                 CHECK(result == LEXER_LEXICAL_ERROR || result == LEXER_UNSUPPORTED);
                 CHECK(same_position(lexer.position, before));
-                CHECK(diagnostic.span.source_id == 7 && diagnostic.span.start.offset >= before.offset);
-                CHECK(diagnostic.span.start.offset < diagnostic.span.end.offset && diagnostic.span.end.offset <= length);
+                CHECK(diagnostic.span.source_id == 7 &&
+                      diagnostic.span.start.offset >= before.offset);
+                CHECK(diagnostic.span.start.offset < diagnostic.span.end.offset &&
+                      diagnostic.span.end.offset <= length);
                 break;
             }
         }
@@ -866,7 +1031,8 @@ static void check_bounded_inputs(void)
     }
 }
 
-static const struct {
+static const struct
+{
     const char *name;
     void (*run)(void);
 } span_cases[] = {
@@ -885,7 +1051,8 @@ static const struct {
 /* The same tables drive discovery and execution, including individual selection. */
 int main(int argc, char **argv)
 {
-    static const struct {
+    static const struct
+    {
         const char *prefix;
         const Case *cases;
         size_t count;
@@ -899,59 +1066,86 @@ int main(int argc, char **argv)
     };
     size_t group, index;
     int list = argc == 2 && strcmp(argv[1], "--list") == 0;
-    if (argc > 2) goto usage;
-    for (group = 0; group < COUNT(groups); ++group) {
-        for (index = 0; index < groups[group].count; ++index) {
+    if (argc > 2)
+        goto usage;
+    for (group = 0; group < COUNT(groups); ++group)
+    {
+        for (index = 0; index < groups[group].count; ++index)
+        {
             const Case *test = &groups[group].cases[index];
             char name[128];
-            int length = snprintf(name, sizeof name, "lexer.%s_%s", groups[group].prefix, test->name);
-            if (length < 0 || (size_t)length >= sizeof name) return EXIT_FAILURE;
-            if (list) puts(name);
-            else if (argc == 1 || strcmp(argv[1], name) == 0) {
+            int length =
+                snprintf(name, sizeof name, "lexer.%s_%s", groups[group].prefix, test->name);
+            if (length < 0 || (size_t)length >= sizeof name)
+                return EXIT_FAILURE;
+            if (list)
+                puts(name);
+            else if (argc == 1 || strcmp(argv[1], name) == 0)
+            {
                 run_case(test, groups[group].operation, name);
-                if (argc == 2) return EXIT_SUCCESS;
+                if (argc == 2)
+                    return EXIT_SUCCESS;
             }
         }
     }
-    for (index = 0; index < COUNT(token_cases); ++index) {
+    for (index = 0; index < COUNT(token_cases); ++index)
+    {
         char name[128];
         snprintf(name, sizeof name, "lexer.next_token_%s", token_cases[index].name);
-        if (list) puts(name);
-        else if (argc == 1 || strcmp(argv[1], name) == 0) {
+        if (list)
+            puts(name);
+        else if (argc == 1 || strcmp(argv[1], name) == 0)
+        {
             run_token_case(index, name);
-            if (argc == 2) return EXIT_SUCCESS;
+            if (argc == 2)
+                return EXIT_SUCCESS;
         }
     }
-    for (index = 0; index < COUNT(token_sequences); ++index) {
+    for (index = 0; index < COUNT(token_sequences); ++index)
+    {
         char name[128];
-        int length = snprintf(name, sizeof name, "lexer.next_token_%s", token_sequences[index].name);
-        if (length < 0 || (size_t)length >= sizeof name) return EXIT_FAILURE;
-        if (list) puts(name);
-        else if (argc == 1 || strcmp(argv[1], name) == 0) {
+        int length =
+            snprintf(name, sizeof name, "lexer.next_token_%s", token_sequences[index].name);
+        if (length < 0 || (size_t)length >= sizeof name)
+            return EXIT_FAILURE;
+        if (list)
+            puts(name);
+        else if (argc == 1 || strcmp(argv[1], name) == 0)
+        {
             run_token_sequence(index, name);
-            if (argc == 2) return EXIT_SUCCESS;
+            if (argc == 2)
+                return EXIT_SUCCESS;
         }
     }
-    for (index = 0; index < COUNT(span_cases); ++index) {
+    for (index = 0; index < COUNT(span_cases); ++index)
+    {
         char name[128];
         snprintf(name, sizeof name, "lexer.next_token_%s", span_cases[index].name);
-        if (list) puts(name);
-        else if (argc == 1 || strcmp(argv[1], name) == 0) {
+        if (list)
+            puts(name);
+        else if (argc == 1 || strcmp(argv[1], name) == 0)
+        {
             span_cases[index].run();
             printf("%s passed\n", name);
-            if (argc == 2) return EXIT_SUCCESS;
+            if (argc == 2)
+                return EXIT_SUCCESS;
         }
     }
-    for (index = 0; index < COUNT(failure_cases); ++index) {
+    for (index = 0; index < COUNT(failure_cases); ++index)
+    {
         char name[128];
         snprintf(name, sizeof name, "lexer.next_token_error_%s", failure_cases[index].name);
-        if (list) puts(name);
-        else if (argc == 1 || strcmp(argv[1], name) == 0) {
+        if (list)
+            puts(name);
+        else if (argc == 1 || strcmp(argv[1], name) == 0)
+        {
             run_failure_case(index, name);
-            if (argc == 2) return EXIT_SUCCESS;
+            if (argc == 2)
+                return EXIT_SUCCESS;
         }
     }
-    if (argc == 1 || list) return EXIT_SUCCESS;
+    if (argc == 1 || list)
+        return EXIT_SUCCESS;
 usage:
     fprintf(stderr, "Usage: %s [test-name|--list]\n", argv[0]);
     return EXIT_FAILURE;

@@ -1,15 +1,16 @@
 #include "linked_list.h"
 #include <stdlib.h>
 
-bool linked_list_push(DelimiterNode **head, char delimiter,
-                      size_t line, size_t column)
+bool linked_list_push(DelimiterNode **head, char delimiter, size_t line, size_t column)
 {
-    if (head == NULL) {
+    if (head == NULL)
+    {
         return false;
     }
 
     DelimiterNode *node = malloc(sizeof *node);
-    if (node == NULL) {
+    if (node == NULL)
+    {
         return false;
     }
 
@@ -24,7 +25,8 @@ bool linked_list_push(DelimiterNode **head, char delimiter,
 
 bool linked_list_pop(DelimiterNode **head)
 {
-    if (head == NULL || *head == NULL) {
+    if (head == NULL || *head == NULL)
+    {
         return false;
     }
 
@@ -47,7 +49,8 @@ bool linked_list_is_empty(const DelimiterNode *head)
 
 void linked_list_clear(DelimiterNode **head)
 {
-    while (linked_list_pop(head)) {
+    while (linked_list_pop(head))
+    {
         /* Each iteration releases one node. */
     }
 }

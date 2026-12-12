@@ -4,7 +4,8 @@
 #include <limits.h>
 #include <stdlib.h>
 
-struct ListTestAdapter {
+struct ListTestAdapter
+{
     DelimiterNode *head;
 };
 
@@ -14,7 +15,8 @@ struct ListTestAdapter {
 static DelimiterNode **find_link(ListTestAdapter *list, size_t index)
 {
     DelimiterNode **link = &list->head;
-    while (index != 0 && *link != NULL) {
+    while (index != 0 && *link != NULL)
+    {
         link = &(*link)->next;
         --index;
     }
@@ -24,7 +26,8 @@ static DelimiterNode **find_link(ListTestAdapter *list, size_t index)
 ListTestAdapter *list_test_create(void)
 {
     ListTestAdapter *list = malloc(sizeof *list);
-    if (list != NULL) {
+    if (list != NULL)
+    {
         list->head = NULL;
     }
     return list;
@@ -40,7 +43,8 @@ size_t list_test_size(const ListTestAdapter *list)
 {
     const DelimiterNode *node = list->head;
     size_t count = 0;
-    while (node != NULL) {
+    while (node != NULL)
+    {
         ++count;
         node = node->next;
     }
@@ -50,7 +54,8 @@ size_t list_test_size(const ListTestAdapter *list)
 int list_test_insert(ListTestAdapter *list, size_t index, int value)
 {
     DelimiterNode **link = find_link(list, index);
-    if (link == NULL || value < CHAR_MIN || value > CHAR_MAX) {
+    if (link == NULL || value < CHAR_MIN || value > CHAR_MAX)
+    {
         return 0;
     }
     return linked_list_push(link, (char)value, 0, 0);
@@ -59,12 +64,14 @@ int list_test_insert(ListTestAdapter *list, size_t index, int value)
 int list_test_get(const ListTestAdapter *list, size_t index, int *value)
 {
     const DelimiterNode *node = list->head;
-    while (index != 0 && node != NULL) {
+    while (index != 0 && node != NULL)
+    {
         node = node->next;
         --index;
     }
     node = linked_list_peek(node);
-    if (node == NULL) {
+    if (node == NULL)
+    {
         return 0;
     }
     *value = node->delimiter;
@@ -75,11 +82,13 @@ int list_test_remove(ListTestAdapter *list, size_t index, int *value)
 {
     DelimiterNode **link = find_link(list, index);
     int removed;
-    if (link == NULL || *link == NULL) {
+    if (link == NULL || *link == NULL)
+    {
         return 0;
     }
     removed = (*link)->delimiter;
-    if (!linked_list_pop(link)) {
+    if (!linked_list_pop(link))
+    {
         return 0;
     }
     *value = removed;

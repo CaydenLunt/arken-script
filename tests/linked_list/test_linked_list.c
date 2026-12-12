@@ -10,31 +10,35 @@ static const char *active_test = "linked_list";
 /* Unlike assert(), checks remain enabled when NDEBUG is defined.
  * Each case runs in its own process, so a failed check exits immediately.
  */
-#define CHECK(condition) do { \
-    if (!(condition)) { \
-        fprintf(stderr, "%s:%d: FAIL: %s: %s\n", __FILE__, __LINE__, active_test, #condition); \
-        exit(EXIT_FAILURE); \
-    } \
-} while (0)
+#define CHECK(condition)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        if (!(condition))                                                                          \
+        {                                                                                          \
+            fprintf(stderr, "%s:%d: FAIL: %s: %s\n", __FILE__, __LINE__, active_test, #condition); \
+            exit(EXIT_FAILURE);                                                                    \
+        }                                                                                          \
+    } while (0)
 
 static ListTestAdapter *make_list(const int *values, size_t count)
 {
     ListTestAdapter *list = list_test_create();
     size_t i;
     CHECK(list != NULL);
-    for (i = 0; i < count; ++i) {
+    for (i = 0; i < count; ++i)
+    {
         CHECK(list_test_insert(list, i, values[i]) == 1);
     }
     return list;
 }
 
-static void expect_values(const ListTestAdapter *list,
-                          const int *expected, size_t count)
+static void expect_values(const ListTestAdapter *list, const int *expected, size_t count)
 {
     size_t i;
     int value = 12345;
     CHECK(list_test_size(list) == count);
-    for (i = 0; i < count; ++i) {
+    for (i = 0; i < count; ++i)
+    {
         CHECK(list_test_get(list, i, &value) == 1);
         CHECK(value == expected[i]);
     }
@@ -74,12 +78,11 @@ static void remove_positions(void)
     const int after_middle[] = {20, 40};
     const int after_tail[] = {20};
     size_t index;
-    for (index = 0; index < 3; ++index) {
+    for (index = 0; index < 3; ++index)
+    {
         /* Arrange: independent head, middle, and tail removal scenarios. */
-        const int *before = index == 0 ? initial :
-                            index == 1 ? after_head : after_middle;
-        const int *after = index == 0 ? after_head :
-                           index == 1 ? after_middle : after_tail;
+        const int *before = index == 0 ? initial : index == 1 ? after_head : after_middle;
+        const int *after = index == 0 ? after_head : index == 1 ? after_middle : after_tail;
         size_t count = 4 - index;
         int removed = 0;
         ListTestAdapter *list = make_list(before, count);
@@ -128,12 +131,14 @@ static void invalid_indices_preserve_state(void)
 {
     const int initial[] = {11, 22};
     size_t count;
-    for (count = 0; count <= 2; count += 2) {
+    for (count = 0; count <= 2; count += 2)
+    {
         /* Arrange: exercise both empty and populated lists. */
         ListTestAdapter *list = make_list(initial, count);
         size_t indices[] = {count, count + 1, (size_t)-1};
         size_t i;
-        for (i = 0; i < 3; ++i) {
+        for (i = 0; i < 3; ++i)
+        {
             int value = 12345;
             /* Act / Assert */
             CHECK(list_test_get(list, indices[i], &value) == 0);
@@ -142,7 +147,8 @@ static void invalid_indices_preserve_state(void)
             CHECK(list_test_remove(list, indices[i], &value) == 0);
             CHECK(value == 12345);
             expect_values(list, initial, count);
-            if (indices[i] > count) {
+            if (indices[i] > count)
+            {
                 CHECK(list_test_insert(list, indices[i], 99) == 0);
                 expect_values(list, initial, count);
             }
@@ -190,17 +196,21 @@ static void repeated_growth_and_drain(void)
     ListTestAdapter *list = make_list(NULL, 0);
     int expected[256];
     size_t round, i;
-    for (i = 0; i < 256; ++i) {
+    for (i = 0; i < 256; ++i)
+    {
         expected[i] = (int)(i % 128);
     }
-    for (round = 0; round < 3; ++round) {
+    for (round = 0; round < 3; ++round)
+    {
         /* Act / Assert: grow, then remove alternating heads and tails. */
         size_t begin = 0, end = 256;
-        for (i = 0; i < 256; ++i) {
+        for (i = 0; i < 256; ++i)
+        {
             CHECK(list_test_insert(list, i, expected[i]) == 1);
             expect_values(list, expected, i + 1);
         }
-        for (i = 0; i < 256; ++i) {
+        for (i = 0; i < 256; ++i)
+        {
             int removed = -1;
             size_t position = i % 2 == 0 ? 0 : end - begin - 1;
             int wanted = i % 2 == 0 ? expected[begin++] : expected[--end];
@@ -214,33 +224,38 @@ static void repeated_growth_and_drain(void)
 
 int main(int argc, char **argv)
 {
-    static const struct {
+    static const struct
+    {
         const char *name;
         void (*run)(void);
-    } cases[] = {
-        {"linked_list.empty_list", empty_list},
-        {"linked_list.insert_positions", insert_positions},
-        {"linked_list.remove_positions", remove_positions},
-        {"linked_list.singleton_removal_and_reuse", singleton_removal_and_reuse},
-        {"linked_list.duplicates_and_char_boundaries", duplicates_and_char_boundaries},
-        {"linked_list.invalid_indices_preserve_state", invalid_indices_preserve_state},
-        {"linked_list.clear_and_reuse", clear_and_reuse},
-        {"linked_list.independent_lists", independent_lists},
-        {"linked_list.repeated_growth_and_drain", repeated_growth_and_drain}
-    };
+    } cases[] = {{"linked_list.empty_list", empty_list},
+                 {"linked_list.insert_positions", insert_positions},
+                 {"linked_list.remove_positions", remove_positions},
+                 {"linked_list.singleton_removal_and_reuse", singleton_removal_and_reuse},
+                 {"linked_list.duplicates_and_char_boundaries", duplicates_and_char_boundaries},
+                 {"linked_list.invalid_indices_preserve_state", invalid_indices_preserve_state},
+                 {"linked_list.clear_and_reuse", clear_and_reuse},
+                 {"linked_list.independent_lists", independent_lists},
+                 {"linked_list.repeated_growth_and_drain", repeated_growth_and_drain}};
     size_t index;
-    if (argc == 2) {
-        for (index = 0; index < sizeof cases / sizeof cases[0]; ++index) {
-            if (strcmp(argv[1], "--list") == 0) {
+    if (argc == 2)
+    {
+        for (index = 0; index < sizeof cases / sizeof cases[0]; ++index)
+        {
+            if (strcmp(argv[1], "--list") == 0)
+            {
                 puts(cases[index].name);
-            } else if (strcmp(argv[1], cases[index].name) == 0) {
+            }
+            else if (strcmp(argv[1], cases[index].name) == 0)
+            {
                 active_test = cases[index].name;
                 cases[index].run();
                 printf("PASS: %s\n", active_test);
                 return EXIT_SUCCESS;
             }
         }
-        if (strcmp(argv[1], "--list") == 0) {
+        if (strcmp(argv[1], "--list") == 0)
+        {
             return EXIT_SUCCESS;
         }
     }
