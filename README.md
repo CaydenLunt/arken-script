@@ -34,6 +34,20 @@ packaging and isolated VS Code integration checks, then prints a stage summary.
 See the [test guide](tests/README.md#run-all-checks-on-windows) for prerequisites,
 options and failure behavior.
 
+## C formatting
+
+Use **clang-format 18** for C sources and headers. CI uses Ubuntu 24.04
+and the `clang-format-18` package. The script looks up `clang-format` on
+your PATH. From the repository root, verify the major version and run the
+read-only check before pushing.
+
+```bash
+clang-format --version
+bash ./format-c.sh --check
+```
+
+Omit `--check` to apply formatting in place.
+
 ## C frontend tests
 
 From a Bash shell at the repository root, with a C compiler available:
