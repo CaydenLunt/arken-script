@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Keep the snapshot on the same drive so WSL can access it from Git for Windows.
+snapshot=$(mktemp -d ./.format-c.XXXXXXXX)
+trap 'rm -rf -- "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+
+check_format() (
+    cd "$snapshot"
+    if ! command -v clang-format >/dev/null && command -v wsl.exe >/dev/null; then
+        wsl.exe --exec bash ./format-c.sh --check
+    else
+        bash ./format-c.sh --check
+    fi
+)
+
+if ! check_format; then
+    echo "C formatting check failed. Run bash ./format-c.sh and stage any fixes before retrying." >&2
+    exit 1
+fi

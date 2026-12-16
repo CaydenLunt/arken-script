@@ -48,6 +48,12 @@ bash ./format-c.sh --check
 
 Omit `--check` to apply formatting in place.
 
+Enable the pre-commit hook once per clone with `git config --local core.hooksPath .githooks`.
+It runs `bash ./format-c.sh --check` on a copy of the staged tree before each
+commit. If the check fails, run `bash ./format-c.sh`, review the changes and
+stage the fixes. Git for Windows falls back to WSL when clang-format is
+missing from PATH.
+
 ## C frontend tests
 
 From a Bash shell at the repository root, with a C compiler available:
