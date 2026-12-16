@@ -6,6 +6,10 @@ whitespace and comments from approved [RFC 0002](../../../rfc/ARK-RFC-0002.md).
 The validator still
 uses its independent experimental scanner; no parser integration is claimed.
 
+Raw byte helpers expose 0x00 and 0xFF as bytes distinct from EOF.
+`lexer_next_token` rejects both as `LEXER_ERROR_INVALID_BYTE` even in
+comments and escapes. The permitted literal escape `\0` decodes to zero.
+
 ## Stateful token API
 
 ```c

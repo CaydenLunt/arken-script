@@ -109,8 +109,13 @@ full-language conformance.
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
 | Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
-| Parser | 13 | 3 peek cases and 10 advance cases |
-| Total | 291 | Reported runs, not number of assertions |
+| Parser | 14 | 3 peek cases and 11 advance cases |
+| Total | 292 | Reported runs, not number of assertions |
+
+Both validator groups write explicit byte lengths, including embedded NUL,
+and check the first diagnostic and its byte position. The delimiter group
+also covers quoted and escaped bytes. The parser checks propagation of a
+multiline comment byte error without replacing the current token (AS-LEX-002).
 
 [Parser tests](parser/test_parser.c) construct parser state directly. They
 check token access, advancement, EOF, lexical diagnostics and invalid state

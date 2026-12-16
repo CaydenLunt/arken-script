@@ -7,6 +7,7 @@ function format(source, options = {}) {
     const pairs = {')':'(', ']':'[', '}':'{'};
     for (let k = 0; k < lines.length; k += 2) {
         const line = lines[k];
+        if (line.includes('\0')) return source;
         const protectedLine = mode !== '';
         let leading = true, closing = 0;
         for (let i = 0; i < line.length; i++) {

@@ -2,6 +2,7 @@
 #include "parser.h"
 #include <stdio.h>
 
+/* Returns a pointer to the current token without advancing the parser. */
 const struct token *parser_peek(const struct parser *parser)
 {
     if (parser == NULL)
@@ -12,6 +13,7 @@ const struct token *parser_peek(const struct parser *parser)
     return &parser->current_token;
 }
 
+/* Advances the parser to the next token. Returns PARSER_SUCCESS on success, or an error code on failure. */
 enum parser_status parser_advance(struct parser *parser)
 {
     if (parser == NULL)

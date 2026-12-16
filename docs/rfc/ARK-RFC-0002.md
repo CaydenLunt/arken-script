@@ -49,6 +49,9 @@ performed. A trailing NUL is not part of source unless included in its length.
 
 Permitted source bytes are printable ASCII 0x20–0x7E and whitespace
 0x09–0x0D. All other control bytes, including NUL and DEL, are invalid everywhere.
+In particular, a raw NUL (0x00) within the source length is invalid even in
+comments, quoted literals and immediately after a backslash. It never marks EOF.
+The two source bytes `\0` in a quoted literal encode zero under section 2.4.
 Printable bytes still need a valid lexical context: `@`, for example, is allowed
 inside a string but has no token in this grammar.
 

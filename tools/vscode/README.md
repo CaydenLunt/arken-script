@@ -69,7 +69,7 @@ parentheses and brackets. Token spacing, literal contents, line endings,
 final-newline presence and brace placement are preserved. Lines beginning inside
 block comments are preserved, including their closing line. Other whitespace-only
 lines become empty. Mismatched/unbalanced delimiters, unterminated literals or
-comments, and raw-newline literals leave the entire document unchanged. This is
+comments, raw NUL anywhere in the document, and raw-newline literals leave the entire document unchanged. This is
 an indentation aid, not a parser. Colors depend on the theme; file icon themes
 may override the contributed icon.
 

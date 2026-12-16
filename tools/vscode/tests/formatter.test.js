@@ -42,3 +42,11 @@ test('handles empty documents, blank lines, and mixed line endings', () => {
     assert.equal(format(''), '');
     assert.equal(format('void f() {\r\n   \nreturn;\r}\n'), 'void f() {\r\n\n    return;\r}\n');
 });
+
+test('raw NUL prevents formatting even in comments and quotes', () => {
+    for (const text of ['\0', '// \0', '/* \0 */', '"\0"', "'\0'", '"\\\0"']) {
+        const source = 'void f() {\n' + text + '\n}';
+        assert.equal(format(source), source);
+    }
+    assert.equal(format('{\n"\\0"\n}'), '{\n    "\\0"\n}');
+});

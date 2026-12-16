@@ -12,6 +12,9 @@ typedef struct ValidatorDiagnostic
     const char *message;
 } ValidatorDiagnostic;
 
+/* Both checks reject raw NUL, including in skipped text, at its one-based
+ * byte position. A textual backslash and zero are two source bytes. */
+
 /* Validate the documented function-syntax subset from the stream's current
  * position. Caller owns the stream. Diagnostic is required and is reset on
  * success. Byte-based line/column positions are one-based. */

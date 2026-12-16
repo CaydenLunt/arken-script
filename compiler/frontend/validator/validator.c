@@ -31,6 +31,16 @@ static bool fail_at(Parser *parser, size_t line, size_t column, const char *mess
     return false;
 }
 
+/* Check the current byte before consuming it. Lookahead may follow an earlier syntax error. */
+static bool has_source_byte(Parser *parser)
+{
+    if (parser->current == '\0')
+    {
+        return fail_at(parser, parser->line, parser->column, "unexpected NUL byte");
+    }
+    return parser->current != EOF;
+}
+
 static void advance(Parser *parser)
 {
     if (parser->current == '\n')
@@ -73,7 +83,7 @@ static void next_token(Parser *parser)
         advance(parser);
         if (parser->current == '/')
         {
-            while (parser->current != '\n' && parser->current != EOF)
+            while (parser->current != '\n' && has_source_byte(parser))
             {
                 advance(parser);
             }
@@ -82,7 +92,7 @@ static void next_token(Parser *parser)
         {
             bool closed = false;
             advance(parser);
-            while (parser->current != EOF)
+            while (has_source_byte(parser))
             {
                 if (parser->current == '*')
                 {
@@ -116,9 +126,9 @@ static void next_token(Parser *parser)
             return;
         }
     }
-    if (parser->current == EOF)
+    if (!has_source_byte(parser))
     {
-        parser->token = TOKEN_END;
+        parser->token = parser->current == EOF ? TOKEN_END : TOKEN_ERROR;
         if (ferror(parser->source))
         {
             fail_at(parser, parser->line, parser->column, "source read failed");
@@ -261,7 +271,7 @@ bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic
     parser.line = 1;
     parser.column = 1;
     parser.current = fgetc(source);
-    while (parser.current != EOF && diagnostic->message == NULL)
+    while (has_source_byte(&parser) && diagnostic->message == NULL)
     {
         int ch = parser.current;
         size_t line = parser.line, column = parser.column;
@@ -270,7 +280,7 @@ bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic
         {
             if (parser.current == '/')
             {
-                while (parser.current != EOF && parser.current != '\n')
+                while (has_source_byte(&parser) && parser.current != '\n')
                 {
                     advance(&parser);
                 }
@@ -279,7 +289,7 @@ bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic
             {
                 bool closed = false;
                 advance(&parser);
-                while (parser.current != EOF)
+                while (has_source_byte(&parser))
                 {
                     int previous = parser.current;
                     advance(&parser);
@@ -299,7 +309,7 @@ bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic
         else if (ch == '\'' || ch == '"')
         {
             bool closed = false;
-            while (parser.current != EOF && parser.current != '\n' && parser.current != '\r')
+            while (has_source_byte(&parser) && parser.current != '\n' && parser.current != '\r')
             {
                 int literal = parser.current;
                 advance(&parser);
@@ -310,7 +320,8 @@ bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic
                 }
                 if (literal == '\\')
                 {
-                    if (parser.current == EOF || parser.current == '\n' || parser.current == '\r')
+                    if (!has_source_byte(&parser) || parser.current == '\n' ||
+                        parser.current == '\r')
                     {
                         break;
                     }
@@ -345,10 +356,6 @@ bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic
             {
                 linked_list_pop(&stack);
             }
-        }
-        else if (ch == 0)
-        {
-            fail_at(&parser, line, column, "unexpected NUL byte");
         }
     }
     if (ferror(source))

@@ -2,8 +2,7 @@
 
 This implements syntax checking for the forms in `compiler/example_files/braces.ark`.
 It is an experimental subset, not a finalized Arken grammar or a complete compiler.
-RFC 0001 and RFC 0002 remain drafts. This prototype changed no normative requirements
-or requirement IDs.
+RFC 0001 remains a draft. RFC 0002 v1.0.0 is approved.
 
 ## Supported input
 
@@ -32,6 +31,11 @@ are accepted syntactically, without asserting semantic validity.
 It streams input without allocating tokens or loading the entire file, and uses
 no recursion. The grammar has fixed delimiter depth, so it does not require the
 linked-list stack. The existing linked-list implementation is unchanged.
+
+Both validators report `unexpected NUL byte` at the first raw zero byte reached
+in valid input, including skipped comments and, for delimiter checks, quoted
+text and escapes (AS-LEX-002). An earlier syntax error takes precedence.
+Textual `\0` contains no raw zero byte. Neither validator decodes escapes.
 
 This validator retains its own streaming scanner. The separate
 [lexer module](../lexer/README.md) provides `lexer_peek`, `lexer_advance`, `lexer_match`, and

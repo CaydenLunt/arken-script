@@ -123,9 +123,32 @@ static void advance_null(size_t index, const char *name, const char *fixture)
     CHECK(parser_advance(NULL) == PARSER_INVALID_ARGUMENT);
 }
 
+static void advance_nul(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    static const char source[] = "a\n/*x\0*/";
+    struct parser parser = {0};
+    (void)index;
+    (void)fixture;
+    parser.lexer = (struct lexer){source, sizeof source - 1, 7, {0, 1, 1}};
+    CHECK(parser_advance(&parser) == PARSER_SUCCESS);
+
+    /* Act */
+    enum parser_status status = parser_advance(&parser);
+
+    /* Assert */
+    CHECK(status == PARSER_LEXICAL_ERROR);
+    CHECK(parser.current_token.type == TOKEN_IDENTIFIER);
+    CHECK(parser.lexer_diagnostic.kind == LEXER_ERROR_INVALID_BYTE);
+    CHECK(parser.lexer_diagnostic.span.start.line == 2);
+    CHECK(parser.lexer_diagnostic.span.start.column == 4);
+    CHECK(parser.lexer_diagnostic.span.end.offset == 6);
+}
+
 static void enumerate(TestRunner *runner)
 {
     size_t i;
+    test_case(runner, "parser.advance_", "nul_comment", advance_nul, 0);
     for (i = 0; i < COUNT(parser_peek_cases); ++i)
         test_case(runner, "parser.peek_", parser_peek_cases[i].name, run_peek, i);
     for (i = 0; i < COUNT(parser_advance_cases); ++i)

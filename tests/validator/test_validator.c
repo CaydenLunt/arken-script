@@ -13,13 +13,19 @@
         }                                                                                          \
     } while (0)
 
-static void check_source(const char *text, bool valid, size_t line, size_t column)
+#define check_source(text, valid, line, column)                                                    \
+    check_bytes(text, sizeof(text) - 1, valid, line, column, NULL)
+#define CHECK_NUL(text, line, column)                                                              \
+    check_bytes(text, sizeof(text) - 1, false, line, column, "unexpected NUL byte")
+
+static void check_bytes(const char *text, size_t length, bool valid, size_t line, size_t column,
+                        const char *message)
 {
     /* Arrange */
     FILE *source = tmpfile();
     ValidatorDiagnostic diagnostic;
     CHECK(source != NULL);
-    CHECK(fwrite(text, 1, strlen(text), source) == strlen(text));
+    CHECK(fwrite(text, 1, length, source) == length);
     rewind(source);
     /* Act */
     bool result = validator_validate(source, &diagnostic);
@@ -35,6 +41,8 @@ static void check_source(const char *text, bool valid, size_t line, size_t colum
         CHECK(diagnostic.message != NULL);
         CHECK(diagnostic.line == line && diagnostic.column == column);
     }
+    if (message != NULL)
+        CHECK(strcmp(diagnostic.message, message) == 0);
     CHECK(fclose(source) == 0);
 }
 
@@ -42,6 +50,16 @@ static void run(size_t index, const char *name, const char *fixture)
 {
     (void)index;
     (void)name;
+    CHECK_NUL("// x\0y\n", 1, 5);
+    CHECK_NUL("/*\nx\0*/", 2, 2);
+    CHECK_NUL("/* x\0", 1, 5);
+    CHECK_NUL("\0", 1, 1);
+    CHECK_NUL("void f() {}\0", 1, 12);
+    CHECK_NUL("void\0f() {}", 1, 5);
+    CHECK_NUL(" \t\0 ", 1, 3);
+    CHECK_NUL("\n\0\0", 2, 1);
+    check_source("// \\0", true, 0, 0);
+    check_bytes("@\0", 2, false, 1, 1, "expected function return type");
     static const char *invalid[] = {
         "void () {}",    "void f(type) {}",   "void f(type x,) {}", "void f(type x type y) {}",
         "void f[] {}",   "void f() {]}",      "void f() {} }",      "void f() {return 1;}",
