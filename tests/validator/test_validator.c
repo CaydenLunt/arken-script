@@ -119,6 +119,8 @@ static void buffering(size_t index, const char *name, const char *fixture)
     }
 #if defined(__GLIBC__)
     check_failure("", 0, 1, 1);
+    check_failure("(", 1, 1, 2);
+    check_failure("/*abc", 5, 1, 6);
     check_failure("/*\r\n\tX", 6, 2, 3);
     check_failure("\"abc", 4, 1, 5);
     check_failure("void f(){", 9, 1, 10);
