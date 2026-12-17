@@ -50,6 +50,9 @@ static void run(size_t index, const char *name, const char *fixture)
 {
     (void)index;
     (void)name;
+    check_source("class import(bool while){return/*x*/;}//tail", true, 0, 0);
+    check_source("void f(){\r\n//end", false, 2, 6);
+    check_bytes("void @", 6, false, 1, 6, "expected function name");
     CHECK_NUL("// x\0y\n", 1, 5);
     CHECK_NUL("/*\nx\0*/", 2, 2);
     CHECK_NUL("/* x\0", 1, 5);

@@ -63,10 +63,12 @@ compile "$build/linked_list_api_tests.exe" \
     "$tests_dir/linked_list/test_linked_list_api.c" "$production"
 compile "$build/validator_tests.exe" \
     "$tests_dir/validator/test_validator.c" \
-    "$tests_dir/../compiler/frontend/validator/validator.c" "$production"
+    "$tests_dir/../compiler/frontend/validator/validator.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c" "$production"
 compile "$build/delimiter_tests.exe" \
     "$tests_dir/validator/test_delimiters.c" \
-    "$tests_dir/../compiler/frontend/validator/validator.c" "$production"
+    "$tests_dir/../compiler/frontend/validator/validator.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c" "$production"
 
 failed=()
 passed=0

@@ -28,8 +28,10 @@ function. Thus the placeholder types and repeated function names in the example
 are accepted syntactically, without asserting semantic validity.
 
 `validator_validate` reads a caller-owned stream and returns the first diagnostic.
-It streams input without allocating tokens or loading the entire file, and uses
-no recursion. The grammar has fixed delimiter depth, so it does not require the
+Both checks buffer the remaining stream before validation, even on early
+syntax errors. This uses O(input length) memory and supports non-seekable
+streams. Allocation failure reports `out of memory reading source` at 1:1.
+Neither check uses recursion. The grammar has fixed delimiter depth, so it does not require the
 linked-list stack. The existing linked-list implementation is unchanged.
 
 Both validators report `unexpected NUL byte` at the first raw zero byte reached
@@ -37,10 +39,11 @@ in valid input, including skipped comments and, for delimiter checks, quoted
 text and escapes (AS-LEX-002). An earlier syntax error takes precedence.
 Textual `\0` contains no raw zero byte. Neither validator decodes escapes.
 
-This validator retains its own streaming scanner. The separate
-[lexer module](../lexer/README.md) provides `lexer_peek`, `lexer_advance`, `lexer_match`, and
-`lexer_peek_n_ahead`, plus whitespace classification and skipping; the validator
-does not call these helpers.
+Both checks use the [shared lexer](../lexer/README.md) and take diagnostic
+positions from token or error spans (AS-LEX-005, AS-LEX-009, AS-LEX-010).
+Function mode leaves quotes unsupported so syntax errors point at the opening
+quote. The validator accepts classified keywords other than `void` and `return`
+in identifier positions to preserve the experimental grammar.
 
 ## Delimiter validation
 
@@ -81,7 +84,7 @@ bash tests/run-tests.sh
 ```
 
 The validator is a reusable component with no standalone executable or `main.c`.
-The runner builds the C test programs linked directly with `validator.c` and
+The runner builds the C test programs linked directly with `lexer.c`, `validator.c` and
 `linked_list.c`. It supplies `braces.ark` to `test_validator.c` and `example.ark`
 to `test_delimiters.c` as path arguments. Each test opens its file, passes the
 stream to the appropriate validator function, checks the result, and closes it.

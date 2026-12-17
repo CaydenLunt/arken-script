@@ -3,8 +3,12 @@
 The lexer implements identifiers, all active and inactive reserved keywords,
 decimal integers/floats, quoted strings/characters, operators/punctuation,
 whitespace and comments from approved [RFC 0002](../../../rfc/ARK-RFC-0002.md).
-The validator still
-uses its independent experimental scanner; no parser integration is claimed.
+The parser uses strict `lexer_next_token`. Both experimental validators use
+the same implementation via `lexer_next_in_mode`. Their compatibility modes
+share trivia, identifier, keyword, punctuation and span handling. They consume
+digits and unsupported bytes as individual unknown tokens, reject raw NUL,
+and tolerate other arbitrary bytes in comments. Only delimiter mode scans
+opaque quoted text. These modes cannot establish RFC lexical conformance.
 
 Raw byte helpers expose 0x00 and 0xFF as bytes distinct from EOF.
 `lexer_next_token` rejects both as `LEXER_ERROR_INVALID_BYTE` even in

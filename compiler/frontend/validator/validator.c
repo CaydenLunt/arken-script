@@ -1,22 +1,13 @@
 #include "validator.h"
 #include "linked_list.h"
-
-enum
-{
-    TOKEN_END = 256,
-    TOKEN_NAME,
-    TOKEN_RETURN,
-    TOKEN_VOID,
-    TOKEN_ERROR
-};
+#include "../lexer/lexer.h"
+#include <stdlib.h>
 
 typedef struct Parser
 {
-    FILE *source;
-    int current;
-    size_t line, column;
-    int token;
-    size_t token_line, token_column;
+    struct lexer lexer;
+    struct token token;
+    enum lexer_mode mode;
     ValidatorDiagnostic *diagnostic;
 } Parser;
 
@@ -31,146 +22,51 @@ static bool fail_at(Parser *parser, size_t line, size_t column, const char *mess
     return false;
 }
 
-/* Check the current byte before consuming it. Lookahead may follow an earlier syntax error. */
-static bool has_source_byte(Parser *parser)
-{
-    if (parser->current == '\0')
-    {
-        return fail_at(parser, parser->line, parser->column, "unexpected NUL byte");
-    }
-    return parser->current != EOF;
-}
-
-static void advance(Parser *parser)
-{
-    if (parser->current == '\n')
-    {
-        ++parser->line;
-        parser->column = 1;
-    }
-    else
-    {
-        ++parser->column;
-    }
-    parser->current = fgetc(parser->source);
-}
-
-static bool name_start(int ch)
-{
-    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
-}
-
-static bool name_part(int ch)
-{
-    return name_start(ch) || (ch >= '0' && ch <= '9');
-}
-
 static void next_token(Parser *parser)
 {
-    for (;;)
+    struct lexer_diagnostic error;
+    int status = lexer_next_in_mode(&parser->lexer, &parser->token, &error, parser->mode);
+    if (status == 0 || status == EOF)
+        return;
+
+    struct source_position at = parser->lexer.position;
+    const char *message = "source position overflow";
+    if (status == LEXER_LEXICAL_ERROR)
     {
-        while (parser->current == ' ' || parser->current == '\t' || parser->current == '\r' ||
-               parser->current == '\n' || parser->current == '\f' || parser->current == '\v')
+        at = error.span.start;
+        switch (error.kind)
         {
-            advance(parser);
-        }
-        parser->token_line = parser->line;
-        parser->token_column = parser->column;
-        if (parser->current != '/')
-        {
+        case LEXER_ERROR_INVALID_BYTE:
+            message = "unexpected NUL byte";
             break;
-        }
-        advance(parser);
-        if (parser->current == '/')
-        {
-            while (parser->current != '\n' && has_source_byte(parser))
-            {
-                advance(parser);
-            }
-        }
-        else if (parser->current == '*')
-        {
-            bool closed = false;
-            advance(parser);
-            while (has_source_byte(parser))
-            {
-                if (parser->current == '*')
-                {
-                    advance(parser);
-                    if (parser->current == '/')
-                    {
-                        advance(parser);
-                        closed = true;
-                        break;
-                    }
-                }
-                else
-                {
-                    advance(parser);
-                }
-            }
-            if (!closed)
-            {
-                fail_at(parser, parser->token_line, parser->token_column,
-                        ferror(parser->source) ? "source read failed"
-                                               : "unterminated block comment");
-                parser->token = TOKEN_ERROR;
-                return;
-            }
-        }
-        else
-        {
-            fail_at(parser, parser->token_line, parser->token_column,
-                    "unexpected '/' in function syntax");
-            parser->token = TOKEN_ERROR;
-            return;
+        case LEXER_ERROR_UNTERMINATED_COMMENT:
+            message = "unterminated block comment";
+            break;
+        case LEXER_ERROR_UNTERMINATED_LITERAL:
+            message = "unterminated quoted literal";
+            break;
+        default:
+            message = "invalid token";
         }
     }
-    if (!has_source_byte(parser))
-    {
-        parser->token = parser->current == EOF ? TOKEN_END : TOKEN_ERROR;
-        if (ferror(parser->source))
-        {
-            fail_at(parser, parser->line, parser->column, "source read failed");
-            parser->token = TOKEN_ERROR;
-        }
-        return;
-    }
-    if (name_start(parser->current))
-    {
-        /* Saturating length avoids a fixed identifier length limit. */
-        char word[7] = {0};
-        size_t length = 0;
-        do
-        {
-            if (length < sizeof word)
-            {
-                word[length++] = (char)parser->current;
-            }
-            advance(parser);
-        } while (name_part(parser->current));
-        parser->token = TOKEN_NAME;
-        if (length == 6 && word[0] == 'r' && word[1] == 'e' && word[2] == 't' && word[3] == 'u' &&
-            word[4] == 'r' && word[5] == 'n')
-        {
-            parser->token = TOKEN_RETURN;
-        }
-        else if (length == 4 && word[0] == 'v' && word[1] == 'o' && word[2] == 'i' &&
-                 word[3] == 'd')
-        {
-            parser->token = TOKEN_VOID;
-        }
-        return;
-    }
-    parser->token = parser->current;
-    advance(parser);
+    fail_at(parser, at.line, at.column, message);
+    parser->token.type = TOKEN_UNKNOWN;
+    parser->token.span.start = at;
 }
 
-static bool expect(Parser *parser, int token, const char *message)
+/* The prototype reserves only void and return among the lexer keywords. */
+static bool is_name(enum token_type type)
 {
-    if (parser->token != token)
+    return type == TOKEN_IDENTIFIER || (type >= TOKEN_KW_BOOL && type <= TOKEN_RESERVED_IMPORT &&
+                                        type != TOKEN_KW_VOID && type != TOKEN_KW_RETURN);
+}
+
+static bool expect(Parser *parser, enum token_type token, const char *message)
+{
+    if (parser->token.type != token && !(token == TOKEN_IDENTIFIER && is_name(parser->token.type)))
     {
-        return fail_at(parser, parser->token_line, parser->token_column, message);
+        return fail_at(parser, parser->token.span.start.line, parser->token.span.start.column,
+                       message);
     }
     next_token(parser);
     return true;
@@ -178,166 +74,75 @@ static bool expect(Parser *parser, int token, const char *message)
 
 static bool function(Parser *parser)
 {
-    if (parser->token != TOKEN_NAME && parser->token != TOKEN_VOID)
+    if (!is_name(parser->token.type) && parser->token.type != TOKEN_KW_VOID)
     {
-        return fail_at(parser, parser->token_line, parser->token_column,
+        return fail_at(parser, parser->token.span.start.line, parser->token.span.start.column,
                        "expected function return type");
     }
     next_token(parser);
-    if (!expect(parser, TOKEN_NAME, "expected function name") ||
-        !expect(parser, '(', "expected '(' after function name"))
+    if (!expect(parser, TOKEN_IDENTIFIER, "expected function name") ||
+        !expect(parser, TOKEN_LEFT_PAREN, "expected '(' after function name"))
     {
         return false;
     }
-    if (parser->token != ')')
+    if (parser->token.type != TOKEN_RIGHT_PAREN)
     {
         for (;;)
         {
-            if (!expect(parser, TOKEN_NAME, "expected parameter type") ||
-                !expect(parser, TOKEN_NAME, "expected parameter name"))
+            if (!expect(parser, TOKEN_IDENTIFIER, "expected parameter type") ||
+                !expect(parser, TOKEN_IDENTIFIER, "expected parameter name"))
             {
                 return false;
             }
-            if (parser->token != ',')
+            if (parser->token.type != TOKEN_COMMA)
             {
                 break;
             }
             next_token(parser);
         }
     }
-    if (!expect(parser, ')', "expected ')' after parameters") ||
-        !expect(parser, '{', "expected '{' before function body"))
+    if (!expect(parser, TOKEN_RIGHT_PAREN, "expected ')' after parameters") ||
+        !expect(parser, TOKEN_LEFT_BRACE, "expected '{' before function body"))
     {
         return false;
     }
-    while (parser->token == TOKEN_RETURN)
+    while (parser->token.type == TOKEN_KW_RETURN)
     {
         next_token(parser);
-        if (!expect(parser, ';', "expected ';' after return"))
+        if (!expect(parser, TOKEN_SEMICOLON, "expected ';' after return"))
         {
             return false;
         }
     }
-    return expect(parser, '}', "expected '}' or a 'return;' statement");
+    return expect(parser, TOKEN_RIGHT_BRACE, "expected '}' or a 'return;' statement");
 }
 
-bool validator_validate(FILE *source, ValidatorDiagnostic *diagnostic)
+static void check_functions(Parser *parser)
 {
-    Parser parser = {0};
-    if (diagnostic == NULL)
+    next_token(parser);
+    while (!parser->diagnostic->message && parser->token.type != TOKEN_EOF)
     {
-        return false;
+        if (!function(parser))
+            break;
     }
-    diagnostic->line = 0;
-    diagnostic->column = 0;
-    diagnostic->message = NULL;
-    parser.diagnostic = diagnostic;
-    if (source == NULL)
-    {
-        return fail_at(&parser, 1, 1, "source stream is NULL");
-    }
-    parser.source = source;
-    parser.line = 1;
-    parser.column = 1;
-    parser.current = fgetc(source);
-    next_token(&parser);
-    while (parser.token != TOKEN_END)
-    {
-        if (!function(&parser))
-        {
-            return false;
-        }
-    }
-    return diagnostic->message == NULL;
 }
 
-bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic)
+static void check_delimiters(Parser *parser)
 {
-    Parser parser = {0};
     DelimiterNode *stack = NULL;
-    if (diagnostic == NULL)
+    while (!parser->diagnostic->message)
     {
-        return false;
-    }
-    diagnostic->line = 0;
-    diagnostic->column = 0;
-    diagnostic->message = NULL;
-    parser.diagnostic = diagnostic;
-    if (source == NULL)
-    {
-        return fail_at(&parser, 1, 1, "source stream is NULL");
-    }
-    parser.source = source;
-    parser.line = 1;
-    parser.column = 1;
-    parser.current = fgetc(source);
-    while (has_source_byte(&parser) && diagnostic->message == NULL)
-    {
-        int ch = parser.current;
-        size_t line = parser.line, column = parser.column;
-        advance(&parser);
-        if (ch == '/')
-        {
-            if (parser.current == '/')
-            {
-                while (has_source_byte(&parser) && parser.current != '\n')
-                {
-                    advance(&parser);
-                }
-            }
-            else if (parser.current == '*')
-            {
-                bool closed = false;
-                advance(&parser);
-                while (has_source_byte(&parser))
-                {
-                    int previous = parser.current;
-                    advance(&parser);
-                    if (previous == '*' && parser.current == '/')
-                    {
-                        advance(&parser);
-                        closed = true;
-                        break;
-                    }
-                }
-                if (!closed)
-                {
-                    fail_at(&parser, line, column, "unterminated block comment");
-                }
-            }
-        }
-        else if (ch == '\'' || ch == '"')
-        {
-            bool closed = false;
-            while (has_source_byte(&parser) && parser.current != '\n' && parser.current != '\r')
-            {
-                int literal = parser.current;
-                advance(&parser);
-                if (literal == ch)
-                {
-                    closed = true;
-                    break;
-                }
-                if (literal == '\\')
-                {
-                    if (!has_source_byte(&parser) || parser.current == '\n' ||
-                        parser.current == '\r')
-                    {
-                        break;
-                    }
-                    advance(&parser);
-                }
-            }
-            if (!closed)
-            {
-                fail_at(&parser, line, column, "unterminated quoted literal");
-            }
-        }
-        else if (ch == '(' || ch == '[' || ch == '{')
+        next_token(parser);
+        if (parser->diagnostic->message || parser->token.type == TOKEN_EOF)
+            break;
+        int ch = parser->token.value;
+        size_t line = parser->token.span.start.line;
+        size_t column = parser->token.span.start.column;
+        if (ch == '(' || ch == '[' || ch == '{')
         {
             if (!linked_list_push(&stack, (char)ch, line, column))
             {
-                fail_at(&parser, line, column, "out of memory tracking delimiters");
+                fail_at(parser, line, column, "out of memory tracking delimiters");
             }
         }
         else if (ch == ')' || ch == ']' || ch == '}')
@@ -346,11 +151,11 @@ bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic
             const DelimiterNode *opening = linked_list_peek(stack);
             if (opening == NULL)
             {
-                fail_at(&parser, line, column, "unexpected closing delimiter");
+                fail_at(parser, line, column, "unexpected closing delimiter");
             }
             else if (opening->delimiter != expected)
             {
-                fail_at(&parser, line, column, "mismatched closing delimiter");
+                fail_at(parser, line, column, "mismatched closing delimiter");
             }
             else
             {
@@ -358,14 +163,63 @@ bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic
             }
         }
     }
-    if (ferror(source))
-    {
-        fail_at(&parser, parser.line, parser.column, "source read failed");
-    }
     if (stack != NULL)
-    {
-        fail_at(&parser, stack->line, stack->column, "unclosed delimiter");
-    }
+        fail_at(parser, stack->line, stack->column, "unclosed delimiter");
     linked_list_clear(&stack);
+}
+
+static bool validate(FILE *source, ValidatorDiagnostic *diagnostic, enum lexer_mode mode)
+{
+    Parser parser = {0};
+    char *bytes = NULL;
+    size_t capacity = 0, length = 0;
+    if (!diagnostic)
+        return false;
+    *diagnostic = (ValidatorDiagnostic){0};
+    parser.diagnostic = diagnostic;
+    parser.mode = mode;
+    if (!source)
+        return fail_at(&parser, 1, 1, "source stream is NULL");
+
+    /* Read from the current position, including non-seekable streams. */
+    for (;;)
+    {
+        if (length == capacity)
+        {
+            size_t growth = capacity ? capacity : 4096;
+            char *expanded =
+                growth > SIZE_MAX - capacity ? NULL : realloc(bytes, capacity + growth);
+            if (!expanded)
+            {
+                free(bytes);
+                return fail_at(&parser, 1, 1, "out of memory reading source");
+            }
+            bytes = expanded;
+            capacity += growth;
+        }
+        size_t count = fread(bytes + length, 1, capacity - length, source);
+        length += count;
+        if (count == 0)
+            break;
+    }
+    parser.lexer = (struct lexer){bytes, length, 0, {0, 1, 1}};
+    if (mode == LEXER_DELIMITERS)
+        check_delimiters(&parser);
+    else
+        check_functions(&parser);
+    if (ferror(source))
+        fail_at(&parser, parser.lexer.position.line, parser.lexer.position.column,
+                "source read failed");
+    free(bytes);
     return diagnostic->message == NULL;
+}
+
+bool validator_validate(FILE *source, ValidatorDiagnostic *diagnostic)
+{
+    return validate(source, diagnostic, LEXER_FUNCTION_SUBSET);
+}
+
+bool validator_validate_delimiters(FILE *source, ValidatorDiagnostic *diagnostic)
+{
+    return validate(source, diagnostic, LEXER_DELIMITERS);
 }

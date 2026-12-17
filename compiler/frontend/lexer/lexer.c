@@ -178,7 +178,8 @@ static int lexer_byte_error(struct lexer *lexer, struct lexer_diagnostic *diagno
 
 /* Consume at most one comment: 1 consumed, 0 no opener, negative on error.
  * Leave the LF terminating a line comment for the whitespace path. */
-static int lexer_skip_comments(struct lexer *lexer, struct lexer_diagnostic *diagnostic)
+static int lexer_skip_comments(struct lexer *lexer, struct lexer_diagnostic *diagnostic,
+                               bool strict)
 {
     int following;
     int result;
@@ -204,7 +205,7 @@ static int lexer_skip_comments(struct lexer *lexer, struct lexer_diagnostic *dia
             return lexer_report_error(diagnostic, LEXER_ERROR_UNTERMINATED_COMMENT,
                                       lexer->source_id, start, lexer->position);
         }
-        if (!lexer_is_valid_source_byte(character))
+        if (character == 0 || (strict && !lexer_is_valid_source_byte(character)))
             return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_INVALID_BYTE);
         if (following == '/' && character == '\n')
             return 1;
@@ -222,7 +223,7 @@ static int lexer_skip_comments(struct lexer *lexer, struct lexer_diagnostic *dia
     }
 }
 
-static int lexer_skip_trivia(struct lexer *lexer, struct lexer_diagnostic *diagnostic)
+static int lexer_skip_trivia(struct lexer *lexer, struct lexer_diagnostic *diagnostic, bool strict)
 {
     for (;;)
     {
@@ -233,7 +234,7 @@ static int lexer_skip_trivia(struct lexer *lexer, struct lexer_diagnostic *diagn
             if (result < 0)
                 return result;
         }
-        result = lexer_skip_comments(lexer, diagnostic);
+        result = lexer_skip_comments(lexer, diagnostic, strict);
         if (result < 0)
             return result;
         if (result == 0)
@@ -394,7 +395,7 @@ int lexer_decode_escape(int character)
  * Saturate the decoded count at two: only character cardinality needs it.
  * Tokens retain source spelling; decoded bytes never become lexer input. */
 static int lexer_scan_literal(struct lexer *lexer, struct token *token,
-                              struct lexer_diagnostic *diagnostic)
+                              struct lexer_diagnostic *diagnostic, bool strict)
 {
     struct source_position start = lexer->position;
     int quote = lexer_current(lexer);
@@ -408,16 +409,16 @@ static int lexer_scan_literal(struct lexer *lexer, struct token *token,
         if (character == EOF || character == '\r' || character == '\n')
             return lexer_report_error(diagnostic, LEXER_ERROR_UNTERMINATED_LITERAL,
                                       lexer->source_id, start, lexer->position);
-        if (!lexer_is_valid_source_byte(character))
+        if (character == 0 || (strict && !lexer_is_valid_source_byte(character)))
             return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_INVALID_BYTE);
-        if (character < 0x20)
+        if (strict && character < 0x20)
             return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_LITERAL_CONTROL);
         if (character == quote)
         {
             result = lexer_advance_state(lexer);
             if (result < 0)
                 return result;
-            if (quote == '\'' && count != 1)
+            if (strict && quote == '\'' && count != 1)
                 return lexer_report_error(diagnostic, LEXER_ERROR_CHARACTER_LENGTH,
                                           lexer->source_id, start, lexer->position);
             token->type = quote == '"' ? TOKEN_STRING : TOKEN_CHARACTER;
@@ -430,17 +431,20 @@ static int lexer_scan_literal(struct lexer *lexer, struct token *token,
             if (result < 0)
                 return result;
             character = lexer_current(lexer);
+            if (!strict && (character == EOF || character == '\r' || character == '\n'))
+                return lexer_report_error(diagnostic, LEXER_ERROR_UNTERMINATED_LITERAL,
+                                          lexer->source_id, start, lexer->position);
             if (character == EOF)
                 return lexer_report_error(diagnostic, LEXER_ERROR_DANGLING_ESCAPE, lexer->source_id,
                                           escape, lexer->position);
-            if (!lexer_is_valid_source_byte(character))
+            if (character == 0 || (strict && !lexer_is_valid_source_byte(character)))
                 return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_INVALID_BYTE);
-            if (character < 0x20)
+            if (strict && character < 0x20)
                 return lexer_byte_error(lexer, diagnostic, LEXER_ERROR_LITERAL_CONTROL);
             result = lexer_advance_state(lexer);
             if (result < 0)
                 return result;
-            if (lexer_decode_escape(character) < 0)
+            if (strict && lexer_decode_escape(character) < 0)
                 return lexer_report_error(diagnostic, LEXER_ERROR_UNKNOWN_ESCAPE, lexer->source_id,
                                           escape, lexer->position);
         }
@@ -561,11 +565,18 @@ static int lexer_scan_operator_or_punctuation(struct lexer *lexer, struct token 
 
 int lexer_next_token(struct lexer *lexer, struct token *token, struct lexer_diagnostic *diagnostic)
 {
+    return lexer_next_in_mode(lexer, token, diagnostic, LEXER_STRICT);
+}
+
+int lexer_next_in_mode(struct lexer *lexer, struct token *token,
+                       struct lexer_diagnostic *diagnostic, enum lexer_mode mode)
+{
+    bool strict = mode == LEXER_STRICT;
     struct lexer next;
     struct token output;
     int character;
     int result;
-    if (lexer == NULL)
+    if (lexer == NULL || mode < LEXER_STRICT || mode > LEXER_DELIMITERS)
         return LEXER_INVALID_ARGUMENT;
     if (lexer->source == NULL)
         return LEXER_INVALID_SOURCE;
@@ -577,11 +588,11 @@ int lexer_next_token(struct lexer *lexer, struct token *token, struct lexer_diag
         return LEXER_INVALID_ARGUMENT;
 
     next = *lexer;
-    result = lexer_skip_trivia(&next, diagnostic);
+    result = lexer_skip_trivia(&next, diagnostic, strict);
     if (result < 0)
         return result;
     character = lexer_current(&next);
-    if (character != EOF && !lexer_is_valid_source_byte(character))
+    if (character == 0 || (strict && character != EOF && !lexer_is_valid_source_byte(character)))
         return lexer_byte_error(&next, diagnostic, LEXER_ERROR_INVALID_BYTE);
     output.span.source_id = next.source_id;
     output.span.start = next.position;
@@ -593,12 +604,20 @@ int lexer_next_token(struct lexer *lexer, struct token *token, struct lexer_diag
     }
     else if (lexer_is_identifier_start(character))
         result = lexer_scan_identifier(&next, &output);
-    else if (lexer_is_digit(character))
+    else if (strict && lexer_is_digit(character))
         result = lexer_scan_number(&next, &output, diagnostic);
-    else if (character == '"' || character == '\'')
-        result = lexer_scan_literal(&next, &output, diagnostic);
+    else if (mode != LEXER_FUNCTION_SUBSET && (character == '"' || character == '\''))
+        result = lexer_scan_literal(&next, &output, diagnostic, strict);
     else
-        result = lexer_scan_operator_or_punctuation(&next, &output, diagnostic);
+    {
+        result = lexer_scan_operator_or_punctuation(&next, &output, strict ? diagnostic : NULL);
+        if (!strict && result == LEXER_LEXICAL_ERROR)
+        {
+            next.position = output.span.start;
+            output.type = TOKEN_UNKNOWN;
+            result = lexer_advance_state(&next);
+        }
+    }
     if (result < 0)
         return result;
     output.span.end = next.position;

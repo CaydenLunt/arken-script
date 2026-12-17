@@ -13,11 +13,11 @@ The implemented frontend components are:
   keywords, decimal numbers, operators/punctuation, comments and exact token/error
   spans under approved RFC 0002, including strings, characters and shared escape
   decoding. The suite contains 266 lexer scenarios.
-- A streaming function-syntax validator for a small experimental grammar.
+- A function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
 
-The validator currently uses its own scanning logic; it does not call the new
-lexer helpers. There is no standalone compiler executable. Ownership checking,
+The parser and both validator checks use the shared lexer.
+There is no standalone compiler executable. Ownership checking,
 native code generation, concurrency, watchdogs, and WireForge integration remain
 design work. Backend and other unresolved architectural choices remain open.
 

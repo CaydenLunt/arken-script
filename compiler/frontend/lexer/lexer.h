@@ -168,4 +168,16 @@ int lexer_decode_escape(int character);
  * must not alias each other or source, and source must provide length bytes.
  * Internal scanners operate only on validated working copies of lexer state. */
 int lexer_next_token(struct lexer *lexer, struct token *token, struct lexer_diagnostic *diagnostic);
+/* Prototype validators share tokenization but accept arbitrary non-NUL
+ * comment bytes. Structural checks also allow opaque quoted contents.
+ * Unsupported input is TOKEN_UNKNOWN, never evidence of valid syntax. */
+enum lexer_mode
+{
+    LEXER_STRICT,
+    LEXER_FUNCTION_SUBSET,
+    LEXER_DELIMITERS
+};
+
+int lexer_next_in_mode(struct lexer *lexer, struct token *token,
+                       struct lexer_diagnostic *diagnostic, enum lexer_mode mode);
 #endif

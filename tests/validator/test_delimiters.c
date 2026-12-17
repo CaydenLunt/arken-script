@@ -42,6 +42,9 @@ static void run(size_t index, const char *name, const char *fixture)
 {
     (void)index;
     (void)name;
+    check("++['ab' \"\\q]\" /*)*/]//{", true, 0, 0);
+    check("(\r\n\"x\\", false, 2, 1);
+    check("/*]*/\n[//)", false, 2, 1);
     CHECK_NUL("// x\0y\n", 1, 5);
     CHECK_NUL("/*\nx\0*/", 2, 2);
     CHECK_NUL("/* x\0", 1, 5);
