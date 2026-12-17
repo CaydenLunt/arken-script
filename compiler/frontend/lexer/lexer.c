@@ -258,25 +258,34 @@ static bool lexer_is_identifier_continue(int character)
     return lexer_is_identifier_start(character) || lexer_is_digit(character);
 }
 
+static const struct
+{
+    const char *spelling;
+    enum token_type type;
+} keywords[] = {{"bool", TOKEN_KW_BOOL},         {"break", TOKEN_KW_BREAK},
+                {"char", TOKEN_KW_CHAR},         {"continue", TOKEN_KW_CONTINUE},
+                {"else", TOKEN_KW_ELSE},         {"false", TOKEN_KW_FALSE},
+                {"float32", TOKEN_KW_FLOAT32},   {"float64", TOKEN_KW_FLOAT64},
+                {"for", TOKEN_KW_FOR},           {"if", TOKEN_KW_IF},
+                {"int8", TOKEN_KW_INT8},         {"int16", TOKEN_KW_INT16},
+                {"int32", TOKEN_KW_INT32},       {"int64", TOKEN_KW_INT64},
+                {"return", TOKEN_KW_RETURN},     {"string", TOKEN_KW_STRING},
+                {"true", TOKEN_KW_TRUE},         {"uint8", TOKEN_KW_UINT8},
+                {"uint16", TOKEN_KW_UINT16},     {"uint32", TOKEN_KW_UINT32},
+                {"uint64", TOKEN_KW_UINT64},     {"var", TOKEN_KW_VAR},
+                {"void", TOKEN_KW_VOID},         {"while", TOKEN_KW_WHILE},
+                {"class", TOKEN_RESERVED_CLASS}, {"import", TOKEN_RESERVED_IMPORT}};
+
+bool lexer_is_keyword(enum token_type type)
+{
+    for (size_t i = 0; i < sizeof keywords / sizeof keywords[0]; ++i)
+        if (keywords[i].type == type)
+            return true;
+    return false;
+}
+
 static enum token_type lexer_classify_keyword(const char *spelling, size_t length)
 {
-    static const struct
-    {
-        const char *spelling;
-        enum token_type type;
-    } keywords[] = {{"bool", TOKEN_KW_BOOL},         {"break", TOKEN_KW_BREAK},
-                    {"char", TOKEN_KW_CHAR},         {"continue", TOKEN_KW_CONTINUE},
-                    {"else", TOKEN_KW_ELSE},         {"false", TOKEN_KW_FALSE},
-                    {"float32", TOKEN_KW_FLOAT32},   {"float64", TOKEN_KW_FLOAT64},
-                    {"for", TOKEN_KW_FOR},           {"if", TOKEN_KW_IF},
-                    {"int8", TOKEN_KW_INT8},         {"int16", TOKEN_KW_INT16},
-                    {"int32", TOKEN_KW_INT32},       {"int64", TOKEN_KW_INT64},
-                    {"return", TOKEN_KW_RETURN},     {"string", TOKEN_KW_STRING},
-                    {"true", TOKEN_KW_TRUE},         {"uint8", TOKEN_KW_UINT8},
-                    {"uint16", TOKEN_KW_UINT16},     {"uint32", TOKEN_KW_UINT32},
-                    {"uint64", TOKEN_KW_UINT64},     {"var", TOKEN_KW_VAR},
-                    {"void", TOKEN_KW_VOID},         {"while", TOKEN_KW_WHILE},
-                    {"class", TOKEN_RESERVED_CLASS}, {"import", TOKEN_RESERVED_IMPORT}};
     size_t index;
     for (index = 0; index < sizeof keywords / sizeof keywords[0]; ++index)
     {

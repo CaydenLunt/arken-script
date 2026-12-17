@@ -89,6 +89,9 @@ enum token_type
     TOKEN_RESERVED_CLASS,
     TOKEN_RESERVED_IMPORT
 };
+/* Includes both active and reserved keywords. */
+bool lexer_is_keyword(enum token_type type);
+
 struct token
 {
     enum token_type type;

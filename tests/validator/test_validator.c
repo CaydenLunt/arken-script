@@ -1,4 +1,8 @@
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
 #include "../test_runner.h"
+#include <errno.h>
 #include "../../compiler/frontend/validator/validator.h"
 #include <stdlib.h>
 #include <string.h>
@@ -46,6 +50,86 @@ static void check_bytes(const char *text, size_t length, bool valid, size_t line
     CHECK(fclose(source) == 0);
 }
 
+#if defined(__GLIBC__)
+/* Non-seekable stream that returns the prefix, then fails instead of EOF. */
+typedef struct
+{
+    const char *data;
+    size_t remaining;
+    int failures;
+} FaultStream;
+
+static ssize_t read_prefix(void *cookie, char *buffer, size_t size)
+{
+    FaultStream *stream = cookie;
+    if (!stream->remaining)
+    {
+        ++stream->failures;
+        errno = EIO;
+        return -1;
+    }
+    if (size > stream->remaining)
+        size = stream->remaining;
+    memcpy(buffer, stream->data, size);
+    stream->data += size;
+    stream->remaining -= size;
+    return (ssize_t)size;
+}
+
+static void check_failure(const char *prefix, size_t length, size_t line, size_t column)
+{
+    for (int structural = 0; structural < 2; ++structural)
+    {
+        FaultStream stream = {prefix, length, 0};
+        cookie_io_functions_t functions = {.read = read_prefix};
+        FILE *source = fopencookie(&stream, "r", functions);
+        ValidatorDiagnostic diagnostic;
+        CHECK(source != NULL);
+
+        bool valid = structural ? validator_validate_delimiters(source, &diagnostic)
+                                : validator_validate(source, &diagnostic);
+
+        CHECK(!valid && diagnostic.message != NULL);
+        CHECK(strcmp(diagnostic.message, "source read failed") == 0);
+        CHECK(diagnostic.line == line && diagnostic.column == column);
+        CHECK(ferror(source) && stream.failures == 1);
+        CHECK(fclose(source) == 0);
+    }
+}
+#endif
+
+static void buffering(size_t index, const char *name, const char *fixture)
+{
+    (void)index;
+    (void)name;
+    (void)fixture;
+    static const size_t lengths[] = {0, 1, 4095, 4096, 4097, 8191, 8192, 8193};
+    char bytes[8193];
+    memset(bytes, ' ', sizeof bytes);
+    for (size_t i = 0; i < sizeof lengths / sizeof lengths[0]; ++i)
+    {
+        size_t length = lengths[i];
+        check_bytes(bytes, length, true, 0, 0, NULL);
+        if (length)
+        {
+            bytes[length - 1] = 0;
+            check_bytes(bytes, length, false, 1, length, "unexpected NUL byte");
+            bytes[length - 1] = ' ';
+        }
+    }
+#if defined(__GLIBC__)
+    check_failure("", 0, 1, 1);
+    check_failure("/*\r\n\tX", 6, 2, 3);
+    check_failure("\"abc", 4, 1, 5);
+    check_failure("void f(){", 9, 1, 10);
+    check_failure("void f(){}", 10, 1, 11);
+    check_failure("@\0\n", 3, 2, 1);
+    check_failure(bytes, 4096, 1, 4097);
+    bytes[4095] = '\n';
+    check_failure(bytes, 4103, 2, 8);
+#endif
+}
+
 static void run(size_t index, const char *name, const char *fixture)
 {
     (void)index;
@@ -74,6 +158,19 @@ static void run(size_t index, const char *name, const char *fixture)
     check_source("type f(type x, Other y) {return;} void g() {}", true, 0, 0);
     check_source("// } (\r\nvoid /* ignored } */ f() { /* ( */ return; }", true, 0, 0);
     check_source("void f() {return; return;} // end", true, 0, 0);
+    check_source("bool break(char continue,else false,float32 float64,for if,int8 int16,"
+                 "int32 int64,string true,uint8 uint16,uint32 uint64,var while,class import){}",
+                 true, 0, 0);
+    check_source("void return(){}", false, 1, 6);
+    check_source("void f(void x){}", false, 1, 8);
+    check_source("void f(X return){}", false, 1, 10);
+    check_source("void/*x*/f()// /\n{return/**/;}", true, 0, 0);
+    const char *slash = "unexpected '/' in function syntax";
+    check_bytes("/", 1, false, 1, 1, slash);
+    check_bytes("void /", 6, false, 1, 6, slash);
+    check_bytes("void f(/", 8, false, 1, 8, slash);
+    check_bytes("void f(){\r\n\t/", 13, false, 2, 2, slash);
+    check_bytes("void f(){return/;", 17, false, 1, 16, slash);
     check_source("void f() {\nreturn\n}", false, 3, 1);
     check_source("void f() {", false, 1, 11);
     check_source("/* unfinished", false, 1, 1);
@@ -114,6 +211,7 @@ static void run(size_t index, const char *name, const char *fixture)
 static void enumerate(TestRunner *runner)
 {
     test_case(runner, "", "validator.function_syntax", run, 0);
+    test_case(runner, "", "validator.buffering", buffering, 0);
 }
 
 const struct TestSuite test_suite = {enumerate, 1};

@@ -27,12 +27,20 @@ check duplicate functions, or require a value when returning from a non-void
 function. Thus the placeholder types and repeated function names in the example
 are accepted syntactically, without asserting semantic validity.
 
-`validator_validate` reads a caller-owned stream and returns the first diagnostic.
-Both checks buffer the remaining stream before validation, even on early
-syntax errors. This uses O(input length) memory and supports non-seekable
-streams. Allocation failure reports `out of memory reading source` at 1:1.
-Neither check uses recursion. The grammar has fixed delimiter depth, so it does not require the
-linked-list stack. The existing linked-list implementation is unchanged.
+Both validators read from the current position of a caller-owned stream.
+They never seek, clear stream errors, or close the stream. They buffer the
+remaining input before validation, including on non-seekable streams.
+At capacity a one-byte read distinguishes EOF from more input. Empty input
+needs no heap buffer. The first byte triggers a 4096-byte allocation, then
+capacity doubles with overflow checks. Each validator frees its buffer on
+every exit. Allocation failure reports `out of memory reading source` at 1:1.
+
+A stream error takes precedence over any syntax, delimiter or lexical error
+in the incomplete prefix. Neither validator tokenizes that prefix. The
+diagnostic `source read failed` points immediately after all bytes received,
+including a partial read. Positions start at 1:1 and only LF starts a new line.
+An error already set on entry is reported at 1:1. Only the failure path
+rescans the prefix to compute the position. Memory usage remains O(input size).
 
 Both validators report `unexpected NUL byte` at the first raw zero byte reached
 in valid input, including skipped comments and, for delimiter checks, quoted
@@ -43,7 +51,10 @@ Both checks use the [shared lexer](../lexer/README.md) and take diagnostic
 positions from token or error spans (AS-LEX-005, AS-LEX-009, AS-LEX-010).
 Function mode leaves quotes unsupported so syntax errors point at the opening
 quote. The validator accepts classified keywords other than `void` and `return`
-in identifier positions to preserve the experimental grammar.
+in identifier positions to preserve the experimental grammar. The lexer
+classifies keyword tokens using its spelling table, independent of enum order.
+Only function validation reports `unexpected '/' in function syntax` at a
+slash token. The lexer consumes comments before this check.
 
 ## Delimiter validation
 
@@ -96,9 +107,8 @@ Use `CC=cl` in Git Bash with a Visual Studio developer environment for MSVC.
 The runner prints the temporary build directory and exits nonzero on a failed
 test or compilation. The existing GitHub Actions workflow runs the same suite.
 
-The [shared test guide](../../../../tests/README.md) describes all 104 reported
-runs, including 92 individually reported lexer scenarios. The two validator
-executables each remain one reported group containing multiple assertions.
+The [shared test guide](../../../../tests/README.md) describes the function,
+buffering and delimiter groups. Stream fault injection runs only on glibc.
 The December 2, 2026 local MSVC and WSL/GCC 13.3.0 runs each passed all 67 runs.
 The expanded 104-run suite, including both validator groups, passed locally
 under MSVC on December 4, 2026.
@@ -110,8 +120,8 @@ under MSVC on December 4, 2026.
 | AS-SYN-002, AS-SYN-003 | Function braces and return semicolons | Positive and negative syntax tests |
 | AS-SYN-007 | Line and block comments | Ignored delimiters in comments; unterminated comment rejection |
 | AS-SYN-009 | Limited standalone functions | Parameters, multiple functions, and repository example |
-| AS-CMP-002, AS-CMP-003 | Streaming tokenization and subset parsing | Valid input and malformed/token boundary cases |
-| AS-CMP-009 | Diagnostic line and column; file identity belongs to the caller | Exact positions checked through the validator API |
+| AS-CMP-002, AS-CMP-003 | Shared tokenization and subset parsing | Valid input and malformed/token boundary cases |
+| AS-CMP-009 | Diagnostic line and column; file identity belongs to the caller | Exact slash and read-error positions through the validator API |
 | AS-VER-003, AS-VER-006 | Direct API tests for this subset and example files | `tests/validator/test_validator.c`, `test_delimiters.c`, and shell runner |
 
 These checks support the grammar/minimal-compiler milestones; they do not establish
@@ -125,7 +135,7 @@ full shell runner passed under Visual Studio 2026 MSVC with C11 and warnings as
 errors, including the actual examples and direct API negative cases. On December 2,
 2026, both validator groups also passed under WSL/GCC 13.3.0 via direct execution
 of `./run-tests.sh` from `tests/`. This local run does not establish remote CI
-status. Read-error injection, fuzzing,
+status. In those historical runs, read-error injection, fuzzing,
 and exhaustive resource-boundary testing are not included.
 
 Delimiter-validation tests likewise failed against a rejecting stub before implementation.

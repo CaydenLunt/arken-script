@@ -107,12 +107,13 @@ full-language conformance.
 | Linked-list adapter | 9 | Individually selected list cases |
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
+| Validator buffering | 1 | Capacity boundaries and embedded NUL, plus stream errors on glibc |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
 | Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
 | Parser | 14 | 3 peek cases and 11 advance cases |
-| Total | 292 | Reported runs, not number of assertions |
+| Total | 293 | Reported runs, not number of assertions |
 
-Both validator groups write explicit byte lengths, including embedded NUL,
+The validator groups write explicit byte lengths, including embedded NUL,
 and check the first diagnostic and its byte position. The delimiter group
 also covers quoted and escaped bytes. The parser checks propagation of a
 multiline comment byte error without replacing the current token (AS-LEX-002).
@@ -123,7 +124,14 @@ check token access, advancement, EOF, lexical diagnostics and invalid state
 
 The shell runner discovers every suite's case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.
-The validator and direct API executables each remain one reported group.
+The function validator executable also reports `validator.buffering`.
+It checks lengths 0, 1 and both sides of the 4096 and 8192 byte boundaries,
+including exact fits. On glibc, non-seekable `fopencookie` streams inject
+I/O errors before data, inside comments and literals, after an opener or
+complete function, and during partial reads. Both APIs must report the
+first missing byte without retrying the failed read. Other platforms run
+the portable boundary checks only. The function syntax group checks all
+keyword spellings and standalone slash diagnostics.
 
 Each executable links [test_runner.c](test_runner.c) for its entry point.
 Include [test_runner.h](test_runner.h) in the suite and define `test_suite`

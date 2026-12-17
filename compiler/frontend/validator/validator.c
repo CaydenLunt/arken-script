@@ -26,6 +26,12 @@ static void next_token(Parser *parser)
 {
     struct lexer_diagnostic error;
     int status = lexer_next_in_mode(&parser->lexer, &parser->token, &error, parser->mode);
+    if (status == 0 && parser->mode == LEXER_FUNCTION_SUBSET && parser->token.type == TOKEN_SLASH)
+    {
+        struct source_position slash = parser->token.span.start;
+        fail_at(parser, slash.line, slash.column, "unexpected '/' in function syntax");
+        return;
+    }
     if (status == 0 || status == EOF)
         return;
 
@@ -57,8 +63,8 @@ static void next_token(Parser *parser)
 /* The prototype reserves only void and return among the lexer keywords. */
 static bool is_name(enum token_type type)
 {
-    return type == TOKEN_IDENTIFIER || (type >= TOKEN_KW_BOOL && type <= TOKEN_RESERVED_IMPORT &&
-                                        type != TOKEN_KW_VOID && type != TOKEN_KW_RETURN);
+    return type == TOKEN_IDENTIFIER ||
+           (lexer_is_keyword(type) && type != TOKEN_KW_VOID && type != TOKEN_KW_RETURN);
 }
 
 static bool expect(Parser *parser, enum token_type token, const char *message)
@@ -182,10 +188,14 @@ static bool validate(FILE *source, ValidatorDiagnostic *diagnostic, enum lexer_m
         return fail_at(&parser, 1, 1, "source stream is NULL");
 
     /* Read from the current position, including non-seekable streams. */
-    for (;;)
+    while (!ferror(source))
     {
         if (length == capacity)
         {
+            /* Probe before growing, including the initial empty buffer. */
+            int byte = fgetc(source);
+            if (byte == EOF)
+                break;
             size_t growth = capacity ? capacity : 4096;
             char *expanded =
                 growth > SIZE_MAX - capacity ? NULL : realloc(bytes, capacity + growth);
@@ -196,20 +206,36 @@ static bool validate(FILE *source, ValidatorDiagnostic *diagnostic, enum lexer_m
             }
             bytes = expanded;
             capacity += growth;
+            bytes[length++] = (char)byte;
         }
         size_t count = fread(bytes + length, 1, capacity - length, source);
         length += count;
-        if (count == 0)
+        if (ferror(source) || count == 0)
             break;
     }
-    parser.lexer = (struct lexer){bytes, length, 0, {0, 1, 1}};
+    if (ferror(source))
+    {
+        /* Only failed reads need a second pass to locate the first missing byte. */
+        size_t line = 1, column = 1;
+        for (size_t i = 0; i < length; ++i)
+        {
+            if (bytes[i] == '\n')
+            {
+                ++line;
+                column = 1;
+            }
+            else
+                ++column;
+        }
+        free(bytes);
+        return fail_at(&parser, line, column, "source read failed");
+    }
+    parser.lexer = (struct lexer){bytes ? bytes : "", length, 0, {0, 1, 1}};
     if (mode == LEXER_DELIMITERS)
         check_delimiters(&parser);
     else
         check_functions(&parser);
-    if (ferror(source))
-        fail_at(&parser, parser.lexer.position.line, parser.lexer.position.column,
-                "source read failed");
+
     free(bytes);
     return diagnostic->message == NULL;
 }
