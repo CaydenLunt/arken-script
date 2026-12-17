@@ -80,20 +80,19 @@ bash tests/run-tests.sh
 
 Invoking Bash explicitly alone does not remove CR characters in the script body.
 
-## Optional validator compatibility check
+## Seeded validator checks
 
-Run `bash tests/validator/run-differential.sh` on Linux with glibc, a C11 compiler
-and Git history containing `6e5215067d10047e1c8a3983329d6f22713b6457`.
-The normal suite needs no historical checkout. This check builds the old scanner
-against the current validator header and delimiter stack. It compares acceptance,
-diagnostic text and one-based positions on 100,000 generated inputs per validator
-(glibc rand, seed 20, 1–30 bytes including possible NULs). It prints up to three
-examples per validator in hex and exits unsuccessfully on any difference.
+The normal C suite runs `validator.random_functions` (seed 20) and
+`validator.random_delimiters` (seed 21). Each group uses xorshift32 to
+generate 100,000 fixed-size 96-byte records and validates each twice.
+Failures print the zero-based case number and input in hex.
 
-This is a compatibility check for the prototype (AS-VER-003), not a grammar oracle.
-Review intended grammar changes before updating the reference. Injected I/O errors
-are checked separately by `validator.buffering` because their behavior intentionally
-changed after the reference revision.
+Generated valid and malformed examples check expected acceptance or the
+exact error and byte position. Cases include unexpected slashes, missing
+semicolons, embedded NUL, nested delimiters, mismatches and delimiters
+inside comments and quotes. Arbitrary inputs check repeatability and
+diagnostic bounds, including EOF. These AS-VER-003 tests use standard C
+and require no Git history.
 
 ## Latest C verification
 
@@ -126,7 +125,8 @@ full-language conformance.
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
 | Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
 | Parser | 14 | 3 peek cases and 11 advance cases |
-| Total | 293 | Reported runs, not number of assertions |
+| Seeded validators | 2 | 100,000 generated inputs each for functions and delimiters |
+| Total | 295 | Reported runs, not number of assertions |
 
 The validator groups write explicit byte lengths, including embedded NUL,
 and check the first diagnostic and its byte position. The delimiter group
