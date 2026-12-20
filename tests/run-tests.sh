@@ -51,6 +51,11 @@ compile() {
 printf 'Building tests...\n'
 compile "$build/parser_tests.exe" \
     "$tests_dir/parser/test_parser.c" \
+    "$tests_dir/../compiler/frontend/ast/ast.c" \
+    "$tests_dir/../compiler/frontend/parser/parser.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c"
+compile "$build/ast_allocation_tests.exe" \
+    "$tests_dir/parser/test_ast_allocation.c" \
     "$tests_dir/../compiler/frontend/parser/parser.c" \
     "$tests_dir/../compiler/frontend/lexer/lexer.c"
 compile "$build/lexer_tests.exe" \
@@ -162,6 +167,8 @@ run_suite "$build/lexer_tests.exe"
 section 'Parser'
 printf '  test_parser.c\n'
 run_suite "$build/parser_tests.exe"
+printf '\n  test_ast_allocation.c\n'
+run_suite "$build/ast_allocation_tests.exe"
 printf '\n============================================================\n'
 printf 'Test runs: %s passed, %s failed\n' "$passed" "${#failed[@]}"
 if ((${#failed[@]})); then

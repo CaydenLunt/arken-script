@@ -148,9 +148,9 @@ full-language conformance.
 | Validator allocation | 1 | Initial buffer, buffer growth, first and nested stack nodes |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
 | Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
-| Parser | 14 | 3 peek cases and 11 advance cases |
+| Parser and AST | 32 | 14 cursor cases, 7 leaf kinds, 8 rejection cases, partial tree, storage and allocation failure |
 | Seeded validators | 2 | 100,000 generated inputs each for functions and delimiters |
-| Total | 296 | Reported runs, not number of assertions |
+| Total | 314 | Reported runs, not number of assertions |
 
 The validator groups write explicit byte lengths, including embedded NUL,
 and check the first diagnostic code and byte position (ARK-REV-005).
@@ -165,7 +165,10 @@ multiline comment byte error without replacing the current token (AS-LEX-002).
 
 [Parser tests](parser/test_parser.c) construct parser state directly. They
 check token access, advancement, EOF, lexical diagnostics and invalid state
-(AS-VER-003, AS-VER-009). Initialization and syntax analysis remain untested.
+(AS-VER-003, AS-VER-009). The [leaf parser](../docs/compiler/frontend/parser/README.md)
+cases check spelling spans, snapshot IDs, priming, first errors and cleanup.
+[AST allocation tests](parser/test_ast_allocation.c) replace only the AST
+allocator in a separate executable to fail growth after one successful allocation.
 
 The shell runner discovers every suite's case names through `--list` and runs
 each in its own process. A failed case does not prevent later cases from running.

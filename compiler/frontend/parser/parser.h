@@ -3,7 +3,7 @@
 #ifndef ARKEN_PARSER_H
 #define ARKEN_PARSER_H
 
-#include "../lexer/lexer.h"
+#include "../ast/ast.h"
 
 enum parser_status
 {
@@ -11,7 +11,8 @@ enum parser_status
     PARSER_INVALID_ARGUMENT,
     PARSER_LEXICAL_ERROR,
     PARSER_SYNTAX_ERROR,
-    PARSER_INTERNAL_ERROR
+    PARSER_INTERNAL_ERROR,
+    PARSER_ALLOCATION_ERROR
 };
 
 struct parser
@@ -20,11 +21,20 @@ struct parser
     struct token current_token;
     struct token previous_token;
     struct lexer_diagnostic lexer_diagnostic;
+    bool primed;
+    enum parser_status first_error;
+    struct source_span error_span;
 };
 
 /* NULL for a null parser. EOF is a valid current token. */
 const struct token *parser_peek(const struct parser *parser);
 /* Invalid lexer state (including a null source) is an internal error. */
 enum parser_status parser_advance(struct parser *parser);
+
+/* Zero-initialize the parser, set its lexer and prime once with parser_advance.
+ * Consume one unparenthesized primary. On success the next token (possibly EOF)
+ * is current. On failure no leaf is published and a supplied output is zero.
+ * Source and allocation failures stop the cursor at its first diagnostic. */
+enum parser_status parser_parse_leaf(struct parser *parser, struct ast *tree, ast_id *out);
 
 #endif

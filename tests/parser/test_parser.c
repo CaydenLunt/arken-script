@@ -2,6 +2,7 @@
 #include "../../compiler/frontend/parser/parser.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 #define CHECK(c)                                                                                   \
@@ -145,9 +146,194 @@ static void advance_nul(size_t index, const char *name, const char *fixture)
     CHECK(parser.lexer_diagnostic.span.end.offset == 6);
 }
 
+static void check_span(const char *name, struct source_span span, uint32_t source_id, size_t start,
+                       size_t end, size_t line, size_t column)
+{
+    CHECK(span.source_id == source_id);
+    CHECK(span.start.offset == start && span.end.offset == end);
+    CHECK(span.start.line == line && span.start.column == column);
+    CHECK(span.end.line == line && span.end.column == column + end - start);
+}
+
+static const struct
+{
+    const char *name;
+    const char *input;
+    const char *spelling;
+    enum ast_kind kind;
+    enum token_type next;
+    size_t next_offset;
+} leaves[] = {
+    {"identifier", "alpha/*x*/+", "alpha", AST_IDENTIFIER, TOKEN_PLUS, 10},
+    {"integer", "18446744073709551616,", "18446744073709551616", AST_INTEGER, TOKEN_COMMA, 20},
+    {"float", "12.50e-2", "12.50e-2", AST_FLOAT, TOKEN_EOF, 8},
+    {"string", "\"a\\\"b\\n\" ,", "\"a\\\"b\\n\"", AST_STRING, TOKEN_COMMA, 9},
+    {"character", "'\\n'", "'\\n'", AST_CHARACTER, TOKEN_EOF, 4},
+    {"true", "true // end", "true", AST_TRUE, TOKEN_EOF, 11},
+    {"false", "false+1", "false", AST_FALSE, TOKEN_PLUS, 5},
+};
+
+static void run_leaf(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)fixture;
+    struct parser parser = {0};
+    struct ast tree;
+    ast_init(&tree);
+    const char *input = leaves[index].input;
+    size_t length = strlen(leaves[index].spelling);
+    parser.lexer = (struct lexer){input, strlen(input), UINT32_MAX, {0, 1, 1}};
+    CHECK(parser_advance(&parser) == PARSER_SUCCESS);
+    ast_id id = AST_INVALID_ID;
+
+    /* Act */
+    enum parser_status status = parser_parse_leaf(&parser, &tree, &id);
+
+    /* Assert */
+    CHECK(status == PARSER_SUCCESS && tree.count == 1);
+    CHECK(parser_peek(&parser)->type == leaves[index].next);
+    CHECK(parser.current_token.span.start.offset == leaves[index].next_offset);
+    CHECK(parser.previous_token.span.end.offset == length);
+    const struct ast_node *node = ast_get(&tree, id);
+    CHECK(node && node->kind == leaves[index].kind);
+    check_span(name, node->span, UINT32_MAX, 0, length, 1, 1);
+    CHECK(memcmp(input + node->span.start.offset, leaves[index].spelling, length) == 0);
+    ast_dispose(&tree);
+}
+
+static void storage(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)index;
+    (void)fixture;
+    struct ast tree;
+    ast_init(&tree);
+    ast_dispose(&tree);
+    ast_dispose(&tree);
+    CHECK(!ast_get(&tree, AST_INVALID_ID) && !ast_get(&tree, 1));
+    char first[] = "/*a*/\n  same next";
+    char second[] = "/*a*/\n  same next";
+    struct parser parser = {0};
+    parser.lexer = (struct lexer){first, sizeof first - 1, 0, {0, 1, 1}};
+    CHECK(parser_advance(&parser) == PARSER_SUCCESS);
+    ast_id original, other = AST_INVALID_ID;
+    CHECK(parser_parse_leaf(&parser, &tree, &original) == PARSER_SUCCESS);
+
+    /* Act */
+    CHECK(parser_advance(&parser) == PARSER_SUCCESS);
+    CHECK(parser.current_token.type == TOKEN_EOF);
+    struct lexer lexer = {second, sizeof second - 1, 19, {0, 1, 1}};
+    struct token token;
+    CHECK(lexer_next_token(&lexer, &token, NULL) == 0);
+    size_t capacity = tree.capacity;
+    for (size_t i = 0; i < capacity; ++i)
+        CHECK(ast_add_leaf(&tree, &token, &other) == AST_SUCCESS);
+
+    /* Assert */
+    CHECK(tree.capacity > capacity && original != other);
+    CHECK(ast_get(&tree, original) && ast_get(&tree, other));
+    check_span(name, ast_get(&tree, original)->span, 0, 8, 12, 2, 3);
+    check_span(name, ast_get(&tree, other)->span, 19, 8, 12, 2, 3);
+    CHECK(!ast_get(&tree, tree.count + 1));
+    ast_dispose(&tree);
+    CHECK(!ast_get(&tree, original));
+}
+
+static const struct
+{
+    const char *name;
+    const char *input;
+    enum parser_status status;
+    size_t start, end;
+} errors[] = {
+    {"empty", "", PARSER_SYNTAX_ERROR, 0, 0},
+    {"trivia_eof", "/*x*/", PARSER_SYNTAX_ERROR, 5, 5},
+    {"reserved", "class @", PARSER_SYNTAX_ERROR, 0, 5},
+    {"keyword", "return", PARSER_SYNTAX_ERROR, 0, 6},
+    {"parenthesis", "(x)", PARSER_SYNTAX_ERROR, 0, 1},
+    {"minus", "-42", PARSER_SYNTAX_ERROR, 0, 1},
+    {"plus", "+42", PARSER_SYNTAX_ERROR, 0, 1},
+    {"bad_next", "abc 1e+", PARSER_LEXICAL_ERROR, 4, 7},
+};
+
+static void run_error(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)fixture;
+    struct parser parser = {0};
+    struct ast tree = {0};
+    const char *input = errors[index].input;
+    parser.lexer = (struct lexer){input, strlen(input), 21, {0, 1, 1}};
+    ast_id id = 99;
+    CHECK(parser_parse_leaf(&parser, &tree, &id) == PARSER_INVALID_ARGUMENT);
+    CHECK(id == AST_INVALID_ID);
+    CHECK(parser_advance(&parser) == PARSER_SUCCESS);
+    struct token before = parser.current_token;
+    if (errors[index].status == PARSER_SYNTAX_ERROR)
+    {
+        id = 99;
+        CHECK(ast_add_leaf(&tree, &before, &id) == AST_UNSUPPORTED_TOKEN);
+        CHECK(id == AST_INVALID_ID && tree.count == 0);
+    }
+    id = 99;
+
+    /* Act */
+    enum parser_status status = parser_parse_leaf(&parser, &tree, &id);
+
+    /* Assert */
+    CHECK(status == errors[index].status && id == AST_INVALID_ID);
+    CHECK(!tree.count && !ast_get(&tree, 1));
+    CHECK(parser.current_token.type == before.type);
+    CHECK(parser.lexer.position.offset == before.span.end.offset);
+    CHECK(parser_advance(&parser) == status);
+    CHECK(parser_parse_leaf(&parser, &tree, &id) == status);
+    check_span(name, parser.error_span, 21, errors[index].start, errors[index].end, 1,
+               errors[index].start + 1);
+    if (status == PARSER_LEXICAL_ERROR)
+    {
+        CHECK(parser.lexer_diagnostic.kind == LEXER_ERROR_MALFORMED_NUMBER);
+        check_span(name, parser.lexer_diagnostic.span, 21, 4, 7, 1, 5);
+    }
+    ast_dispose(&tree);
+}
+
+static void partial_tree(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)index;
+    (void)fixture;
+    static const char input[] = "one two\n/*";
+    struct parser parser = {0};
+    parser.lexer = (struct lexer){input, sizeof input - 1, 12, {0, 1, 1}};
+    struct ast tree = {0};
+    ast_id first, failed;
+    CHECK(parser_advance(&parser) == PARSER_SUCCESS);
+    CHECK(parser_parse_leaf(&parser, &tree, &first) == PARSER_SUCCESS);
+    CHECK(parser.current_token.span.start.offset == 4);
+    failed = first;
+
+    /* Act */
+    enum parser_status status = parser_parse_leaf(&parser, &tree, &failed);
+
+    /* Assert */
+    CHECK(status == PARSER_LEXICAL_ERROR && failed == AST_INVALID_ID);
+    CHECK(parser.lexer_diagnostic.kind == LEXER_ERROR_UNTERMINATED_COMMENT);
+    check_span(name, parser.error_span, 12, 8, 10, 2, 1);
+    check_span(name, parser.current_token.span, 12, 4, 7, 1, 5);
+    CHECK(tree.count == 1 && ast_get(&tree, first) && !ast_get(&tree, first + 1));
+    check_span(name, ast_get(&tree, first)->span, 12, 0, 3, 1, 1);
+    ast_dispose(&tree);
+}
+
 static void enumerate(TestRunner *runner)
 {
     size_t i;
+    test_case(runner, "ast.", "storage", storage, 0);
+    test_case(runner, "parser.", "partial_tree", partial_tree, 0);
+    for (i = 0; i < COUNT(leaves); ++i)
+        test_case(runner, "parser.leaf_", leaves[i].name, run_leaf, i);
+    for (i = 0; i < COUNT(errors); ++i)
+        test_case(runner, "parser.reject_", errors[i].name, run_error, i);
     test_case(runner, "parser.advance_", "nul_comment", advance_nul, 0);
     for (i = 0; i < COUNT(parser_peek_cases); ++i)
         test_case(runner, "parser.peek_", parser_peek_cases[i].name, run_peek, i);
