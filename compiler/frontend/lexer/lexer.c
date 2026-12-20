@@ -1,6 +1,13 @@
 #include "lexer.h"
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
+
+_Static_assert(CHAR_BIT == 8, "Arken lexer requires 8-bit bytes");
+_Static_assert(EOF != LEXER_INVALID_SOURCE && EOF != LEXER_OUT_OF_BOUNDS &&
+                   EOF != LEXER_INVALID_ARGUMENT && EOF != LEXER_LEXICAL_ERROR &&
+                   EOF != LEXER_UNSUPPORTED,
+               "Arken lexer requires EOF distinct from all lexer statuses");
 
 /* Validate pointer arguments in source-first order without dereferencing them. */
 static inline int lexer_validate_arguments(const char *source, const size_t *position)

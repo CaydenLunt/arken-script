@@ -5,6 +5,9 @@
 #include <stddef.h>
 #include "../common/source.h"
 
+/* lexer.c checks that CHAR_BIT is 8 and EOF differs from every status below.
+ * Keep results in int and compare with EOF from <stdio.h>, never a hardcoded -1.
+ * Include any new negative status in the compile-time check. */
 #define LEXER_INVALID_SOURCE (-2)
 #define LEXER_OUT_OF_BOUNDS (-3)
 #define LEXER_INVALID_ARGUMENT (-4)

@@ -14,6 +14,20 @@ Raw byte helpers expose 0x00 and 0xFF as bytes distinct from EOF.
 `lexer_next_token` rejects both as `LEXER_ERROR_INVALID_BYTE` even in
 comments and escapes. The permitted literal escape `\0` decodes to zero.
 
+## Host portability
+
+The C lexer requires 8-bit bytes (`CHAR_BIT == 8`). Converting a source byte
+through `unsigned char` gives an `int` result in 0–255, even on hosts with
+signed `char`. Raw byte access preserves NUL and 0xFF so the strict scanner
+can diagnose them under AS-LEX-002 and AS-LEX-001 respectively.
+
+C guarantees a negative `EOF`, but its value can differ from `-1`. Keep
+results in `int` and compare with `EOF` from `<stdio.h>`. The C11 static
+assertions in `lexer.c` reject other byte widths and any collision between
+`EOF` and `LEXER_INVALID_SOURCE` (-2), `LEXER_OUT_OF_BOUNDS` (-3),
+`LEXER_INVALID_ARGUMENT` (-4), `LEXER_LEXICAL_ERROR` (-5) or the legacy
+`LEXER_UNSUPPORTED` (-6). Other negative values of `EOF` are supported.
+
 ## Stateful token API
 
 ```c
@@ -107,7 +121,7 @@ digit runs and one-byte diagnostics. No allocation or new dependency is needed.
 - `lexer_peek` returns `LEXER_INVALID_SOURCE` for a null source or `EOF` for
   `position >= length` without reading the buffer.
 - Otherwise `lexer_peek` returns `(unsigned char)source[position]` as an `int`.
-  In the tested environment, byte `0xFF` returns 255 rather than EOF. An embedded
+  On supported hosts, byte `0xFF` returns 255. An embedded
   zero byte is returned as zero; it does not terminate the buffer.
 
 - `lexer_advance` takes a pointer to the caller's offset. A non-null `position`
