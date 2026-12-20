@@ -4,6 +4,7 @@
 #include "../test_runner.h"
 #include <errno.h>
 #include "../../compiler/frontend/validator/validator.h"
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -127,6 +128,8 @@ static void buffering(size_t index, const char *name, const char *fixture)
     }
 #if defined(__GLIBC__)
     check_failure("", 0, 1, 1);
+    check_failure("(", 1, 1, 2);
+    check_failure("/*abc", 5, 1, 6);
     check_failure("/*\r\n\tX", 6, 2, 3);
     check_failure("\"abc", 4, 1, 5);
     check_failure("void f(){", 9, 1, 10);
@@ -217,10 +220,162 @@ static void run(size_t index, const char *name, const char *fixture)
     }
 }
 
+/* Use a fixed-width generator so the same seed works across C libraries. */
+static uint32_t random_word(uint32_t *state)
+{
+    uint32_t x = *state;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return *state = x;
+}
+
+enum
+{
+    INPUT_SIZE = 96
+};
+
+static void position_at(const char *bytes, size_t offset, size_t *line, size_t *column)
+{
+    *line = *column = 1;
+    for (size_t i = 0; i < offset; ++i)
+    {
+        if (bytes[i] == '\n')
+        {
+            ++*line;
+            *column = 1;
+        }
+        else
+            ++*column;
+    }
+}
+
+static bool in_bounds(const char *bytes, const ValidatorDiagnostic *error)
+{
+    size_t line = 1, start = 0;
+    for (size_t i = 0; i <= INPUT_SIZE; ++i)
+    {
+        if (i == INPUT_SIZE || bytes[i] == '\n')
+        {
+            if (line == error->line)
+                return error->column > 0 && error->column <= i - start + 1;
+            ++line;
+            start = i + 1;
+        }
+    }
+    return false;
+}
+
+static void randomized(size_t structural, const char *name, const char *fixture)
+{
+    (void)fixture;
+    uint32_t state = structural ? 21u : 20u;
+    bool (*validate)(FILE *, ValidatorDiagnostic *) =
+        structural ? validator_validate_delimiters : validator_validate;
+    FILE *source = tmpfile();
+    CHECK(source != NULL);
+    for (size_t i = 0; i < 100000; ++i)
+    {
+        /* Arrange. Overwrite the complete fixed-size record to avoid stale tails. */
+        char bytes[INPUT_SIZE];
+        memset(bytes, ' ', sizeof bytes);
+        size_t n = random_word(&state) % 17;
+        for (size_t j = 0; j < n; ++j)
+            bytes[j] = " \t\r\n"[random_word(&state) % 4];
+        const char *message = NULL;
+        size_t offset = n;
+        bool arbitrary = i % 5 == 0;
+        if (arbitrary)
+        {
+            static const char alphabet[] = "a(){}*/\n\r\t\\\"'[];:!+-=0, ";
+            for (size_t j = n; j < sizeof bytes; ++j)
+                bytes[j] = alphabet[random_word(&state) % sizeof alphabet]; /* Includes NUL. */
+        }
+        else if (i % 5 == 1)
+        {
+            offset = random_word(&state) % sizeof bytes;
+            bytes[offset] = 0;
+            message = "unexpected NUL byte";
+        }
+        else if (structural)
+        {
+            size_t depth = 1 + random_word(&state) % 24;
+            static const char hidden[] = "/* } */\"[(\"']'// }\n";
+            for (size_t j = 0; j < depth; ++j)
+            {
+                size_t kind = random_word(&state) % 3;
+                bytes[n + j] = "([{"[kind];
+                bytes[n + 2 * depth + sizeof hidden - 2 - j] = ")]}"[kind];
+            }
+            memcpy(bytes + n + depth, hidden, sizeof hidden - 1);
+            if (i % 5 == 2)
+            {
+                offset = n + depth + sizeof hidden - 1;
+                bytes[offset] = bytes[offset] == ')' ? ']' : ')';
+                message = "mismatched closing delimiter";
+            }
+        }
+        else
+        {
+            int count = snprintf(bytes + n, sizeof bytes - n, "void f%u(/*]*/){return;}",
+                                 (unsigned)(random_word(&state) % 1000000));
+            CHECK(count > 0 && (size_t)count < sizeof bytes - n);
+            bytes[n + (size_t)count] = ' ';
+            if (i % 5 == 2)
+            {
+                offset = random_word(&state) % 2 ? n + 5 : n + (size_t)count - 2;
+                bytes[offset] = '/';
+                message = "unexpected '/' in function syntax";
+            }
+            else if (i % 5 == 3)
+            {
+                offset = n + (size_t)count - 1;
+                bytes[offset - 1] = ' ';
+                message = "expected ';' after return";
+            }
+        }
+
+        /* Act */
+        rewind(source);
+        CHECK(fwrite(bytes, 1, sizeof bytes, source) == sizeof bytes);
+        rewind(source);
+        ValidatorDiagnostic a = {0}, b = {0};
+        bool first = validate(source, &a);
+        rewind(source);
+        bool second = validate(source, &b);
+
+        /* Assert determinism and position bounds, including the EOF position. */
+        size_t line, column;
+        position_at(bytes, offset, &line, &column);
+        bool consistent = first == second && a.line == b.line && a.column == b.column &&
+                          (first ? !a.message && !b.message && !a.line && !a.column
+                                 : a.message && b.message && !strcmp(a.message, b.message) &&
+                                       in_bounds(bytes, &a));
+        bool matches = arbitrary || (message ? !first && a.message && !strcmp(message, a.message) &&
+                                                   line == a.line && column == a.column
+                                             : first);
+        if (!consistent || !matches)
+        {
+            fprintf(stderr, "%s case %zu expected %s, got %s at %zu:%zu, hex:", name, i,
+                    arbitrary ? "consistent result"
+                    : message ? message
+                              : "success",
+                    a.message ? a.message : "success", a.line, a.column);
+            for (size_t j = 0; j < sizeof bytes; ++j)
+                fprintf(stderr, " %02x", (unsigned char)bytes[j]);
+            fputc('\n', stderr);
+            exit(EXIT_FAILURE);
+        }
+    }
+    CHECK(fclose(source) == 0);
+}
+
 static void enumerate(TestRunner *runner)
 {
     test_case(runner, "", "validator.function_syntax", run, 0);
     test_case(runner, "", "validator.buffering", buffering, 0);
+    test_case(runner, "", "validator.random_functions", randomized, 0);
+    test_case(runner, "", "validator.random_delimiters", randomized, 1);
 }
 
 const struct TestSuite test_suite = {enumerate, 1};

@@ -80,6 +80,20 @@ bash tests/run-tests.sh
 
 Invoking Bash explicitly alone does not remove CR characters in the script body.
 
+## Seeded validator checks
+
+The normal C suite runs `validator.random_functions` (seed 20) and
+`validator.random_delimiters` (seed 21). Each group uses xorshift32 to
+generate 100,000 fixed-size 96-byte records and validates each twice.
+Failures print the zero-based case number and input in hex.
+
+Generated valid and malformed examples check expected acceptance or the
+exact error and byte position. Cases include unexpected slashes, missing
+semicolons, embedded NUL, nested delimiters, mismatches and delimiters
+inside comments and quotes. Arbitrary inputs check repeatability and
+diagnostic bounds, including EOF. These AS-VER-003 tests use standard C
+and require no Git history.
+
 ## Latest C verification
 
 On December 11, 2026, `CC=cl bash tests/run-tests.sh` passed all 278 runs
@@ -111,7 +125,8 @@ full-language conformance.
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
 | Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
 | Parser | 14 | 3 peek cases and 11 advance cases |
-| Total | 293 | Reported runs, not number of assertions |
+| Seeded validators | 2 | 100,000 generated inputs each for functions and delimiters |
+| Total | 295 | Reported runs, not number of assertions |
 
 The validator groups write explicit byte lengths, including embedded NUL,
 and check the first diagnostic and its byte position. The delimiter group
