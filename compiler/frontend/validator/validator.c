@@ -138,7 +138,8 @@ static void check_functions(Parser *parser)
     }
 }
 
-int validator_format_diagnostic(const ValidatorDiagnostic *diagnostic, char *buffer, size_t capacity)
+int validator_format_diagnostic(const ValidatorDiagnostic *diagnostic, char *buffer,
+                                size_t capacity)
 {
     if (!diagnostic || !diagnostic->message || (!buffer && capacity))
         return -1;
@@ -147,7 +148,8 @@ int validator_format_diagnostic(const ValidatorDiagnostic *diagnostic, char *buf
                         diagnostic->message, diagnostic->actual_closer, diagnostic->expected_closer,
                         diagnostic->opening_line, diagnostic->opening_column);
     if (diagnostic->actual_closer)
-        return snprintf(buffer, capacity, "%s '%c'", diagnostic->message, diagnostic->actual_closer);
+        return snprintf(buffer, capacity, "%s '%c'", diagnostic->message,
+                        diagnostic->actual_closer);
     if (diagnostic->expected_closer)
         return snprintf(buffer, capacity, "%s: expected '%c' for opener at %zu:%zu",
                         diagnostic->message, diagnostic->expected_closer, diagnostic->opening_line,

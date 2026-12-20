@@ -30,7 +30,8 @@ typedef struct ValidatorDiagnostic
 } ValidatorDiagnostic;
 
 /* Like snprintf. Returns -1 for a missing diagnostic or invalid buffer. */
-int validator_format_diagnostic(const ValidatorDiagnostic *diagnostic, char *buffer, size_t capacity);
+int validator_format_diagnostic(const ValidatorDiagnostic *diagnostic, char *buffer,
+                                size_t capacity);
 
 /* Both checks reject raw NUL, including in skipped text, at its one-based
  * byte position. A textual backslash and zero are two source bytes. */
