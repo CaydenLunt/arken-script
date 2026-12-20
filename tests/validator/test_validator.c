@@ -106,7 +106,7 @@ static void check_arguments(bool (*validate)(FILE *, ValidatorDiagnostic *))
 {
     /* Arrange */
     FILE *source = tmpfile();
-    ValidatorDiagnostic diagnostic = {7, 8, "stale", VALIDATOR_DIAG_SYNTAX};
+    ValidatorDiagnostic diagnostic = {7, 8, "stale", VALIDATOR_DIAG_DELIMITER, ')', ']', 3, 4};
     CHECK(source != NULL);
     CHECK(fputs("void f() {}", source) >= 0);
     rewind(source);
@@ -123,6 +123,8 @@ static void check_arguments(bool (*validate)(FILE *, ValidatorDiagnostic *))
     CHECK(diagnostic.code == VALIDATOR_DIAG_IO);
     CHECK(diagnostic.line == 1 && diagnostic.column == 1);
     CHECK(diagnostic.message && strcmp(diagnostic.message, "source stream is NULL") == 0);
+    CHECK(!diagnostic.actual_closer && !diagnostic.expected_closer);
+    CHECK(!diagnostic.opening_line && !diagnostic.opening_column);
 
     /* Reuse the output after an error. */
     CHECK(validate(source, &diagnostic));
