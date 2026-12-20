@@ -92,7 +92,17 @@ CLI and editor adapters can switch on `diagnostic.code` and display the
 borrowed static `message` unchanged. Use a generic error for unknown codes.
 Attach the caller's filename and convert the one-based line and byte column
 relative to the stream's starting position to the editor's coordinate system.
-The validator supplies a point only. The lexer separately exposes error kinds
+For structural errors, use `validator_format_diagnostic(&diagnostic, buffer, capacity)`
+to render the details into caller-owned storage. It follows `snprintf` length and
+truncation rules and returns -1 for a missing message or invalid buffer.
+For `([)]`, the primary position is 1:3 and the formatted message is
+`mismatched closing delimiter: got ')', expected ']' for opener at 1:2`.
+Editors can read `actual_closer`, `expected_closer`, `opening_line` and
+`opening_column` directly. An unexpected closer has no opener or expected closer.
+An unclosed opener has no actual closer and is itself the primary position.
+Absent fields are zero. The static message remains available for existing callers.
+
+The lexer separately exposes error kinds
 and spans. Rebuild C clients because the structure grew. These values are
 local to the validator API pending RFC 0005.
 

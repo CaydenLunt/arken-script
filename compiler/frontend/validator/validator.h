@@ -22,7 +22,16 @@ typedef struct ValidatorDiagnostic
     size_t column;
     const char *message;
     ValidatorDiagnosticCode code;
+    /* Structural errors only. Zero means the corresponding delimiter is absent. */
+    char actual_closer;
+    char expected_closer;
+    size_t opening_line;
+    size_t opening_column;
 } ValidatorDiagnostic;
+
+/* Like snprintf. Returns -1 for a missing diagnostic or invalid buffer. */
+int validator_format_diagnostic(const ValidatorDiagnostic *diagnostic, char *buffer,
+                                size_t capacity);
 
 /* Both checks reject raw NUL, including in skipped text, at its one-based
  * byte position. A textual backslash and zero are two source bytes. */

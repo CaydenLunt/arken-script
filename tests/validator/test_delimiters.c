@@ -35,9 +35,36 @@ static void check_bytes(const char *text, size_t length, ValidatorDiagnosticCode
     CHECK(result == valid);
     CHECK(diagnostic.line == line && diagnostic.column == column);
     CHECK((diagnostic.message == NULL) == valid);
+    if (code != VALIDATOR_DIAG_DELIMITER)
+    {
+        CHECK(!diagnostic.actual_closer && !diagnostic.expected_closer);
+        CHECK(!diagnostic.opening_line && !diagnostic.opening_column);
+    }
     if (message != NULL)
         CHECK(strcmp(diagnostic.message, message) == 0);
     CHECK(fclose(source) == 0);
+}
+
+static void check_detail(const char *text, size_t line, size_t column, const char *expected)
+{
+    /* Arrange */
+    FILE *source = tmpfile();
+    ValidatorDiagnostic diagnostic;
+    char buffer[160];
+    CHECK(source != NULL);
+    CHECK(fputs(text, source) >= 0);
+    rewind(source);
+
+    /* Act */
+    bool valid = validator_validate_delimiters(source, &diagnostic);
+    CHECK(fclose(source) == 0);
+    int length = validator_format_diagnostic(&diagnostic, buffer, sizeof(buffer));
+
+    /* Assert */
+    CHECK(!valid && diagnostic.code == VALIDATOR_DIAG_DELIMITER);
+    CHECK(diagnostic.line == line && diagnostic.column == column);
+    CHECK(length == (int)strlen(expected));
+    CHECK(strcmp(buffer, expected) == 0);
 }
 
 static void run(size_t index, const char *name, const char *fixture)
@@ -71,9 +98,17 @@ static void run(size_t index, const char *name, const char *fixture)
     check("{([])}", VALIDATOR_DIAG_NONE, 0, 0);
     check("a / (b + c); // ([{\n/* } */ \"([{}\" '}'", VALIDATOR_DIAG_NONE, 0, 0);
     check("\"escaped \\\" [\" '\\'' '\\\\'", VALIDATOR_DIAG_NONE, 0, 0);
-    check("([)]", VALIDATOR_DIAG_DELIMITER, 1, 3);
+    check_detail("([)]", 1, 3,
+                 "mismatched closing delimiter: got ')', expected ']' for opener at 1:2");
+    check_detail("(\r\n  {\n]", 3, 1,
+                 "mismatched closing delimiter: got ']', expected '}' for opener at 2:3");
+    check_detail("(}", 1, 2,
+                 "mismatched closing delimiter: got '}', expected ')' for opener at 1:1");
+    check_detail(" ]", 1, 2, "unexpected closing delimiter ']'");
+    check_detail("{\n (", 2, 2, "unclosed delimiter: expected ')' for opener at 2:2");
     check("}\n", VALIDATOR_DIAG_DELIMITER, 1, 1);
     check("\n{", VALIDATOR_DIAG_DELIMITER, 2, 1);
+    check("(/* open", VALIDATOR_DIAG_LEXICAL, 1, 2);
     check("/* open", VALIDATOR_DIAG_LEXICAL, 1, 1);
     check("\"open", VALIDATOR_DIAG_LEXICAL, 1, 1);
     check("'open", VALIDATOR_DIAG_LEXICAL, 1, 1);
