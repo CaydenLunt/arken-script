@@ -102,17 +102,50 @@ static void check_failure(const char *prefix, size_t length, size_t line, size_t
 }
 #endif
 
+static void check_arguments(bool (*validate)(FILE *, ValidatorDiagnostic *))
+{
+    /* Arrange */
+    FILE *source = tmpfile();
+    ValidatorDiagnostic diagnostic = {7, 8, "stale", VALIDATOR_DIAG_SYNTAX};
+    CHECK(source != NULL);
+    CHECK(fputs("void f() {}", source) >= 0);
+    rewind(source);
+
+    /* Act */
+    bool missing_output = validate(source, NULL);
+    long position = ftell(source);
+    bool missing_source = validate(NULL, &diagnostic);
+    bool missing_both = validate(NULL, NULL);
+
+    /* Assert */
+    CHECK(!missing_output && position == 0);
+    CHECK(!missing_source && !missing_both);
+    CHECK(diagnostic.code == VALIDATOR_DIAG_IO);
+    CHECK(diagnostic.line == 1 && diagnostic.column == 1);
+    CHECK(diagnostic.message && strcmp(diagnostic.message, "source stream is NULL") == 0);
+
+    /* Reuse the output after an error. */
+    CHECK(validate(source, &diagnostic));
+    CHECK(diagnostic.code == VALIDATOR_DIAG_NONE && !diagnostic.message);
+    CHECK(!diagnostic.line && !diagnostic.column);
+    CHECK(fclose(source) == 0);
+}
+
 static void buffering(size_t index, const char *name, const char *fixture)
 {
     (void)index;
     (void)name;
     (void)fixture;
-    ValidatorDiagnostic diagnostic;
-    CHECK(!validator_validate(NULL, &diagnostic));
-    CHECK(diagnostic.code == VALIDATOR_DIAG_IO);
-    CHECK(diagnostic.line == 1 && diagnostic.column == 1);
-    CHECK(strcmp(diagnostic.message, "source stream is NULL") == 0);
+    check_arguments(validator_validate);
+    check_arguments(validator_validate_delimiters);
     static const size_t lengths[] = {0, 1, 4095, 4096, 4097, 8191, 8192, 8193};
+    char identifier[5 + 8192 + 4];
+    memcpy(identifier, "void ", 5);
+    memset(identifier + 5, 'a', 8192);
+    memcpy(identifier + 5 + 8192, "(){}", 4);
+    check_bytes(identifier, sizeof identifier, VALIDATOR_DIAG_NONE, 0, 0, NULL);
+    check_bytes(identifier, 5 + 8192, VALIDATOR_DIAG_SYNTAX, 1, 8198,
+                "expected '(' after function name");
     char bytes[8193];
     memset(bytes, ' ', sizeof bytes);
     for (size_t i = 0; i < sizeof lengths / sizeof lengths[0]; ++i)
@@ -158,12 +191,20 @@ static void run(size_t index, const char *name, const char *fixture)
     CHECK_NUL("\n\0\0", 2, 1);
     check_source("// \\0", VALIDATOR_DIAG_NONE, 0, 0);
     check_bytes("@\0", 2, VALIDATOR_DIAG_SYNTAX, 1, 1, "expected function return type");
-    static const char *invalid[] = {
-        "void () {}",    "void f(type) {}",   "void f(type x,) {}", "void f(type x type y) {}",
-        "void f[] {}",   "void f() {]}",      "void f() {} }",      "void f() {return 1;}",
-        "void f() {x;}", "void f() {\"}\";}", "void f() {return}",  "void f() {",
-        "void f()",      "void f() {} junk",  "void return() {}"};
-    size_t i;
+    check_source("void () {}", VALIDATOR_DIAG_SYNTAX, 1, 6);
+    check_source("void f(type) {}", VALIDATOR_DIAG_SYNTAX, 1, 12);
+    check_source("void f(type x,) {}", VALIDATOR_DIAG_SYNTAX, 1, 15);
+    check_source("void f(type x type y) {}", VALIDATOR_DIAG_SYNTAX, 1, 15);
+    check_source("void f[] {}", VALIDATOR_DIAG_SYNTAX, 1, 7);
+    check_source("void f() {]}", VALIDATOR_DIAG_SYNTAX, 1, 11);
+    check_source("void f() {} }", VALIDATOR_DIAG_SYNTAX, 1, 13);
+    check_source("void f() {return 1;}", VALIDATOR_DIAG_SYNTAX, 1, 18);
+    check_source("void f() {x;}", VALIDATOR_DIAG_SYNTAX, 1, 11);
+    check_source("void f() {\"}\";}", VALIDATOR_DIAG_SYNTAX, 1, 11);
+    check_source("void f() {return}", VALIDATOR_DIAG_SYNTAX, 1, 17);
+    check_source("void f()", VALIDATOR_DIAG_SYNTAX, 1, 9);
+    check_source("void f() {} junk", VALIDATOR_DIAG_SYNTAX, 1, 17);
+    check_source("void return() {}", VALIDATOR_DIAG_SYNTAX, 1, 6);
     check_source("", VALIDATOR_DIAG_NONE, 0, 0);
     check_source("void f() {}", VALIDATOR_DIAG_NONE, 0, 0);
     check_source("type f(type x, Other y) {return;} void g() {}", VALIDATOR_DIAG_NONE, 0, 0);
@@ -188,29 +229,7 @@ static void run(size_t index, const char *name, const char *fixture)
     check_source("/* unfinished", VALIDATOR_DIAG_LEXICAL, 1, 1);
     check_source("void f() {}\n@", VALIDATOR_DIAG_SYNTAX, 2, 1);
     check_source("void broken() { return }\n", VALIDATOR_DIAG_SYNTAX, 1, 24);
-    for (i = 0; i < sizeof invalid / sizeof invalid[0]; ++i)
-    {
-        FILE *source = tmpfile();
-        ValidatorDiagnostic diagnostic;
-        CHECK(source != NULL);
-        CHECK(fputs(invalid[i], source) >= 0);
-        rewind(source);
-        CHECK(!validator_validate(source, &diagnostic));
-        CHECK(diagnostic.message != NULL);
-        CHECK(diagnostic.line > 0 && diagnostic.column > 0);
-        CHECK(fclose(source) == 0);
-    }
-    /* Embedded NUL is an invalid byte, not an early end of input. */
-    {
-        FILE *source = tmpfile();
-        ValidatorDiagnostic diagnostic;
-        CHECK(source != NULL);
-        CHECK(fwrite("void f() {}\0}", 1, 13, source) == 13);
-        rewind(source);
-        CHECK(!validator_validate(source, &diagnostic));
-        CHECK(diagnostic.column == 12);
-        CHECK(fclose(source) == 0);
-    }
+    CHECK_NUL("void f() {}\0}", 1, 12);
     {
         FILE *source = fopen(fixture, "rb");
         ValidatorDiagnostic diagnostic;
@@ -284,6 +303,7 @@ static void randomized(size_t structural, const char *name, const char *fixture)
             bytes[j] = " \t\r\n"[random_word(&state) % 4];
         const char *message = NULL;
         size_t offset = n;
+        ValidatorDiagnosticCode expected = VALIDATOR_DIAG_NONE;
         bool arbitrary = i % 5 == 0;
         if (arbitrary)
         {
@@ -295,6 +315,7 @@ static void randomized(size_t structural, const char *name, const char *fixture)
         {
             offset = random_word(&state) % sizeof bytes;
             bytes[offset] = 0;
+            expected = VALIDATOR_DIAG_LEXICAL;
             message = "unexpected NUL byte";
         }
         else if (structural)
@@ -312,6 +333,7 @@ static void randomized(size_t structural, const char *name, const char *fixture)
             {
                 offset = n + depth + sizeof hidden - 1;
                 bytes[offset] = bytes[offset] == ')' ? ']' : ')';
+                expected = VALIDATOR_DIAG_DELIMITER;
                 message = "mismatched closing delimiter";
             }
         }
@@ -325,12 +347,14 @@ static void randomized(size_t structural, const char *name, const char *fixture)
             {
                 offset = random_word(&state) % 2 ? n + 5 : n + (size_t)count - 2;
                 bytes[offset] = '/';
+                expected = VALIDATOR_DIAG_SYNTAX;
                 message = "unexpected '/' in function syntax";
             }
             else if (i % 5 == 3)
             {
                 offset = n + (size_t)count - 1;
                 bytes[offset - 1] = ' ';
+                expected = VALIDATOR_DIAG_SYNTAX;
                 message = "expected ';' after return";
             }
         }
@@ -347,14 +371,16 @@ static void randomized(size_t structural, const char *name, const char *fixture)
         /* Assert determinism and position bounds, including the EOF position. */
         size_t line, column;
         position_at(bytes, offset, &line, &column);
-        bool consistent = first == second && a.line == b.line && a.column == b.column &&
-                          (first ? !a.message && !b.message && !a.line && !a.column
-                                 : a.message && b.message && !strcmp(a.message, b.message) &&
-                                       in_bounds(bytes, &a));
+        bool consistent =
+            first == second && a.code == b.code && (a.code == VALIDATOR_DIAG_NONE) == first &&
+            a.line == b.line && a.column == b.column &&
+            (first
+                 ? !a.message && !b.message && !a.line && !a.column
+                 : a.message && b.message && !strcmp(a.message, b.message) && in_bounds(bytes, &a));
         bool matches = arbitrary || (message ? !first && a.message && !strcmp(message, a.message) &&
                                                    line == a.line && column == a.column
                                              : first);
-        if (!consistent || !matches)
+        if (!consistent || !matches || (!arbitrary && a.code != expected))
         {
             fprintf(stderr, "%s case %zu expected %s, got %s at %zu:%zu, hex:", name, i,
                     arbitrary ? "consistent result"

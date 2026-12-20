@@ -44,6 +44,10 @@ static void run(size_t index, const char *name, const char *fixture)
 {
     (void)index;
     (void)name;
+    check("{[\r\n/* ) */ \"\\\"]\" // }\r\n  )", VALIDATOR_DIAG_DELIMITER, 3, 3);
+    check("(\r\n  [ { } // ]", VALIDATOR_DIAG_DELIMITER, 2, 3);
+    check("{[\r\n  /* ]", VALIDATOR_DIAG_LEXICAL, 2, 3);
+    check("['\\'' \"\\\"]\"]\r\n}", VALIDATOR_DIAG_DELIMITER, 2, 1);
     check("++['ab' \"\\q]\" /*)*/]//{", VALIDATOR_DIAG_NONE, 0, 0);
     check("(\r\n\"x\\", VALIDATOR_DIAG_LEXICAL, 2, 1);
     check("/*]*/\n[//)", VALIDATOR_DIAG_DELIMITER, 2, 1);

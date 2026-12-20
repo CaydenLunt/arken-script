@@ -65,6 +65,9 @@ compile "$build/validator_tests.exe" \
     "$tests_dir/validator/test_validator.c" \
     "$tests_dir/../compiler/frontend/validator/validator.c" \
     "$tests_dir/../compiler/frontend/lexer/lexer.c" "$production"
+compile "$build/allocation_tests.exe" \
+    "$tests_dir/validator/test_allocation.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c"
 compile "$build/delimiter_tests.exe" \
     "$tests_dir/validator/test_delimiters.c" \
     "$tests_dir/../compiler/frontend/validator/validator.c" \
@@ -149,6 +152,8 @@ run_suite "$build/linked_list_api_tests.exe"
 section 'Validator'
 printf '  test_validator.c\n'
 run_suite "$build/validator_tests.exe" "$tests_dir/../compiler/example_files/braces.ark"
+printf '\n  test_allocation.c\n'
+run_suite "$build/allocation_tests.exe"
 printf '\n  test_delimiters.c\n'
 run_suite "$build/delimiter_tests.exe" "$tests_dir/../compiler/example_files/example.ark"
 section 'Lexer'

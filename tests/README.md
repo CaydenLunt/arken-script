@@ -33,6 +33,29 @@ are marked SKIPPED so an old VSIX cannot produce a misleading pass. Any failed
 or skipped stage causes exit code 1; all four passing causes exit code 0.
 Individual suites retain their existing logs and artifact locations.
 
+### Generate a ticket attachment
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-all.ps1 --gen-artifact
+```
+
+The runner prints the path to `artifacts/arken-verification-<UTC timestamp>.html`.
+Open this Git-ignored file in any browser, including offline. Use
+`-GenArtifact` when calling the script directly from a PowerShell prompt.
+
+In the local report, click **Copy artifact title** and paste into GitHub's
+**Artifact title** field. Then click **Copy HTML source** and paste into
+**HTML source**. The copied report includes the full log and excludes the
+buttons and script. If clipboard access is blocked, the report selects the
+text for manual copying with Ctrl+C or Command+C.
+
+The self-contained report includes the commit, working tree state at
+startup, environment, timestamps and four stage results. The embedded log
+captures command output and failure or skip reasons. Review the log
+for local paths before sharing. The report excludes build products and
+separate checks run outside this script. Failed runs still generate evidence
+and return exit code 1. Omit the flag to skip artifact generation.
+
 Verified locally on November 30, 2026: all four stages passed, including 26 C
 runs and six formatter groups. The current CI workflow runs the C shell suite
 and Node formatter tests in separate jobs; this combined command also verifies
@@ -122,15 +145,22 @@ full-language conformance.
 | Linked-list direct API | 1 | Multiple direct API assertions |
 | Function validator | 1 | Example file, valid/invalid syntax, diagnostics |
 | Validator buffering | 1 | Capacity boundaries and embedded NUL, plus stream errors on glibc |
+| Validator allocation | 1 | Initial buffer, buffer growth, first and nested stack nodes |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
 | Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
 | Parser | 14 | 3 peek cases and 11 advance cases |
 | Seeded validators | 2 | 100,000 generated inputs each for functions and delimiters |
-| Total | 295 | Reported runs, not number of assertions |
+| Total | 296 | Reported runs, not number of assertions |
 
 The validator groups write explicit byte lengths, including embedded NUL,
-and check the first diagnostic and its byte position. The delimiter group
-also covers quoted and escaped bytes. The parser checks propagation of a
+and check the first diagnostic code and byte position (ARK-REV-005).
+The delimiter group combines nested openers, escaped quotes, comments and
+CRLF. The buffering group exercises null arguments, diagnostic reuse and
+an 8192-byte function name with both a valid body and premature EOF.
+The isolated `validator.allocation` executable includes the validator and
+linked-list sources with test-only allocator substitutions. It assumes
+4096-byte initial capacity and verifies that cleanup preserves the first
+allocation error. The parser checks propagation of a
 multiline comment byte error without replacing the current token (AS-LEX-002).
 
 [Parser tests](parser/test_parser.c) construct parser state directly. They

@@ -1,4 +1,5 @@
 # Prerequisites
+/artifacts/arken-verification-*
 *.d
 
 # Object files
