@@ -138,6 +138,35 @@ static void check_functions(Parser *parser)
     }
 }
 
+int validator_format_diagnostic(const ValidatorDiagnostic *diagnostic, char *buffer, size_t capacity)
+{
+    if (!diagnostic || !diagnostic->message || (!buffer && capacity))
+        return -1;
+    if (diagnostic->actual_closer && diagnostic->expected_closer)
+        return snprintf(buffer, capacity, "%s: got '%c', expected '%c' for opener at %zu:%zu",
+                        diagnostic->message, diagnostic->actual_closer, diagnostic->expected_closer,
+                        diagnostic->opening_line, diagnostic->opening_column);
+    if (diagnostic->actual_closer)
+        return snprintf(buffer, capacity, "%s '%c'", diagnostic->message, diagnostic->actual_closer);
+    if (diagnostic->expected_closer)
+        return snprintf(buffer, capacity, "%s: expected '%c' for opener at %zu:%zu",
+                        diagnostic->message, diagnostic->expected_closer, diagnostic->opening_line,
+                        diagnostic->opening_column);
+    return snprintf(buffer, capacity, "%s", diagnostic->message);
+}
+
+static char closing_delimiter(char opener)
+{
+    return opener == '(' ? ')' : opener == '[' ? ']' : '}';
+}
+
+static void record_opening(ValidatorDiagnostic *diagnostic, const DelimiterNode *opening)
+{
+    diagnostic->expected_closer = closing_delimiter(opening->delimiter);
+    diagnostic->opening_line = opening->line;
+    diagnostic->opening_column = opening->column;
+}
+
 static void check_delimiters(Parser *parser)
 {
     DelimiterNode *stack = NULL;
@@ -159,17 +188,19 @@ static void check_delimiters(Parser *parser)
         }
         else if (ch == ')' || ch == ']' || ch == '}')
         {
-            char expected = ch == ')' ? '(' : ch == ']' ? '[' : '{';
             const DelimiterNode *opening = linked_list_peek(stack);
             if (opening == NULL)
             {
                 fail_at(parser, VALIDATOR_DIAG_DELIMITER, line, column,
                         "unexpected closing delimiter");
+                parser->diagnostic->actual_closer = (char)ch;
             }
-            else if (opening->delimiter != expected)
+            else if (closing_delimiter(opening->delimiter) != ch)
             {
                 fail_at(parser, VALIDATOR_DIAG_DELIMITER, line, column,
                         "mismatched closing delimiter");
+                parser->diagnostic->actual_closer = (char)ch;
+                record_opening(parser->diagnostic, opening);
             }
             else
             {
@@ -177,8 +208,11 @@ static void check_delimiters(Parser *parser)
             }
         }
     }
-    if (stack != NULL)
+    if (stack != NULL && parser->diagnostic->code == VALIDATOR_DIAG_NONE)
+    {
+        record_opening(parser->diagnostic, stack);
         fail_at(parser, VALIDATOR_DIAG_DELIMITER, stack->line, stack->column, "unclosed delimiter");
+    }
     linked_list_clear(&stack);
 }
 
