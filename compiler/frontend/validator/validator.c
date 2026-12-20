@@ -11,10 +11,12 @@ typedef struct Parser
     ValidatorDiagnostic *diagnostic;
 } Parser;
 
-static bool fail_at(Parser *parser, size_t line, size_t column, const char *message)
+static bool fail_at(Parser *parser, ValidatorDiagnosticCode code, size_t line, size_t column,
+                    const char *message)
 {
-    if (parser->diagnostic->message == NULL)
+    if (parser->diagnostic->code == VALIDATOR_DIAG_NONE)
     {
+        parser->diagnostic->code = code;
         parser->diagnostic->line = line;
         parser->diagnostic->column = column;
         parser->diagnostic->message = message;
@@ -29,16 +31,19 @@ static void next_token(Parser *parser)
     if (status == 0 && parser->mode == LEXER_FUNCTION_SUBSET && parser->token.type == TOKEN_SLASH)
     {
         struct source_position slash = parser->token.span.start;
-        fail_at(parser, slash.line, slash.column, "unexpected '/' in function syntax");
+        fail_at(parser, VALIDATOR_DIAG_SYNTAX, slash.line, slash.column,
+                "unexpected '/' in function syntax");
         return;
     }
     if (status == 0 || status == EOF)
         return;
 
     struct source_position at = parser->lexer.position;
+    ValidatorDiagnosticCode code = VALIDATOR_DIAG_POSITION_OVERFLOW;
     const char *message = "source position overflow";
     if (status == LEXER_LEXICAL_ERROR)
     {
+        code = VALIDATOR_DIAG_LEXICAL;
         at = error.span.start;
         switch (error.kind)
         {
@@ -55,7 +60,7 @@ static void next_token(Parser *parser)
             message = "invalid token";
         }
     }
-    fail_at(parser, at.line, at.column, message);
+    fail_at(parser, code, at.line, at.column, message);
     parser->token.type = TOKEN_UNKNOWN;
     parser->token.span.start = at;
 }
@@ -71,8 +76,8 @@ static bool expect(Parser *parser, enum token_type token, const char *message)
 {
     if (parser->token.type != token && !(token == TOKEN_IDENTIFIER && is_name(parser->token.type)))
     {
-        return fail_at(parser, parser->token.span.start.line, parser->token.span.start.column,
-                       message);
+        return fail_at(parser, VALIDATOR_DIAG_SYNTAX, parser->token.span.start.line,
+                       parser->token.span.start.column, message);
     }
     next_token(parser);
     return true;
@@ -82,8 +87,8 @@ static bool function(Parser *parser)
 {
     if (!is_name(parser->token.type) && parser->token.type != TOKEN_KW_VOID)
     {
-        return fail_at(parser, parser->token.span.start.line, parser->token.span.start.column,
-                       "expected function return type");
+        return fail_at(parser, VALIDATOR_DIAG_SYNTAX, parser->token.span.start.line,
+                       parser->token.span.start.column, "expected function return type");
     }
     next_token(parser);
     if (!expect(parser, TOKEN_IDENTIFIER, "expected function name") ||
@@ -126,7 +131,7 @@ static bool function(Parser *parser)
 static void check_functions(Parser *parser)
 {
     next_token(parser);
-    while (!parser->diagnostic->message && parser->token.type != TOKEN_EOF)
+    while (parser->diagnostic->code == VALIDATOR_DIAG_NONE && parser->token.type != TOKEN_EOF)
     {
         if (!function(parser))
             break;
@@ -136,10 +141,10 @@ static void check_functions(Parser *parser)
 static void check_delimiters(Parser *parser)
 {
     DelimiterNode *stack = NULL;
-    while (!parser->diagnostic->message)
+    while (parser->diagnostic->code == VALIDATOR_DIAG_NONE)
     {
         next_token(parser);
-        if (parser->diagnostic->message || parser->token.type == TOKEN_EOF)
+        if (parser->diagnostic->code != VALIDATOR_DIAG_NONE || parser->token.type == TOKEN_EOF)
             break;
         int ch = parser->token.value;
         size_t line = parser->token.span.start.line;
@@ -148,7 +153,8 @@ static void check_delimiters(Parser *parser)
         {
             if (!linked_list_push(&stack, (char)ch, line, column))
             {
-                fail_at(parser, line, column, "out of memory tracking delimiters");
+                fail_at(parser, VALIDATOR_DIAG_ALLOCATION, line, column,
+                        "out of memory tracking delimiters");
             }
         }
         else if (ch == ')' || ch == ']' || ch == '}')
@@ -157,11 +163,13 @@ static void check_delimiters(Parser *parser)
             const DelimiterNode *opening = linked_list_peek(stack);
             if (opening == NULL)
             {
-                fail_at(parser, line, column, "unexpected closing delimiter");
+                fail_at(parser, VALIDATOR_DIAG_DELIMITER, line, column,
+                        "unexpected closing delimiter");
             }
             else if (opening->delimiter != expected)
             {
-                fail_at(parser, line, column, "mismatched closing delimiter");
+                fail_at(parser, VALIDATOR_DIAG_DELIMITER, line, column,
+                        "mismatched closing delimiter");
             }
             else
             {
@@ -170,7 +178,7 @@ static void check_delimiters(Parser *parser)
         }
     }
     if (stack != NULL)
-        fail_at(parser, stack->line, stack->column, "unclosed delimiter");
+        fail_at(parser, VALIDATOR_DIAG_DELIMITER, stack->line, stack->column, "unclosed delimiter");
     linked_list_clear(&stack);
 }
 
@@ -185,7 +193,7 @@ static bool validate(FILE *source, ValidatorDiagnostic *diagnostic, enum lexer_m
     parser.diagnostic = diagnostic;
     parser.mode = mode;
     if (!source)
-        return fail_at(&parser, 1, 1, "source stream is NULL");
+        return fail_at(&parser, VALIDATOR_DIAG_IO, 1, 1, "source stream is NULL");
 
     /* Read from the current position, including non-seekable streams. */
     while (!ferror(source))
@@ -202,7 +210,8 @@ static bool validate(FILE *source, ValidatorDiagnostic *diagnostic, enum lexer_m
             if (!expanded)
             {
                 free(bytes);
-                return fail_at(&parser, 1, 1, "out of memory reading source");
+                return fail_at(&parser, VALIDATOR_DIAG_ALLOCATION, 1, 1,
+                               "out of memory reading source");
             }
             bytes = expanded;
             capacity += growth;
@@ -228,7 +237,7 @@ static bool validate(FILE *source, ValidatorDiagnostic *diagnostic, enum lexer_m
                 ++column;
         }
         free(bytes);
-        return fail_at(&parser, line, column, "source read failed");
+        return fail_at(&parser, VALIDATOR_DIAG_IO, line, column, "source read failed");
     }
     parser.lexer = (struct lexer){bytes ? bytes : "", length, 0, {0, 1, 1}};
     if (mode == LEXER_DELIMITERS)
@@ -237,7 +246,7 @@ static bool validate(FILE *source, ValidatorDiagnostic *diagnostic, enum lexer_m
         check_functions(&parser);
 
     free(bytes);
-    return diagnostic->message == NULL;
+    return diagnostic->code == VALIDATOR_DIAG_NONE;
 }
 
 bool validator_validate(FILE *source, ValidatorDiagnostic *diagnostic)

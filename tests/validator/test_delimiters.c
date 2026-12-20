@@ -13,13 +13,13 @@
         }                                                                                          \
     } while (0)
 
-#define check(text, valid, line, column)                                                           \
-    check_bytes(text, sizeof(text) - 1, valid, line, column, NULL)
+#define check(text, code, line, column)                                                            \
+    check_bytes(text, sizeof(text) - 1, code, line, column, NULL)
 #define CHECK_NUL(text, line, column)                                                              \
-    check_bytes(text, sizeof(text) - 1, false, line, column, "unexpected NUL byte")
+    check_bytes(text, sizeof(text) - 1, VALIDATOR_DIAG_LEXICAL, line, column, "unexpected NUL byte")
 
-static void check_bytes(const char *text, size_t length, bool valid, size_t line, size_t column,
-                        const char *message)
+static void check_bytes(const char *text, size_t length, ValidatorDiagnosticCode code, size_t line,
+                        size_t column, const char *message)
 {
     /* Arrange */
     FILE *source = tmpfile();
@@ -30,6 +30,8 @@ static void check_bytes(const char *text, size_t length, bool valid, size_t line
     /* Act */
     bool result = validator_validate_delimiters(source, &diagnostic);
     /* Assert */
+    bool valid = code == VALIDATOR_DIAG_NONE;
+    CHECK(diagnostic.code == code);
     CHECK(result == valid);
     CHECK(diagnostic.line == line && diagnostic.column == column);
     CHECK((diagnostic.message == NULL) == valid);
@@ -42,9 +44,9 @@ static void run(size_t index, const char *name, const char *fixture)
 {
     (void)index;
     (void)name;
-    check("++['ab' \"\\q]\" /*)*/]//{", true, 0, 0);
-    check("(\r\n\"x\\", false, 2, 1);
-    check("/*]*/\n[//)", false, 2, 1);
+    check("++['ab' \"\\q]\" /*)*/]//{", VALIDATOR_DIAG_NONE, 0, 0);
+    check("(\r\n\"x\\", VALIDATOR_DIAG_LEXICAL, 2, 1);
+    check("/*]*/\n[//)", VALIDATOR_DIAG_DELIMITER, 2, 1);
     CHECK_NUL("// x\0y\n", 1, 5);
     CHECK_NUL("/*\nx\0*/", 2, 2);
     CHECK_NUL("/* x\0", 1, 5);
@@ -59,19 +61,19 @@ static void run(size_t index, const char *name, const char *fixture)
     CHECK_NUL("'\\\0'", 1, 3);
     CHECK_NUL("\"x\0", 1, 3);
     CHECK_NUL("'\0", 1, 2);
-    check("\"\\0\" '\\0'", true, 0, 0);
-    check_bytes(")\0", 2, false, 1, 1, "unexpected closing delimiter");
-    check("", true, 0, 0);
-    check("{([])}", true, 0, 0);
-    check("a / (b + c); // ([{\n/* } */ \"([{}\" '}'", true, 0, 0);
-    check("\"escaped \\\" [\" '\\'' '\\\\'", true, 0, 0);
-    check("([)]", false, 1, 3);
-    check("}\n", false, 1, 1);
-    check("\n{", false, 2, 1);
-    check("/* open", false, 1, 1);
-    check("\"open", false, 1, 1);
-    check("'open", false, 1, 1);
-    check("\"line\nbreak\"", false, 1, 1);
+    check("\"\\0\" '\\0'", VALIDATOR_DIAG_NONE, 0, 0);
+    check_bytes(")\0", 2, VALIDATOR_DIAG_DELIMITER, 1, 1, "unexpected closing delimiter");
+    check("", VALIDATOR_DIAG_NONE, 0, 0);
+    check("{([])}", VALIDATOR_DIAG_NONE, 0, 0);
+    check("a / (b + c); // ([{\n/* } */ \"([{}\" '}'", VALIDATOR_DIAG_NONE, 0, 0);
+    check("\"escaped \\\" [\" '\\'' '\\\\'", VALIDATOR_DIAG_NONE, 0, 0);
+    check("([)]", VALIDATOR_DIAG_DELIMITER, 1, 3);
+    check("}\n", VALIDATOR_DIAG_DELIMITER, 1, 1);
+    check("\n{", VALIDATOR_DIAG_DELIMITER, 2, 1);
+    check("/* open", VALIDATOR_DIAG_LEXICAL, 1, 1);
+    check("\"open", VALIDATOR_DIAG_LEXICAL, 1, 1);
+    check("'open", VALIDATOR_DIAG_LEXICAL, 1, 1);
+    check("\"line\nbreak\"", VALIDATOR_DIAG_LEXICAL, 1, 1);
     {
         FILE *source = fopen(fixture, "rb");
         ValidatorDiagnostic diagnostic;

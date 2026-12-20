@@ -17,13 +17,13 @@
         }                                                                                          \
     } while (0)
 
-#define check_source(text, valid, line, column)                                                    \
-    check_bytes(text, sizeof(text) - 1, valid, line, column, NULL)
+#define check_source(text, code, line, column)                                                     \
+    check_bytes(text, sizeof(text) - 1, code, line, column, NULL)
 #define CHECK_NUL(text, line, column)                                                              \
-    check_bytes(text, sizeof(text) - 1, false, line, column, "unexpected NUL byte")
+    check_bytes(text, sizeof(text) - 1, VALIDATOR_DIAG_LEXICAL, line, column, "unexpected NUL byte")
 
-static void check_bytes(const char *text, size_t length, bool valid, size_t line, size_t column,
-                        const char *message)
+static void check_bytes(const char *text, size_t length, ValidatorDiagnosticCode code, size_t line,
+                        size_t column, const char *message)
 {
     /* Arrange */
     FILE *source = tmpfile();
@@ -34,6 +34,8 @@ static void check_bytes(const char *text, size_t length, bool valid, size_t line
     /* Act */
     bool result = validator_validate(source, &diagnostic);
     /* Assert */
+    bool valid = code == VALIDATOR_DIAG_NONE;
+    CHECK(diagnostic.code == code);
     CHECK(result == valid);
     if (valid)
     {
@@ -90,6 +92,7 @@ static void check_failure(const char *prefix, size_t length, size_t line, size_t
                                 : validator_validate(source, &diagnostic);
 
         CHECK(!valid && diagnostic.message != NULL);
+        CHECK(diagnostic.code == VALIDATOR_DIAG_IO);
         CHECK(strcmp(diagnostic.message, "source read failed") == 0);
         CHECK(diagnostic.line == line && diagnostic.column == column);
         CHECK(ferror(source) && stream.failures == 1);
@@ -103,17 +106,22 @@ static void buffering(size_t index, const char *name, const char *fixture)
     (void)index;
     (void)name;
     (void)fixture;
+    ValidatorDiagnostic diagnostic;
+    CHECK(!validator_validate(NULL, &diagnostic));
+    CHECK(diagnostic.code == VALIDATOR_DIAG_IO);
+    CHECK(diagnostic.line == 1 && diagnostic.column == 1);
+    CHECK(strcmp(diagnostic.message, "source stream is NULL") == 0);
     static const size_t lengths[] = {0, 1, 4095, 4096, 4097, 8191, 8192, 8193};
     char bytes[8193];
     memset(bytes, ' ', sizeof bytes);
     for (size_t i = 0; i < sizeof lengths / sizeof lengths[0]; ++i)
     {
         size_t length = lengths[i];
-        check_bytes(bytes, length, true, 0, 0, NULL);
+        check_bytes(bytes, length, VALIDATOR_DIAG_NONE, 0, 0, NULL);
         if (length)
         {
             bytes[length - 1] = 0;
-            check_bytes(bytes, length, false, 1, length, "unexpected NUL byte");
+            check_bytes(bytes, length, VALIDATOR_DIAG_LEXICAL, 1, length, "unexpected NUL byte");
             bytes[length - 1] = ' ';
         }
     }
@@ -134,9 +142,9 @@ static void run(size_t index, const char *name, const char *fixture)
 {
     (void)index;
     (void)name;
-    check_source("class import(bool while){return/*x*/;}//tail", true, 0, 0);
-    check_source("void f(){\r\n//end", false, 2, 6);
-    check_bytes("void @", 6, false, 1, 6, "expected function name");
+    check_source("class import(bool while){return/*x*/;}//tail", VALIDATOR_DIAG_NONE, 0, 0);
+    check_source("void f(){\r\n//end", VALIDATOR_DIAG_SYNTAX, 2, 6);
+    check_bytes("void @", 6, VALIDATOR_DIAG_SYNTAX, 1, 6, "expected function name");
     CHECK_NUL("// x\0y\n", 1, 5);
     CHECK_NUL("/*\nx\0*/", 2, 2);
     CHECK_NUL("/* x\0", 1, 5);
@@ -145,37 +153,38 @@ static void run(size_t index, const char *name, const char *fixture)
     CHECK_NUL("void\0f() {}", 1, 5);
     CHECK_NUL(" \t\0 ", 1, 3);
     CHECK_NUL("\n\0\0", 2, 1);
-    check_source("// \\0", true, 0, 0);
-    check_bytes("@\0", 2, false, 1, 1, "expected function return type");
+    check_source("// \\0", VALIDATOR_DIAG_NONE, 0, 0);
+    check_bytes("@\0", 2, VALIDATOR_DIAG_SYNTAX, 1, 1, "expected function return type");
     static const char *invalid[] = {
         "void () {}",    "void f(type) {}",   "void f(type x,) {}", "void f(type x type y) {}",
         "void f[] {}",   "void f() {]}",      "void f() {} }",      "void f() {return 1;}",
         "void f() {x;}", "void f() {\"}\";}", "void f() {return}",  "void f() {",
         "void f()",      "void f() {} junk",  "void return() {}"};
     size_t i;
-    check_source("", true, 0, 0);
-    check_source("void f() {}", true, 0, 0);
-    check_source("type f(type x, Other y) {return;} void g() {}", true, 0, 0);
-    check_source("// } (\r\nvoid /* ignored } */ f() { /* ( */ return; }", true, 0, 0);
-    check_source("void f() {return; return;} // end", true, 0, 0);
+    check_source("", VALIDATOR_DIAG_NONE, 0, 0);
+    check_source("void f() {}", VALIDATOR_DIAG_NONE, 0, 0);
+    check_source("type f(type x, Other y) {return;} void g() {}", VALIDATOR_DIAG_NONE, 0, 0);
+    check_source("// } (\r\nvoid /* ignored } */ f() { /* ( */ return; }", VALIDATOR_DIAG_NONE, 0,
+                 0);
+    check_source("void f() {return; return;} // end", VALIDATOR_DIAG_NONE, 0, 0);
     check_source("bool break(char continue,else false,float32 float64,for if,int8 int16,"
                  "int32 int64,string true,uint8 uint16,uint32 uint64,var while,class import){}",
-                 true, 0, 0);
-    check_source("void return(){}", false, 1, 6);
-    check_source("void f(void x){}", false, 1, 8);
-    check_source("void f(X return){}", false, 1, 10);
-    check_source("void/*x*/f()// /\n{return/**/;}", true, 0, 0);
+                 VALIDATOR_DIAG_NONE, 0, 0);
+    check_source("void return(){}", VALIDATOR_DIAG_SYNTAX, 1, 6);
+    check_source("void f(void x){}", VALIDATOR_DIAG_SYNTAX, 1, 8);
+    check_source("void f(X return){}", VALIDATOR_DIAG_SYNTAX, 1, 10);
+    check_source("void/*x*/f()// /\n{return/**/;}", VALIDATOR_DIAG_NONE, 0, 0);
     const char *slash = "unexpected '/' in function syntax";
-    check_bytes("/", 1, false, 1, 1, slash);
-    check_bytes("void /", 6, false, 1, 6, slash);
-    check_bytes("void f(/", 8, false, 1, 8, slash);
-    check_bytes("void f(){\r\n\t/", 13, false, 2, 2, slash);
-    check_bytes("void f(){return/;", 17, false, 1, 16, slash);
-    check_source("void f() {\nreturn\n}", false, 3, 1);
-    check_source("void f() {", false, 1, 11);
-    check_source("/* unfinished", false, 1, 1);
-    check_source("void f() {}\n@", false, 2, 1);
-    check_source("void broken() { return }\n", false, 1, 24);
+    check_bytes("/", 1, VALIDATOR_DIAG_SYNTAX, 1, 1, slash);
+    check_bytes("void /", 6, VALIDATOR_DIAG_SYNTAX, 1, 6, slash);
+    check_bytes("void f(/", 8, VALIDATOR_DIAG_SYNTAX, 1, 8, slash);
+    check_bytes("void f(){\r\n\t/", 13, VALIDATOR_DIAG_SYNTAX, 2, 2, slash);
+    check_bytes("void f(){return/;", 17, VALIDATOR_DIAG_SYNTAX, 1, 16, slash);
+    check_source("void f() {\nreturn\n}", VALIDATOR_DIAG_SYNTAX, 3, 1);
+    check_source("void f() {", VALIDATOR_DIAG_SYNTAX, 1, 11);
+    check_source("/* unfinished", VALIDATOR_DIAG_LEXICAL, 1, 1);
+    check_source("void f() {}\n@", VALIDATOR_DIAG_SYNTAX, 2, 1);
+    check_source("void broken() { return }\n", VALIDATOR_DIAG_SYNTAX, 1, 24);
     for (i = 0; i < sizeof invalid / sizeof invalid[0]; ++i)
     {
         FILE *source = tmpfile();

@@ -5,11 +5,23 @@
 #include <stddef.h>
 #include <stdio.h>
 
+typedef enum ValidatorDiagnosticCode
+{
+    VALIDATOR_DIAG_NONE = 0,
+    VALIDATOR_DIAG_LEXICAL = 1,
+    VALIDATOR_DIAG_DELIMITER = 2,
+    VALIDATOR_DIAG_SYNTAX = 3,
+    VALIDATOR_DIAG_IO = 4,
+    VALIDATOR_DIAG_ALLOCATION = 5,
+    VALIDATOR_DIAG_POSITION_OVERFLOW = 6
+} ValidatorDiagnosticCode;
+
 typedef struct ValidatorDiagnostic
 {
     size_t line;
     size_t column;
     const char *message;
+    ValidatorDiagnosticCode code;
 } ValidatorDiagnostic;
 
 /* Both checks reject raw NUL, including in skipped text, at its one-based

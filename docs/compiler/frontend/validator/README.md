@@ -71,6 +71,31 @@ This function does not parse classes, expressions, or statements, validate escap
 spellings or character-literal length, or establish that the file has valid Arken
 syntax. These remain outside the implemented grammar.
 
+## Diagnostic codes
+
+Both checks require a writable `ValidatorDiagnostic`. Passing NULL for that
+output returns false without a report. With an output, success returns true
+and clears the code, line, column and message. Failure returns false and
+preserves the first error, including during delimiter stack cleanup.
+
+| ValidatorDiagnosticCode | Value | Meaning |
+|---|---:|---|
+| `VALIDATOR_DIAG_NONE` | 0 | Success |
+| `VALIDATOR_DIAG_LEXICAL` | 1 | Lexer rejection in either mode |
+| `VALIDATOR_DIAG_DELIMITER` | 2 | Unexpected, mismatched or unclosed delimiter in structural mode |
+| `VALIDATOR_DIAG_SYNTAX` | 3 | Function grammar failure, including an unexpected slash or missing delimiter |
+| `VALIDATOR_DIAG_IO` | 4 | NULL source stream or read failure |
+| `VALIDATOR_DIAG_ALLOCATION` | 5 | Source buffer growth or delimiter stack allocation failed |
+| `VALIDATOR_DIAG_POSITION_OVERFLOW` | 6 | Source position overflow |
+
+CLI and editor adapters can switch on `diagnostic.code` and display the
+borrowed static `message` unchanged. Use a generic error for unknown codes.
+Attach the caller's filename and convert the one-based line and byte column
+relative to the stream's starting position to the editor's coordinate system.
+The validator supplies a point only. The lexer separately exposes error kinds
+and spans. Rebuild C clients because the structure grew. These values are
+local to the validator API pending RFC 0005.
+
 ## Relationship to editor tooling
 
 The [VS Code extension](../../../../tools/vscode/README.md) does not call either
