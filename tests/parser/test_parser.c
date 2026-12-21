@@ -665,8 +665,11 @@ static void link_argument(size_t index, const char *name, const char *fixture)
     ast_id first, next;
     CHECK(ast_add_leaf(&tree, &p.current_token, &first) == AST_SUCCESS);
     size_t capacity = tree.capacity;
-    while (tree.count <= capacity)
+    do
+    {
         CHECK(ast_add_leaf(&tree, &p.current_token, &next) == AST_SUCCESS);
+    } while (tree.count <= capacity);
+    CHECK(tree.capacity > capacity);
 
     /* Act */
     enum ast_status bad_tail = ast_link_argument(&tree, 0, next);
