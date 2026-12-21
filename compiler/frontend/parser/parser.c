@@ -147,10 +147,13 @@ static bool arguments(struct parser *p, struct ast *tree, unsigned depth, ast_id
         if (!arg)
             return false;
         /* Link only unpublished roots. Parsing an argument may move storage. */
-        if (last)
-            tree->nodes[last - 1].next_argument = arg;
-        else
+        if (!last)
             *first = arg;
+        else if (ast_link_argument(tree, last, arg) != AST_SUCCESS)
+        {
+            fail_at(p, PARSER_INTERNAL_ERROR, ast_get(tree, arg)->span);
+            return false;
+        }
         last = arg;
         if (p->current_token.type != TOKEN_COMMA)
             return true;
@@ -217,9 +220,63 @@ static ast_id unary(struct parser *p, struct ast *tree, unsigned depth)
     return append_node(p, tree, node);
 }
 
+/* RFC 0002 section 3, weakest first. Zero also stops at assignment. */
+static unsigned precedence(enum token_type type)
+{
+    switch (type)
+    {
+    case TOKEN_OR:
+        return 1;
+    case TOKEN_AND:
+        return 2;
+    case TOKEN_EQUAL:
+    case TOKEN_NOT_EQUAL:
+        return 3;
+    case TOKEN_LESS:
+    case TOKEN_LESS_EQUAL:
+    case TOKEN_GREATER:
+    case TOKEN_GREATER_EQUAL:
+        return 4;
+    case TOKEN_PLUS:
+    case TOKEN_MINUS:
+        return 5;
+    case TOKEN_STAR:
+    case TOKEN_SLASH:
+    case TOKEN_PERCENT:
+        return 6;
+    default:
+        return 0;
+    }
+}
+
+static ast_id binary(struct parser *p, struct ast *tree, unsigned depth, unsigned minimum)
+{
+    ast_id left = unary(p, tree, depth);
+    while (left)
+    {
+        struct token op = p->current_token;
+        unsigned level = precedence(op.type);
+        if (level < minimum)
+            break;
+        if (parser_advance(p) != PARSER_SUCCESS)
+            return AST_INVALID_ID;
+
+        /* Only tighter operators recurse (at most six levels). Equal precedence
+         * stays in this loop, so chains associate left without consuming depth. */
+        ast_id right = binary(p, tree, depth, level + 1);
+        if (!right)
+            return AST_INVALID_ID;
+        struct ast_node node = {
+            .kind = AST_BINARY, .span = ast_get(tree, left)->span, .binary = {op, left, right}};
+        node.span.end = ast_get(tree, right)->span.end;
+        left = append_node(p, tree, node);
+    }
+    return left;
+}
+
 static ast_id expression(struct parser *p, struct ast *tree, unsigned depth)
 {
-    return unary(p, tree, depth);
+    return binary(p, tree, depth, 1);
 }
 
 enum parser_status parser_parse_expression(struct parser *parser, struct ast *tree, ast_id *out)

@@ -1,10 +1,10 @@
 # Parser cursor and expression trees
 
 [The parser](../../../../compiler/frontend/parser/parser.h) implements primary,
-postfix and unary expressions from [RFC 0002](../../../rfc/ARK-RFC-0002.md)
+postfix, unary and binary expressions from [RFC 0002](../../../rfc/ARK-RFC-0002.md)
 sections 3 and 4. Use `parser_parse_expression` on a primed cursor. Success
 leaves the next token current. The caller checks the expected delimiter or EOF.
-Binary precedence (#71), complete files and numeric range checks remain pending.
+Assignment stays current for statement parsing. Complete files and numeric range checks remain pending.
 For a single unparenthesized identifier or literal use `parser_parse_leaf`.
 
 ## Expression structure and limits
@@ -16,9 +16,18 @@ For a single unparenthesized identifier or literal use `parser_parse_leaf`.
   identifier spans. The index expression is stored in `index.subscript`.
 - Follow `call.first_argument` and then each argument root's `next_argument`
   in source order. Zero ends the list and represents an empty argument list.
-  Nested calls have independent lists.
+  Nested calls have independent lists. The parser uses `ast_link_argument`
+  only on fresh, unpublished roots in construction order. The helper rejects
+  invalid IDs, backward or self links and existing successors without mutation.
+  The caller is responsible for ownership and publication state.
 - `AST_UNARY` stores the operator token and operand ID. Prefixes associate
   right and wrap the complete postfix chain.
+- `AST_BINARY` stores the operator token and left and right IDs. Its span
+  runs from the left operand's start through the right operand's end.
+  From tightest to loosest the levels are multiplicative, additive,
+  comparison, equality, logical AND and logical OR. Each associates left.
+  The parser loops over equal precedence and recurses only for tighter
+  operators, so flat chains do not consume the nesting budget.
 
 The implementation permits 128 recursive steps per path (`PARSER_MAX_NESTING`).
 Entering a group, argument, subscript or unary operand costs one step.
@@ -96,6 +105,10 @@ indicate invalid lexer state and need not have a usable source position.
 | #68 | AS-GRM-002, AS-CMP-003/004, grouping and rollback | `parser.expression_shapes`, `parser.depth_*`, `parser.invalid_*`, `ast.failure_group` |
 | #69 | Same IDs, postfix association and argument order | `parser.expression_*`, `parser.depth_*`, `parser.invalid_*`, `ast.failure_call` |
 | #70 | Same IDs, unary association and precedence | `parser.expression_*`, `parser.depth_*`, `parser.invalid_*`, `ast.failure_unary` |
+| #71 | AS-GRM-002, AS-CMP-003/004, binary grouping and rollback | `parser.binary_*`, `parser.invalid_binary_*`, `parser.depth_mixed`, `ast.failure_binary` |
+| #72 | AS-CMP-004, argument links and growth | `ast.link_argument`, `parser.expression_many_arguments`, `parser.invalid_later`, `ast.failure_call` |
 
-These checks cover the in-memory portion of #26. Full grammar verification,
-driver integration and error recovery remain open.
+For #26 the in-memory tests use the production lexer. Integration still needs
+the #25 driver to own source snapshots, pass source IDs through the #22 token
+path, check complete input and report lexical and syntax failures with filenames
+through #21. Full grammar verification and error recovery remain open.

@@ -449,12 +449,21 @@ static const struct
     size_t offset;
     enum parser_status status;
 } invalid_expr[] = {
-    {"empty", "()", 1, PARSER_SYNTAX_ERROR},         {"group", "(x", 2, PARSER_SYNTAX_ERROR},
-    {"lexical", "(x)/*", 3, PARSER_LEXICAL_ERROR},   {"member", "x.", 2, PARSER_SYNTAX_ERROR},
-    {"index", "x[]", 2, PARSER_SYNTAX_ERROR},        {"bracket", "x[i", 3, PARSER_SYNTAX_ERROR},
-    {"call", "f(x", 3, PARSER_SYNTAX_ERROR},         {"comma", "f(x,)", 4, PARSER_SYNTAX_ERROR},
-    {"later", "f(a,b,c[])", 8, PARSER_SYNTAX_ERROR}, {"operand", "!", 1, PARSER_SYNTAX_ERROR},
-    {"increment", "++x", 0, PARSER_LEXICAL_ERROR},   {"decrement", "--x", 0, PARSER_LEXICAL_ERROR},
+    {"binary_eof", "a +", 3, PARSER_SYNTAX_ERROR},
+    {"binary_rhs", "f(a+b,c*)", 8, PARSER_SYNTAX_ERROR},
+    {"binary_lex", "a+b+/*", 4, PARSER_LEXICAL_ERROR},
+    {"empty", "()", 1, PARSER_SYNTAX_ERROR},
+    {"group", "(x", 2, PARSER_SYNTAX_ERROR},
+    {"lexical", "(x)/*", 3, PARSER_LEXICAL_ERROR},
+    {"member", "x.", 2, PARSER_SYNTAX_ERROR},
+    {"index", "x[]", 2, PARSER_SYNTAX_ERROR},
+    {"bracket", "x[i", 3, PARSER_SYNTAX_ERROR},
+    {"call", "f(x", 3, PARSER_SYNTAX_ERROR},
+    {"comma", "f(x,)", 4, PARSER_SYNTAX_ERROR},
+    {"later", "f(a,b,c[])", 8, PARSER_SYNTAX_ERROR},
+    {"operand", "!", 1, PARSER_SYNTAX_ERROR},
+    {"increment", "++x", 0, PARSER_LEXICAL_ERROR},
+    {"decrement", "--x", 0, PARSER_LEXICAL_ERROR},
 };
 
 static void reject_expression(size_t index, const char *name, const char *fixture)
@@ -494,7 +503,7 @@ static void nesting(size_t index, const char *name, const char *fixture)
         char input[4 * (PARSER_MAX_NESTING + 1)] = "";
         for (size_t i = 0; i < depth; ++i)
             strcat(input, open[index == 4 ? i % 4 : index]);
-        strcat(input, "x");
+        strcat(input, index == 4 ? "x+y*z" : "x");
         for (size_t i = depth; i > 0; --i)
             strcat(input, close[index == 4 ? (i - 1) % 4 : index]);
         struct parser p = cursor(input);
@@ -513,9 +522,175 @@ static void nesting(size_t index, const char *name, const char *fixture)
     }
 }
 
+static const struct ast_node *expect_binary(const char *name, const struct ast *tree, ast_id id,
+                                            enum token_type op, size_t start, size_t end,
+                                            size_t offset, size_t width)
+{
+    const struct ast_node *n = expect_node(name, tree, id, AST_BINARY, start, end);
+    CHECK(n->binary.op.type == op);
+    check_span(name, n->binary.op.span, 17, offset, offset + width, 1, offset + 1);
+    return n;
+}
+
+static void mixed_binary(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)fixture;
+    const char *inputs[] = {"a - b - c;", "a + b * c,", "(a + b) * c)", "a || b && c == d < e]",
+                            "-f(x + y)[i % 2]=z"};
+    enum token_type stops[] = {TOKEN_SEMICOLON, TOKEN_COMMA, TOKEN_RIGHT_PAREN, TOKEN_RIGHT_BRACKET,
+                               TOKEN_ASSIGN};
+    struct parser p = cursor(inputs[index]);
+    struct ast tree = {0};
+    ast_id root;
+
+    /* Act */
+    enum parser_status status = parser_parse_expression(&p, &tree, &root);
+
+    /* Assert */
+    CHECK(status == PARSER_SUCCESS && p.current_token.type == stops[index]);
+    const struct ast_node *n;
+    if (index == 0)
+    {
+        n = expect_binary(name, &tree, root, TOKEN_MINUS, 0, 9, 6, 1);
+        expect_node(name, &tree, n->binary.right, AST_IDENTIFIER, 8, 9);
+        n = expect_binary(name, &tree, n->binary.left, TOKEN_MINUS, 0, 5, 2, 1);
+        expect_node(name, &tree, n->binary.left, AST_IDENTIFIER, 0, 1);
+        expect_node(name, &tree, n->binary.right, AST_IDENTIFIER, 4, 5);
+    }
+    else if (index == 1)
+    {
+        n = expect_binary(name, &tree, root, TOKEN_PLUS, 0, 9, 2, 1);
+        expect_node(name, &tree, n->binary.left, AST_IDENTIFIER, 0, 1);
+        n = expect_binary(name, &tree, n->binary.right, TOKEN_STAR, 4, 9, 6, 1);
+        expect_node(name, &tree, n->binary.left, AST_IDENTIFIER, 4, 5);
+        expect_node(name, &tree, n->binary.right, AST_IDENTIFIER, 8, 9);
+    }
+    else if (index == 2)
+    {
+        n = expect_binary(name, &tree, root, TOKEN_STAR, 0, 11, 8, 1);
+        expect_node(name, &tree, n->binary.right, AST_IDENTIFIER, 10, 11);
+        n = expect_node(name, &tree, n->binary.left, AST_GROUP, 0, 7);
+        n = expect_binary(name, &tree, n->inner, TOKEN_PLUS, 1, 6, 3, 1);
+        expect_node(name, &tree, n->binary.left, AST_IDENTIFIER, 1, 2);
+        expect_node(name, &tree, n->binary.right, AST_IDENTIFIER, 5, 6);
+    }
+    else if (index == 3)
+    {
+        enum token_type ops[] = {TOKEN_OR, TOKEN_AND, TOKEN_EQUAL, TOKEN_LESS};
+        ast_id id = root;
+        for (size_t i = 0; i < COUNT(ops); ++i)
+        {
+            size_t start = 5 * i;
+            n = expect_binary(name, &tree, id, ops[i], start, 20, start + 2, i == 3 ? 1 : 2);
+            expect_node(name, &tree, n->binary.left, AST_IDENTIFIER, start, start + 1);
+            id = n->binary.right;
+        }
+        expect_node(name, &tree, id, AST_IDENTIFIER, 19, 20);
+    }
+    else
+    {
+        n = expect_node(name, &tree, root, AST_UNARY, 0, 16);
+        CHECK(n->unary.op.type == TOKEN_MINUS);
+        n = expect_node(name, &tree, n->unary.operand, AST_INDEX, 1, 16);
+        const struct ast_node *call = expect_node(name, &tree, n->index.base, AST_CALL, 1, 9);
+        expect_node(name, &tree, call->call.callee, AST_IDENTIFIER, 1, 2);
+        const struct ast_node *arg =
+            expect_binary(name, &tree, call->call.first_argument, TOKEN_PLUS, 3, 8, 5, 1);
+        CHECK(!arg->next_argument);
+        expect_node(name, &tree, arg->binary.left, AST_IDENTIFIER, 3, 4);
+        expect_node(name, &tree, arg->binary.right, AST_IDENTIFIER, 7, 8);
+        n = expect_binary(name, &tree, n->index.subscript, TOKEN_PERCENT, 10, 15, 12, 1);
+        expect_node(name, &tree, n->binary.left, AST_IDENTIFIER, 10, 11);
+        expect_node(name, &tree, n->binary.right, AST_INTEGER, 14, 15);
+    }
+    ast_dispose(&tree);
+}
+
+static void binary_chains(size_t index, const char *name, const char *fixture)
+{
+    (void)index;
+    (void)fixture;
+    const struct
+    {
+        const char *text;
+        enum token_type type;
+    } ops[] = {{"*", TOKEN_STAR},        {"/", TOKEN_SLASH},      {"%", TOKEN_PERCENT},
+               {"+", TOKEN_PLUS},        {"-", TOKEN_MINUS},      {"<", TOKEN_LESS},
+               {"<=", TOKEN_LESS_EQUAL}, {">", TOKEN_GREATER},    {">=", TOKEN_GREATER_EQUAL},
+               {"==", TOKEN_EQUAL},      {"!=", TOKEN_NOT_EQUAL}, {"&&", TOKEN_AND},
+               {"||", TOKEN_OR}};
+    for (size_t i = 0; i < COUNT(ops); ++i)
+    {
+        /* Arrange */
+        char input[4096] = "a";
+        size_t width = strlen(ops[i].text);
+        size_t end = 1;
+        for (size_t j = 0; j < 1024; ++j)
+        {
+            memcpy(input + end, ops[i].text, width);
+            end += width;
+            input[end++] = 'b';
+        }
+        input[end] = 0;
+        struct parser p = cursor(input);
+        struct ast tree = {0};
+        ast_id id;
+
+        /* Act */
+        enum parser_status status = parser_parse_expression(&p, &tree, &id);
+
+        /* Assert */
+        CHECK(status == PARSER_SUCCESS && p.current_token.type == TOKEN_EOF);
+        while (end > 1)
+        {
+            const struct ast_node *n =
+                expect_binary(name, &tree, id, ops[i].type, 0, end, end - width - 1, width);
+            expect_node(name, &tree, n->binary.right, AST_IDENTIFIER, end - 1, end);
+            id = n->binary.left;
+            end -= width + 1;
+        }
+        expect_node(name, &tree, id, AST_IDENTIFIER, 0, 1);
+        ast_dispose(&tree);
+    }
+}
+
+static void link_argument(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)index;
+    (void)fixture;
+    struct ast tree = {0};
+    struct parser p = cursor("x");
+    ast_id first, next;
+    CHECK(ast_add_leaf(&tree, &p.current_token, &first) == AST_SUCCESS);
+    size_t capacity = tree.capacity;
+    while (tree.count <= capacity)
+        CHECK(ast_add_leaf(&tree, &p.current_token, &next) == AST_SUCCESS);
+
+    /* Act */
+    enum ast_status bad_tail = ast_link_argument(&tree, 0, next);
+    enum ast_status bad_next = ast_link_argument(&tree, first, next + 1);
+    enum ast_status self = ast_link_argument(&tree, first, first);
+
+    /* Assert */
+    CHECK(bad_tail == AST_INVALID_ARGUMENT && bad_next == AST_INVALID_ARGUMENT);
+    CHECK(self == AST_INVALID_ARGUMENT && !ast_get(&tree, first)->next_argument);
+    CHECK(ast_link_argument(&tree, first, next) == AST_SUCCESS);
+    CHECK(ast_link_argument(&tree, first, 2) == AST_INVALID_ARGUMENT);
+    CHECK(ast_link_argument(&tree, next, first) == AST_INVALID_ARGUMENT);
+    CHECK(ast_get(&tree, first)->next_argument == next && !ast_get(&tree, next)->next_argument);
+    ast_dispose(&tree);
+}
+
 static void enumerate(TestRunner *runner)
 {
     size_t i;
+    const char *mixed[] = {"subtract", "multiply", "group", "logical", "postfix"};
+    for (i = 0; i < COUNT(mixed); ++i)
+        test_case(runner, "parser.binary_", mixed[i], mixed_binary, i);
+    test_case(runner, "parser.binary_", "chains", binary_chains, 0);
+    test_case(runner, "ast.", "link_argument", link_argument, 0);
     test_case(runner, "parser.expression_", "shapes", shapes, 0);
     test_case(runner, "parser.expression_", "many_arguments", many_arguments, 0);
     test_case(runner, "parser.expression_", "not_minus", prefixes, 0);

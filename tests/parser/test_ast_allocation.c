@@ -68,8 +68,8 @@ static void expression_failure(size_t index, const char *name, const char *fixtu
     /* Arrange */
     (void)name;
     (void)fixture;
-    const char *inputs[] = {"old (x)", "old f(a,b)", "old -x"};
-    size_t children[] = {1, 3, 1};
+    const char *inputs[] = {"old (x)", "old f(a,b)", "old -x", "old a+b*c"};
+    size_t children[] = {1, 3, 1, 4};
     struct ast tree = {0};
     struct parser p = {0};
     p.lexer = (struct lexer){inputs[index], strlen(inputs[index]), 13, {0, 1, 1}};
@@ -98,6 +98,7 @@ static void enumerate(TestRunner *runner)
     test_case(runner, "ast.failure_", "group", expression_failure, 0);
     test_case(runner, "ast.failure_", "call", expression_failure, 1);
     test_case(runner, "ast.failure_", "unary", expression_failure, 2);
+    test_case(runner, "ast.failure_", "binary", expression_failure, 3);
     test_case(runner, "ast.", "allocation_failure", allocation, 0);
 }
 

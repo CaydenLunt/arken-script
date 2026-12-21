@@ -19,6 +19,16 @@ const struct ast_node *ast_get(const struct ast *tree, ast_id id)
     return &tree->nodes[id - 1];
 }
 
+enum ast_status ast_link_argument(struct ast *tree, ast_id last, ast_id next)
+{
+    const struct ast_node *tail = ast_get(tree, last);
+    const struct ast_node *arg = ast_get(tree, next);
+    if (!tail || !arg || last >= next || tail->next_argument || arg->next_argument)
+        return AST_INVALID_ARGUMENT;
+    tree->nodes[last - 1].next_argument = next;
+    return AST_SUCCESS;
+}
+
 static bool grow(struct ast *tree)
 {
     const size_t limit = SIZE_MAX / sizeof *tree->nodes;

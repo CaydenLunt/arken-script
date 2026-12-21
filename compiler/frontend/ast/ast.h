@@ -16,7 +16,8 @@ enum ast_kind
     AST_CALL,
     AST_MEMBER,
     AST_INDEX,
-    AST_UNARY
+    AST_UNARY,
+    AST_BINARY
 };
 
 /* One-based, owner-local IDs survive growth. Zero never names a node. */
@@ -49,6 +50,11 @@ struct ast_node
             struct token op;
             ast_id operand;
         } unary;
+        struct
+        {
+            struct token op;
+            ast_id left, right;
+        } binary;
     };
 };
 
@@ -79,6 +85,10 @@ enum ast_status ast_append(struct ast *tree, struct ast_node node, ast_id *out);
 /* Accepts a strict lexer token. Failure leaves the tree unchanged and
  * clears the output ID when supplied. */
 enum ast_status ast_add_leaf(struct ast *tree, const struct token *token, ast_id *out);
+
+/* Link fresh, unpublished argument roots in construction order. Both must
+ * belong to this owner and have no successor. Failure changes neither node. */
+enum ast_status ast_link_argument(struct ast *tree, ast_id last, ast_id next);
 
 /* NULL for invalid IDs. Reacquire pointers after any operation that may grow storage. */
 const struct ast_node *ast_get(const struct ast *tree, ast_id id);

@@ -14,7 +14,7 @@ The implemented frontend components are:
   spans under approved RFC 0002, including strings, characters and shared escape
   decoding. The suite contains 266 lexer scenarios.
 - An in-memory [parser and AST owner](docs/compiler/frontend/parser/README.md)
-  for identifiers, literals, groups, calls, member access, indexing and unary expressions with source spans.
+  for identifiers, literals, groups, calls, member access, indexing, unary and binary expressions with source spans.
 - A function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
 
@@ -71,8 +71,8 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 339 test runs across nine linked-list cases, one linked-list API
-group, six validator groups, 266 lexer runs and 57 parser and AST cases.
+The runner reports 350 test runs across nine linked-list cases, one linked-list API
+group, six validator groups, 266 lexer runs and 68 parser and AST cases.
 The earlier 278 runs passed locally under
 MSVC on December 11, 2026; the 266 lexer scenarios also passed under MSVC
 AddressSanitizer. The earlier December 4, 2026 local MSVC
