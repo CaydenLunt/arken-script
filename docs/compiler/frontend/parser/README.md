@@ -1,10 +1,35 @@
-# Parser cursor and AST leaves
+# Parser cursor and expression trees
 
-[The parser](../../../../compiler/frontend/parser/parser.h) implements the seven
-unparenthesized alternatives of [RFC 0002 §3](../../../rfc/ARK-RFC-0002.md).
-A successful leaf parse consumes one token. It does not validate a complete
-expression, module or file. Parentheses and unary signs belong to later
-expression parsing. Numeric conversion and range checks belong to semantic analysis.
+[The parser](../../../../compiler/frontend/parser/parser.h) implements primary,
+postfix and unary expressions from [RFC 0002](../../../rfc/ARK-RFC-0002.md)
+sections 3 and 4. Use `parser_parse_expression` on a primed cursor. Success
+leaves the next token current. The caller checks the expected delimiter or EOF.
+Binary precedence (#71), complete files and numeric range checks remain pending.
+For a single unparenthesized identifier or literal use `parser_parse_leaf`.
+
+## Expression structure and limits
+
+- `AST_GROUP` includes both parentheses. Its `inner` ID retains the child span.
+- Each postfix step extends the span from the original base through the
+  member name or closing delimiter. Follow `member.base`, `index.base` or
+  `call.callee` back through the left-associated chain. Member names are
+  identifier spans. The index expression is stored in `index.subscript`.
+- Follow `call.first_argument` and then each argument root's `next_argument`
+  in source order. Zero ends the list and represents an empty argument list.
+  Nested calls have independent lists.
+- `AST_UNARY` stores the operator token and operand ID. Prefixes associate
+  right and wrap the complete postfix chain.
+
+The implementation permits 128 recursive steps per path (`PARSER_MAX_NESTING`).
+Entering a group, argument, subscript or unary operand costs one step.
+Sibling arguments and successive postfix operations reuse the same budget.
+Before descending beyond the limit the parser records `PARSER_NESTING_ERROR`
+on the current token. Depth is passed by value and starts at zero for each root.
+
+On failure the expression parser clears the output ID and restores the entry
+node count. Only new nodes can receive argument links, so earlier trees stay
+valid. Capacity may grow even on failure. The cursor keeps its first diagnostic
+and does not rewind. Allocation errors cover the node being appended.
 
 ## Ownership and spelling
 
@@ -55,7 +80,7 @@ On failure a supplied output ID becomes zero. Null arguments and an unprimed
 cursor return `PARSER_INVALID_ARGUMENT` without recording a source error.
 Otherwise `first_error` stops further advancement and parsing. Start a fresh
 cursor to restart. For syntax errors `error_span` covers the unexpected token.
-For allocation errors it covers the attempted leaf. If advancing fails, the
+For leaf allocation errors it covers the attempted leaf. If advancing fails, the
 parser removes the unpublished leaf, preserves earlier IDs and retains the
 current token. A lexical failure preserves the lexer's exact span and kind
 in `lexer_diagnostic`, including failures during priming. Internal errors
@@ -68,6 +93,9 @@ indicate invalid lexer state and need not have a usable source position.
 | #65 | AS-CMP-004, storage and cleanup | `ast.storage`, `ast.allocation_failure`, `parser.partial_tree` |
 | #66 | AS-CMP-004, typed leaves and source identity | `parser.leaf_*`, `ast.storage`, `parser.reject_*`, `ast.allocation_failure` |
 | #67 | AS-CMP-003, partial AS-GRM-001 and AS-LEX-010 | Success, EOF, syntax, lexical and allocation cases in [parser tests](../../../../tests/parser/test_parser.c) and [fault injection](../../../../tests/parser/test_ast_allocation.c) |
+| #68 | AS-GRM-002, AS-CMP-003/004, grouping and rollback | `parser.expression_shapes`, `parser.depth_*`, `parser.invalid_*`, `ast.failure_group` |
+| #69 | Same IDs, postfix association and argument order | `parser.expression_*`, `parser.depth_*`, `parser.invalid_*`, `ast.failure_call` |
+| #70 | Same IDs, unary association and precedence | `parser.expression_*`, `parser.depth_*`, `parser.invalid_*`, `ast.failure_unary` |
 
 These checks cover the in-memory portion of #26. Full grammar verification,
 driver integration and error recovery remain open.

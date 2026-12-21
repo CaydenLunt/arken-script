@@ -69,9 +69,19 @@ enum ast_status ast_add_leaf(struct ast *tree, const struct token *token, ast_id
         return AST_UNSUPPORTED_TOKEN;
     }
 
+    return ast_append(tree, (struct ast_node){.kind = kind, .span = token->span}, out);
+}
+
+enum ast_status ast_append(struct ast *tree, struct ast_node node, ast_id *out)
+{
+    if (!out)
+        return AST_INVALID_ARGUMENT;
+    *out = AST_INVALID_ID;
+    if (!tree)
+        return AST_INVALID_ARGUMENT;
     if (tree->count == tree->capacity && !grow(tree))
         return AST_ALLOCATION_ERROR;
-    tree->nodes[tree->count] = (struct ast_node){kind, token->span};
+    tree->nodes[tree->count] = node;
     *out = ++tree->count;
     return AST_SUCCESS;
 }

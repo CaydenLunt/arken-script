@@ -12,7 +12,8 @@ enum parser_status
     PARSER_LEXICAL_ERROR,
     PARSER_SYNTAX_ERROR,
     PARSER_INTERNAL_ERROR,
-    PARSER_ALLOCATION_ERROR
+    PARSER_ALLOCATION_ERROR,
+    PARSER_NESTING_ERROR
 };
 
 struct parser
@@ -36,5 +37,10 @@ enum parser_status parser_advance(struct parser *parser);
  * is current. On failure no leaf is published and a supplied output is zero.
  * Source and allocation failures stop the cursor at its first diagnostic. */
 enum parser_status parser_parse_leaf(struct parser *parser, struct ast *tree, ast_id *out);
+
+#define PARSER_MAX_NESTING 128
+
+/* Same cursor contract as parser_parse_leaf. Roll back all new nodes on failure. */
+enum parser_status parser_parse_expression(struct parser *parser, struct ast *tree, ast_id *out);
 
 #endif

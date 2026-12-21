@@ -325,9 +325,207 @@ static void partial_tree(size_t index, const char *name, const char *fixture)
     ast_dispose(&tree);
 }
 
+static struct parser cursor(const char *input)
+{
+    struct parser p = {0};
+    p.lexer = (struct lexer){input, strlen(input), 17, {0, 1, 1}};
+    parser_advance(&p);
+    return p;
+}
+
+static const struct ast_node *expect_node(const char *name, const struct ast *tree, ast_id id,
+                                          enum ast_kind kind, size_t start, size_t end)
+{
+    const struct ast_node *node = ast_get(tree, id);
+    CHECK(node && node->kind == kind);
+    check_span(name, node->span, 17, start, end, 1, start + 1);
+    return node;
+}
+
+static void shapes(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)index;
+    (void)fixture;
+    struct parser p = cursor("((x)); f(x, y).items[i](z); -f(x).value; g()");
+    struct ast tree = {0};
+    ast_id roots[4];
+
+    /* Act */
+    for (size_t i = 0; i < COUNT(roots); ++i)
+    {
+        CHECK(parser_parse_expression(&p, &tree, &roots[i]) == PARSER_SUCCESS);
+        if (i < 3)
+        {
+            CHECK(p.current_token.type == TOKEN_SEMICOLON);
+            CHECK(parser_advance(&p) == PARSER_SUCCESS);
+        }
+    }
+
+    /* Assert */
+    CHECK(p.current_token.type == TOKEN_EOF);
+    const struct ast_node *n = expect_node(name, &tree, roots[0], AST_GROUP, 0, 5);
+    n = expect_node(name, &tree, n->inner, AST_GROUP, 1, 4);
+    expect_node(name, &tree, n->inner, AST_IDENTIFIER, 2, 3);
+
+    n = expect_node(name, &tree, roots[1], AST_CALL, 7, 26);
+    CHECK(!expect_node(name, &tree, n->call.first_argument, AST_IDENTIFIER, 24, 25)->next_argument);
+    n = expect_node(name, &tree, n->call.callee, AST_INDEX, 7, 23);
+    expect_node(name, &tree, n->index.subscript, AST_IDENTIFIER, 21, 22);
+    n = expect_node(name, &tree, n->index.base, AST_MEMBER, 7, 20);
+    check_span(name, n->member.name, 17, 15, 20, 1, 16);
+    n = expect_node(name, &tree, n->member.base, AST_CALL, 7, 14);
+    expect_node(name, &tree, n->call.callee, AST_IDENTIFIER, 7, 8);
+    n = expect_node(name, &tree, n->call.first_argument, AST_IDENTIFIER, 9, 10);
+    CHECK(!expect_node(name, &tree, n->next_argument, AST_IDENTIFIER, 12, 13)->next_argument);
+
+    n = expect_node(name, &tree, roots[2], AST_UNARY, 28, 39);
+    CHECK(n->unary.op.type == TOKEN_MINUS);
+    check_span(name, n->unary.op.span, 17, 28, 29, 1, 29);
+    n = expect_node(name, &tree, n->unary.operand, AST_MEMBER, 29, 39);
+    expect_node(name, &tree, n->member.base, AST_CALL, 29, 33);
+    n = expect_node(name, &tree, roots[3], AST_CALL, 41, 44);
+    CHECK(!n->call.first_argument);
+    ast_dispose(&tree);
+}
+
+static void prefixes(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)fixture;
+    const char *inputs[] = {"!-x", "- -x", "+-x"};
+    enum token_type ops[] = {TOKEN_NOT, TOKEN_MINUS, TOKEN_PLUS};
+    struct parser p = cursor(inputs[index]);
+    struct ast tree = {0};
+    ast_id root;
+    size_t end = strlen(inputs[index]);
+
+    /* Act */
+    enum parser_status status = parser_parse_expression(&p, &tree, &root);
+
+    /* Assert */
+    CHECK(status == PARSER_SUCCESS && p.current_token.type == TOKEN_EOF);
+    const struct ast_node *n = expect_node(name, &tree, root, AST_UNARY, 0, end);
+    CHECK(n->unary.op.type == ops[index]);
+    n = expect_node(name, &tree, n->unary.operand, AST_UNARY, end - 2, end);
+    CHECK(n->unary.op.type == TOKEN_MINUS);
+    check_span(name, n->unary.op.span, 17, end - 2, end - 1, 1, end - 1);
+    expect_node(name, &tree, n->unary.operand, AST_IDENTIFIER, end - 1, end);
+    ast_dispose(&tree);
+}
+
+static void many_arguments(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)index;
+    (void)fixture;
+    char input[1024] = "f(";
+    for (int i = 0; i < 160; ++i)
+        strcat(input, i == 159 ? "g(x))" : "g(x),");
+    struct parser p = cursor(input);
+    struct ast tree = {0};
+    ast_id root;
+
+    /* Act */
+    enum parser_status status = parser_parse_expression(&p, &tree, &root);
+
+    /* Assert */
+    CHECK(status == PARSER_SUCCESS && p.current_token.type == TOKEN_EOF);
+    ast_id arg = ast_get(&tree, root)->call.first_argument;
+    for (size_t i = 2; i < 802; i += 5)
+    {
+        const struct ast_node *n = expect_node(name, &tree, arg, AST_CALL, i, i + 4);
+        CHECK(!expect_node(name, &tree, n->call.first_argument, AST_IDENTIFIER, i + 2, i + 3)
+                   ->next_argument);
+        arg = n->next_argument;
+    }
+    CHECK(!arg);
+    ast_dispose(&tree);
+}
+
+static const struct
+{
+    const char *name, *input;
+    size_t offset;
+    enum parser_status status;
+} invalid_expr[] = {
+    {"empty", "()", 1, PARSER_SYNTAX_ERROR},         {"group", "(x", 2, PARSER_SYNTAX_ERROR},
+    {"lexical", "(x)/*", 3, PARSER_LEXICAL_ERROR},   {"member", "x.", 2, PARSER_SYNTAX_ERROR},
+    {"index", "x[]", 2, PARSER_SYNTAX_ERROR},        {"bracket", "x[i", 3, PARSER_SYNTAX_ERROR},
+    {"call", "f(x", 3, PARSER_SYNTAX_ERROR},         {"comma", "f(x,)", 4, PARSER_SYNTAX_ERROR},
+    {"later", "f(a,b,c[])", 8, PARSER_SYNTAX_ERROR}, {"operand", "!", 1, PARSER_SYNTAX_ERROR},
+    {"increment", "++x", 0, PARSER_LEXICAL_ERROR},   {"decrement", "--x", 0, PARSER_LEXICAL_ERROR},
+};
+
+static void reject_expression(size_t index, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)fixture;
+    struct ast tree = {0};
+    struct parser old = cursor("a(b)");
+    ast_id saved;
+    CHECK(parser_parse_expression(&old, &tree, &saved) == PARSER_SUCCESS);
+    size_t count = tree.count;
+    struct parser p = cursor(invalid_expr[index].input);
+    ast_id root = saved;
+
+    /* Act */
+    enum parser_status status = parser_parse_expression(&p, &tree, &root);
+
+    /* Assert */
+    CHECK(status == invalid_expr[index].status && !root);
+    CHECK(parser_advance(&p) == status && parser_parse_expression(&p, &tree, &root) == status);
+    CHECK(p.error_span.start.offset == invalid_expr[index].offset && p.error_span.source_id == 17);
+    CHECK(tree.count == count && !ast_get(&tree, count + 1));
+    const struct ast_node *call = expect_node(name, &tree, saved, AST_CALL, 0, 4);
+    CHECK(
+        !expect_node(name, &tree, call->call.first_argument, AST_IDENTIFIER, 2, 3)->next_argument);
+    ast_dispose(&tree);
+}
+
+static void nesting(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    const char *open[] = {"(", "f(", "a[", "!"};
+    const char *close[] = {")", ")", "]", ""};
+    for (size_t depth = PARSER_MAX_NESTING; depth <= PARSER_MAX_NESTING + 1; ++depth)
+    {
+        /* Arrange */
+        char input[4 * (PARSER_MAX_NESTING + 1)] = "";
+        for (size_t i = 0; i < depth; ++i)
+            strcat(input, open[index == 4 ? i % 4 : index]);
+        strcat(input, "x");
+        for (size_t i = depth; i > 0; --i)
+            strcat(input, close[index == 4 ? (i - 1) % 4 : index]);
+        struct parser p = cursor(input);
+        struct ast tree = {0};
+        ast_id root;
+
+        /* Act */
+        enum parser_status status = parser_parse_expression(&p, &tree, &root);
+
+        /* Assert */
+        if (depth == PARSER_MAX_NESTING)
+            CHECK(status == PARSER_SUCCESS && root && p.current_token.type == TOKEN_EOF);
+        else
+            CHECK(status == PARSER_NESTING_ERROR && !root && !tree.count);
+        ast_dispose(&tree);
+    }
+}
+
 static void enumerate(TestRunner *runner)
 {
     size_t i;
+    test_case(runner, "parser.expression_", "shapes", shapes, 0);
+    test_case(runner, "parser.expression_", "many_arguments", many_arguments, 0);
+    test_case(runner, "parser.expression_", "not_minus", prefixes, 0);
+    test_case(runner, "parser.expression_", "separated_minus", prefixes, 1);
+    test_case(runner, "parser.expression_", "plus_minus", prefixes, 2);
+    const char *levels[] = {"group", "call", "index", "unary", "mixed"};
+    for (i = 0; i < COUNT(levels); ++i)
+        test_case(runner, "parser.depth_", levels[i], nesting, i);
+    for (i = 0; i < COUNT(invalid_expr); ++i)
+        test_case(runner, "parser.invalid_", invalid_expr[i].name, reject_expression, i);
     test_case(runner, "ast.", "storage", storage, 0);
     test_case(runner, "parser.", "partial_tree", partial_tree, 0);
     for (i = 0; i < COUNT(leaves); ++i)

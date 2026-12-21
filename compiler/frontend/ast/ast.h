@@ -11,18 +11,46 @@ enum ast_kind
     AST_STRING,
     AST_CHARACTER,
     AST_TRUE,
-    AST_FALSE
-};
-
-struct ast_node
-{
-    enum ast_kind kind;
-    struct source_span span;
+    AST_FALSE,
+    AST_GROUP,
+    AST_CALL,
+    AST_MEMBER,
+    AST_INDEX,
+    AST_UNARY
 };
 
 /* One-based, owner-local IDs survive growth. Zero never names a node. */
 typedef size_t ast_id;
 #define AST_INVALID_ID ((ast_id)0)
+
+struct ast_node
+{
+    enum ast_kind kind;
+    struct source_span span;
+    ast_id next_argument; /* Sibling link on argument roots only. */
+    union
+    {
+        ast_id inner;
+        struct
+        {
+            ast_id callee, first_argument;
+        } call;
+        struct
+        {
+            ast_id base;
+            struct source_span name;
+        } member;
+        struct
+        {
+            ast_id base, subscript;
+        } index;
+        struct
+        {
+            struct token op;
+            ast_id operand;
+        } unary;
+    };
+};
 
 /* Unique owner. Do not copy or modify its fields. The caller retains immutable
  * source bytes and the ID mapping for as long as their spans are in use. */
@@ -44,6 +72,9 @@ enum ast_status
 /* Initialize fresh storage. Dispose before reinitializing a live owner. */
 void ast_init(struct ast *tree);
 void ast_dispose(struct ast *tree);
+
+/* Parser helper for completed nodes with children in this owner. */
+enum ast_status ast_append(struct ast *tree, struct ast_node node, ast_id *out);
 
 /* Accepts a strict lexer token. Failure leaves the tree unchanged and
  * clears the output ID when supplied. */
