@@ -108,7 +108,6 @@ indicate invalid lexer state and need not have a usable source position.
 | #71 | AS-GRM-002, AS-CMP-003/004, binary grouping and rollback | `parser.binary_*`, `parser.invalid_binary_*`, `parser.depth_mixed`, `ast.failure_binary` |
 | #72 | AS-CMP-004, argument links and growth | `ast.link_argument`, `parser.expression_many_arguments`, `parser.invalid_later`, `ast.failure_call` |
 
-For #26 the in-memory tests use the production lexer. Integration still needs
-the #25 driver to own source snapshots, pass source IDs through the #22 token
-path, check complete input and report lexical and syntax failures with filenames
-through #21. Full grammar verification and error recovery remain open.
+The #25 driver owns source snapshots and reports lexical failures through #21.
+For #26, integrating the parser, checking complete syntactic input and rendering
+syntax errors remain open alongside full grammar verification and error recovery.

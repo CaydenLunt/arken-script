@@ -35,6 +35,7 @@ For planned RFCs, consult the index and RFC 0001 rather than assuming the number
 
 | Task | Read first | Source and related tests |
 |---|---|---|
+| Source loading and lexical diagnostic reporting | [Driver usage](README.md#check-source-files), source contract and lexer documentation | `compiler/driver.c`, `tests/test-driver.sh` |
 | Shared source identity, positions, spans and token metadata | [Source contract](docs/compiler/frontend/common/README.md), lexer documentation | `compiler/frontend/common/source.h`; `compiler/frontend/lexer/lexer.h`, `lexer.c`; `tests/lexer/test_lexer.c` |
 | Lexer byte access, trivia, identifiers, keywords, numbers, operators and diagnostics | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
 | Parser cursor, AST ownership, handles, leaves, groups, postfix, unary and binary expressions | [Parser and AST guide](docs/compiler/frontend/parser/README.md), source contract and lexer documentation | `compiler/frontend/parser/parser.h`, `parser.c`, `compiler/frontend/ast/ast.h`, `ast.c`, `tests/parser/` |

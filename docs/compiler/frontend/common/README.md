@@ -72,6 +72,11 @@ optional diagnostic; argument/bounds/overflow failures leave it unchanged.
 
 ## Verification and traceability
 
+The [driver tests](../../../../tests/README.md#driver-verification) cover #21
+and #25. The driver resolves a diagnostic span's ID against the invocation's
+path list and omits coordinates for file errors (AS-CMP-009).
+The [lexer](../lexer/README.md) implements the approved lexical inventory (#22).
+
 The following table and December 5 results describe the historical byte emitter.
 For classified-token and diagnostic coverage added December 10, see the
 [lexer traceability table](../lexer/README.md#verification-and-traceability).

@@ -49,6 +49,8 @@ compile() {
 }
 
 printf 'Building tests...\n'
+compile_command "$build/arken.exe" "$tests_dir/../compiler/driver.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c"
 compile "$build/parser_tests.exe" \
     "$tests_dir/parser/test_parser.c" \
     "$tests_dir/../compiler/frontend/ast/ast.c" \
@@ -148,6 +150,11 @@ run_suite() {
         run_test "$test_case" "$executable" "$test_case" "$@"
     done <<< "$test_names"
 }
+
+section 'Driver'
+for scenario in valid missing distinct growth usage; do
+    run_test "driver.$scenario" bash "$tests_dir/test-driver.sh" "$scenario"
+done
 
 section 'Linked List'
 printf '  test_linked_list.c\n'

@@ -93,12 +93,9 @@ borrowed static `message` unchanged. Use a generic error for unknown codes.
 Attach the caller's filename and convert the one-based line and byte column
 relative to the stream's starting position to the editor's coordinate system.
 
-Issue #21 awaits the compiler reporting interface in #25. To verify AS-CMP-009,
-exercise two files with the same error at the same coordinates and check each
-rendered filename, line, byte column and message. Also exercise a failure
-without a source position, such as a file that cannot be opened. The driver
-will need to specify how it renders that case. A validator fallback position
-alone does not establish an applicable source location.
+The [driver](../../../../README.md#check-source-files) resolves strict lexer
+diagnostics independently of the experimental validators. A validator fallback
+position alone does not establish an applicable source location.
 
 For structural errors, use `validator_format_diagnostic(&diagnostic, buffer, capacity)`
 to render the details into caller-owned storage. It follows `snprintf` length and
@@ -164,7 +161,7 @@ under MSVC on December 4, 2026.
 | AS-SYN-007 | Line and block comments | Ignored delimiters in comments; unterminated comment rejection |
 | AS-SYN-009 | Limited standalone functions | Parameters, multiple functions, and repository example |
 | AS-CMP-002, AS-CMP-003 | Shared tokenization and subset parsing | Valid input and malformed/token boundary cases |
-| AS-CMP-009 | Diagnostic line and column; file identity belongs to the caller | Exact slash and read-error positions through the validator API. Filename rendering (#21) awaits the #25 reporting hook. |
+| AS-CMP-009 | Diagnostic line and column; file identity belongs to the caller | Exact slash and read-error positions through the validator API. [Driver tests](../../../../tests/README.md#driver-verification) cover lexical filename rendering separately. |
 | AS-VER-003, AS-VER-006 | Direct API tests for this subset and example files | `tests/validator/test_validator.c`, `test_delimiters.c`, and shell runner |
 
 These checks support the grammar/minimal-compiler milestones; they do not establish

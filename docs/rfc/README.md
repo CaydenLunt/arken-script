@@ -34,7 +34,7 @@ The VS Code extension provides provisional highlighting, snippets and indentatio
 formatting. Its TextMate grammar is maintained separately from the C frontend;
 it does not establish implementation or verification of RFC 0002. The extension guide records the
 speculative spellings and maps tooling behavior to existing requirement IDs.
-Compiler diagnostics remain deferred until a suitable interface exists; RFC 0005
+The [driver](../../README.md#check-source-files) renders lexical errors. RFC 0005
 is still planned. No new normative requirements follow from the extension.
 
 See the [extension verification record](../../tools/vscode/tests/VERIFICATION.md)
@@ -47,13 +47,11 @@ RFC 0010 proposes structured documentation annotations, compiler-generated tests
 
 The [shared source contract](../compiler/frontend/common/README.md) records the
 caller-assigned ID convention and stored start/end positions implemented for
-current byte/EOF tokens under issues #20 and #22. Tests cover exact spans,
+classified tokens and EOF under issues #20 and #22. Tests cover exact spans,
 multiline input, distinct source buffers, EOF and preserved error state.
-This provides AS-VIS-001 metadata for the current emitter. AS-CMP-009 driver
-reporting remains deferred to issue #21; token classification can proceed under
-approved RFC 0002. That implementation update did not change RFC requirement text or IDs.
-The subsequent December 10 classifier update is documented in the lexer guide;
-source diagnostics are now available as values, while driver rendering remains deferred.
+The lexer provides AS-VIS-001 metadata. The driver (#25) uses the same IDs
+for AS-CMP-009 reporting (#21) and returns failure for AS-CMP-014.
+See the [CLI tests](../../tests/README.md#driver-verification) for scope and evidence.
 
 ## RFC approval convention
 

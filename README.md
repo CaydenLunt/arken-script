@@ -19,9 +19,31 @@ The implemented frontend components are:
 - A delimiter validator backed by a linked-list stack.
 
 The parser and both validator checks use the shared lexer.
-There is no standalone compiler executable. Ownership checking,
+The [driver](compiler/driver.c) checks lexical validity only. Ownership checking,
 native code generation, concurrency, watchdogs, and WireForge integration remain
 design work. Backend and other unresolved architectural choices remain open.
+
+## Check source files
+
+From the repository root with a C11 compiler, run
+
+```sh
+cc -std=c11 compiler/driver.c compiler/frontend/lexer/lexer.c -o arken
+./arken source.ark another.ark
+```
+
+Each argument receives a zero-based source ID for this invocation. The driver
+borrows paths from the argument list, reads each file in binary mode and owns
+its immutable snapshot until the strict lexer finishes. It frees the buffer
+before processing the next path. Empty files reach EOF successfully.
+Success means all inputs passed lexical checks. Parsing and code generation
+are outside this command's current scope.
+
+The driver resolves the first lexical error per file by its span ID and prints
+`path:line:column: error: message` to stderr using one-based byte coordinates.
+File and resource failures use `path: error: message` without invented coordinates.
+Missing arguments produce usage alone. Any failure yields a nonzero exit status,
+even if later files succeed.
 
 ## Run all checks on Windows
 

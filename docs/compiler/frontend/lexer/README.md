@@ -38,7 +38,7 @@ int status = lexer_next_token(&lexer, &token, &diagnostic);
 ```
 
 The third argument is new; callers that do not need diagnostic details pass
-`NULL`. No driver, filename registry or diagnostic renderer is introduced.
+`NULL`. The [driver](../../../../README.md#check-source-files) handles filename resolution and rendering.
 
 | Result | Meaning and outputs |
 |---|---|
@@ -225,7 +225,7 @@ not fresh test executions during the acceptance documentation update.
 | AS-LEX-007 | `lexer_scan_number` | E1/E2: integer/float fixtures, `dot_boundaries`, malformed-number failures; exact token and diagnostic spans | Locally verified; numeric value/type semantics outside scope |
 | AS-LEX-008 | `lexer_decode_escape`, `lexer_scan_literal` | E1/E2: `escape_decoder`, `literal_bytes`, `literal_sequences`, `long_literals`, literal failure fixtures; exact mappings, cardinality, controls, EOF and precedence | Locally verified; runtime string representation outside scope |
 | AS-LEX-009 | `lexer_next_token`, `lexer_advance_state`, shared source spans | E1/E2: token sequences, `source_identity`, `multiline_span`, literal spans, stable EOF and rollback | Locally verified; also supplies AS-VIS-001 metadata |
-| AS-LEX-010 | `lexer_report_error`, `lexer_byte_error`, scanner error paths | E1/E2: failure table checks exact kind, both endpoints and IDs 7/UINT32_MAX; `literal_bytes`, `diagnostic_preservation` | Lexical diagnostics locally verified; syntax diagnostics and driver filename rendering pending |
+| AS-LEX-010 | `lexer_report_error`, `lexer_byte_error`, scanner error paths | E1/E2: failure table checks exact kind, both endpoints and IDs 7/UINT32_MAX; `literal_bytes`, `diagnostic_preservation` | Lexical diagnostics and [driver rendering](../../../../tests/README.md#driver-verification) tested. Syntax integration pending |
 | AS-LEX-011 | Bounded byte helpers, checked coordinate increments, iterative scanners | Inspection/analysis below; E1/E2: `bounded_inputs`, `scanner_overflow`, `long_literals`, helper bounds tests | Bounded local evidence; no safety proof, multi-gigabyte allocation test or cross-platform verification |
 
 Bounds/progress inspection: each literal loop consumes a byte or escape pair,

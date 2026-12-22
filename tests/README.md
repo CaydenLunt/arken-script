@@ -1,5 +1,21 @@
 # C test suite
 
+## Driver verification
+
+`bash tests/run-tests.sh` builds the production driver and runs
+[test-driver.sh](test-driver.sh) in the temporary build directory.
+
+| Issues and requirements | Evidence |
+|---|---|
+| #22, AS-VIS-001, AS-LEX-001 through 010 | [Lexer matrix](../docs/compiler/frontend/lexer/README.md#verification-and-traceability), including source identity, multiline spans, classified tokens and error rollback |
+| #25, AS-CMP-014 | `driver.valid` checks empty and ordinary input. `driver.growth` rejects a NUL after 4096 bytes. `driver.distinct` preserves failure across a later success. |
+| #21, AS-CMP-009 | `driver.distinct` compares both filenames at the same CRLF/tab location and the message. `driver.missing` and `driver.usage` verify failures without source coordinates. |
+
+On December 21, 2026, `wsl.exe -e bash tests/run-tests.sh` passed 355 runs
+with zero failures, including all five driver cases.
+These cases cover lexical and invocation failures. Parser integration remains
+open under #26. They do not establish full compiler conformance.
+
 ## Run all checks on Windows
 
 From the repository root:
