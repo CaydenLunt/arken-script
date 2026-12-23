@@ -523,6 +523,7 @@ Unsafe code and foreign libraries can invalidate safe-code guarantees if their c
 | ARK-RFC-0008 | WireForge integration and binary packets |
 | ARK-RFC-0009 | Distributed execution |
 | ARK-RFC-0010 | Integrated documentation, testing and behavioral contracts |
+| [ARK-RFC-0011](ARK-RFC-0011.md) | Compiler performance objectives and measurement (draft) |
 
 ## 18. References
 

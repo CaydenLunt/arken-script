@@ -12,6 +12,7 @@
 | 0008 | WireForge integration and binary packets | Planned |
 | 0009 | Distributed execution | Planned |
 | [0010](ARK-RFC-0010.md) | Integrated documentation, testing and behavioral contracts | Draft |
+| [0011](ARK-RFC-0011.md) | Compiler performance objectives and measurement | Draft 0.1, [frontend harness](../../benchmarks/README.md) implemented, native benchmarks deferred |
 
 Planned RFCs are not approved specifications. RFC 0001 section 5 defines the initial concrete class and composition model; inheritance, abstract classes, subtype polymorphism and overriding are outside the initial baseline. Interfaces and overloading remain deferred pending explicit justification. RFC 0003 records the retained object model and defers layout.
 

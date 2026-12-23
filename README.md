@@ -119,6 +119,12 @@ test file and then by production function. See the
 [test guide](tests/README.md) for setup, reporting, and verification limits. Shell scripts retain LF endings
 through `.gitattributes` so direct execution also works in WSL.
 
+## Compiler benchmarks
+
+Run the [standalone frontend benchmarks](benchmarks/README.md) with Python 3
+and an optimizing C11 compiler. See the [initial measurements](benchmarks/BASELINE.md)
+for scaling results and limitations. Benchmarks run separately from CI.
+
 ## Documentation
 
 - [Draft RFCs and planned specifications](docs/rfc/README.md)

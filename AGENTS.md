@@ -26,6 +26,7 @@ All paths below are relative to the repository root. Start with [README.md](READ
 | Compiler stages, native generation, ABI, C interoperability and diagnostics | §12 | 0005 — planned |
 | Token/AST/control-flow visualization, scopes, lifetime and coverage analysis | §12.1 | 0002 — approved; 0005 — planned |
 | Structured docstrings, generated tests, documentation, contracts, coverage and benchmarks | §12.2 | [ARK-RFC-0010](docs/rfc/ARK-RFC-0010.md) — draft |
+| Compiler performance methodology and future native benchmarks | §2, §12–15 | [ARK-RFC-0011](docs/rfc/ARK-RFC-0011.md) — draft |
 | Verification, requirement IDs, traceability and review gaps | §13–13.1 | RFC 0001 and applicable subordinate RFC |
 | Security, milestones and unresolved design decisions | §14–16 | RFC 0001 and applicable subordinate RFC |
 
@@ -56,6 +57,7 @@ The lexer classifies the RFC 0002 lexical inventory, including quoted literals a
 | Task | Read first | Source or execution entry point |
 |---|---|---|
 | C test execution, case selection and result reporting | [Test guide](tests/README.md) | `tests/run-tests.sh` |
+| Opt-in frontend performance measurements | [Benchmark guide](benchmarks/README.md), RFC 0011 | `benchmarks/run.py`, `fixtures.py`, `harness.c`, `replay.c`, `memory.c` and `test_benchmarks.py` under `benchmarks/` |
 | Combined Windows verification | [Test guide](tests/README.md), [extension verification](tools/vscode/tests/VERIFICATION.md) | `tests/run-all.ps1` |
 | CI test configuration | [Test guide](tests/README.md) | `.github/workflows/tests.yml` |
 | VS Code syntax, snippets, formatter, packaging and installation | [Extension guide](tools/vscode/README.md) | `tools/vscode/package.json`, `extension.js`, `formatter.js`, `language-configuration.json`, `syntaxes/arken.tmLanguage.json`, `snippets/arken.json` (all under `tools/vscode/`, except the already-qualified manifest) |
@@ -121,6 +123,7 @@ If access fails, report it. Distributed execution is a future capability, not a 
 - 0008: WireForge integration and binary packets
 - 0009: Distributed execution
 - 0010: Integrated documentation, testing and behavioral contracts (draft)
+- 0011: Compiler performance objectives and measurement (draft)
 
 Subordinate RFCs should cover motivation, scope, non-goals, terminology, normative requirements, semantics, examples, edge cases, security, verification, dependencies, alternatives and open decisions as applicable. Mark drafts clearly.
 
