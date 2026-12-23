@@ -13,8 +13,18 @@
 
 On December 21, 2026, `wsl.exe -e bash tests/run-tests.sh` passed 355 runs
 with zero failures, including all five driver cases.
-These cases cover lexical and invocation failures. Parser integration remains
-open under #26. They do not establish full compiler conformance.
+Those cases covered lexical and invocation failures. For #26–27,
+`driver.parse` and `driver.parse_errors` check whole files, lexical and
+syntax diagnostics. For #29, `driver.resolve`, `driver.shadow` and
+`driver.shadow_error` verify default suppression, warnings, related
+locations and fatal promotion. [Resolver fixtures](parser/test_resolver.c)
+exercise lookup and metadata across immutable file snapshots.
+
+On December 22, 2026, WSL passed all 423 runs with `bash tests/run-tests.sh`
+and again with `SANITIZE=1 bash tests/run-tests.sh` (AddressSanitizer and
+UndefinedBehaviorSanitizer). `bash format-c.sh --check` passed with clang-format
+18.1.3. This local run covers #27 and #29. [RFC 0003](../docs/rfc/ARK-RFC-0003.md)
+is a design draft for #28 and has no semantic test results.
 
 ## Run all checks on Windows
 
@@ -164,9 +174,11 @@ full-language conformance.
 | Validator allocation | 1 | Initial buffer, buffer growth, first and nested stack nodes |
 | Delimiter validator | 1 | Example file, delimiters, comments, literals |
 | Lexer | 266 | 92 raw-helper scenarios and 174 token/decoder scenarios |
-| Parser and AST | 68 | 14 cursor cases, 19 leaf and storage cases, 35 expression cases including fault injection |
+| Driver | 10 | Lexing, syntax, resolution and warning severity |
+| Parser and AST | 108 | 68 cursor, storage and expression cases plus 40 source cases including fault injection |
+| Resolver | 23 | 10 scope cases and 13 module cases |
 | Seeded validators | 2 | 100,000 generated inputs each for functions and delimiters |
-| Total | 350 | Reported runs, not number of assertions |
+| Total | 423 | Reported runs, not number of assertions |
 
 The validator groups write explicit byte lengths, including embedded NUL,
 and check the first diagnostic code and byte position (ARK-REV-005).

@@ -14,12 +14,14 @@ The implemented frontend components are:
   spans under approved RFC 0002, including strings, characters and shared escape
   decoding. The suite contains 266 lexer scenarios.
 - An in-memory [parser and AST owner](docs/compiler/frontend/parser/README.md)
-  for identifiers, literals, groups, calls, member access, indexing, unary and binary expressions with source spans.
+  for complete RFC 0002 files, functions, statements and expressions with spans.
+- [Name resolution](docs/compiler/frontend/resolution.md) for functions, nested
+  scopes and explicit module metadata.
 - A function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
 
 The parser and both validator checks use the shared lexer.
-The [driver](compiler/driver.c) checks lexical validity only. Ownership checking,
+The [driver](compiler/driver.c) defaults to lexical checks. Ownership checking,
 native code generation, concurrency, watchdogs, and WireForge integration remain
 design work. Backend and other unresolved architectural choices remain open.
 
@@ -28,18 +30,28 @@ design work. Backend and other unresolved architectural choices remain open.
 From the repository root with a C11 compiler, run
 
 ```sh
-cc -std=c11 compiler/driver.c compiler/frontend/lexer/lexer.c -o arken
+cc -std=c11 compiler/driver.c compiler/frontend/lexer/lexer.c \
+   compiler/frontend/ast/ast.c compiler/frontend/parser/parser.c \
+   compiler/frontend/resolver.c -o arken
 ./arken source.ark another.ark
+./arken --parse source.ark
+./arken --resolve source.ark
+./arken -Wshadow source.ark
+./arken -Werror=shadow source.ark
 ```
 
 Each argument receives a zero-based source ID for this invocation. The driver
 borrows paths from the argument list, reads each file in binary mode and owns
-its immutable snapshot until the strict lexer finishes. It frees the buffer
+its immutable snapshot through the selected checks. It frees the buffer
 before processing the next path. Empty files reach EOF successfully.
-Success means all inputs passed lexical checks. Parsing and code generation
-are outside this command's current scope.
+Without flags the driver checks tokens. `--parse` checks complete syntax.
+`--resolve` adds single-file name resolution. Each shadow flag implies
+resolution. `-Wshadow` warns and `-Werror=shadow` fails on shadowing even
+if both flags appear. Put options before paths and use `--` to end options.
+Files are independent. Multi-file imports use the C resolver API.
+Type checking and code generation remain pending.
 
-The driver resolves the first lexical error per file by its span ID and prints
+The driver resolves the first lexical or syntax error per file by its span ID and prints
 `path:line:column: error: message` to stderr using one-based byte coordinates.
 File and resource failures use `path: error: message` without invented coordinates.
 Missing arguments produce usage alone. Any failure yields a nonzero exit status,
@@ -93,8 +105,9 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 350 test runs across nine linked-list cases, one linked-list API
-group, six validator groups, 266 lexer runs and 68 parser and AST cases.
+The runner reports 423 test runs across ten driver checks, ten linked-list
+runs, six validator groups, 266 lexer runs, 108 parser and AST cases and
+23 resolver cases.
 The earlier 278 runs passed locally under
 MSVC on December 11, 2026; the 266 lexer scenarios also passed under MSVC
 AddressSanitizer. The earlier December 4, 2026 local MSVC

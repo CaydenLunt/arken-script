@@ -16,9 +16,9 @@ All paths below are relative to the repository root. Start with [README.md](READ
 |---|---|---|
 | Design goals and architectural constraints | §1–2 | RFC 0001 |
 | Tokens, comments, identifiers, grammar, declarations, imports, member access | §3 | [ARK-RFC-0002](docs/rfc/ARK-RFC-0002.md) — approved v1.0.0 |
-| Primitive types, conversions, control flow, concrete classes, composition, generics, static method resolution | §4–5 | 0003 — planned; syntax also 0002 |
+| Primitive types, conversions, control flow, concrete classes, composition, generics, static method resolution | §4–5 | [0003](docs/rfc/ARK-RFC-0003.md) — draft, syntax also 0002 |
 | Ownership, borrowing, lifetimes, allocation, destruction, unsafe code and pointers | §6 | 0004 — planned |
-| Typed errors, Result, propagation, assertions and failure semantics | §7 | 0003/0005 — relevant planned RFCs; exact allocation of error semantics remains open |
+| Typed errors, Result, propagation, assertions and failure semantics | §7 | [0003](docs/rfc/ARK-RFC-0003.md) — draft, 0005 planned. Exact allocation of error semantics remains open |
 | Concurrency, async, semaphores, permits and memory ordering | §8 | 0006 — planned |
 | Watchdog policies, deadlines, heartbeat and fault detection | §9 | 0007 — planned |
 | WireForge networking, packet layouts, serialization and protocol validation | §10 | 0008 — planned |
@@ -35,10 +35,11 @@ For planned RFCs, consult the index and RFC 0001 rather than assuming the number
 
 | Task | Read first | Source and related tests |
 |---|---|---|
-| Source loading and lexical diagnostic reporting | [Driver usage](README.md#check-source-files), source contract and lexer documentation | `compiler/driver.c`, `tests/test-driver.sh` |
+| Source loading, lexical, syntax and name diagnostics | [Driver usage](README.md#check-source-files), source contract and lexer documentation | `compiler/driver.c`, `tests/test-driver.sh` |
 | Shared source identity, positions, spans and token metadata | [Source contract](docs/compiler/frontend/common/README.md), lexer documentation | `compiler/frontend/common/source.h`; `compiler/frontend/lexer/lexer.h`, `lexer.c`; `tests/lexer/test_lexer.c` |
 | Lexer byte access, trivia, identifiers, keywords, numbers, operators and diagnostics | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
-| Parser cursor, AST ownership, handles, leaves, groups, postfix, unary and binary expressions | [Parser and AST guide](docs/compiler/frontend/parser/README.md), source contract and lexer documentation | `compiler/frontend/parser/parser.h`, `parser.c`, `compiler/frontend/ast/ast.h`, `ast.c`, `tests/parser/` |
+| Parser cursor, AST ownership, handles, expressions, statements and whole files | [Parser and AST guide](docs/compiler/frontend/parser/README.md), source contract and lexer documentation | `compiler/frontend/parser/parser.h`, `parser.c`, `compiler/frontend/ast/ast.h`, `ast.c`, `tests/parser/` |
+| Scopes, module metadata and shadow diagnostics | [Resolution guide](docs/compiler/frontend/resolution.md) | `compiler/frontend/resolver.h`, `compiler/frontend/resolver.c`, `tests/parser/test_resolver.c` |
 | Function syntax validator and delimiter checking | [Validator documentation](docs/compiler/frontend/validator/README.md) | `compiler/frontend/validator/validator.c`, `validator.h` in the same directory; `tests/validator/` |
 | Validator linked-list implementation and adapter | [Linked-list tests and API scope](tests/linked_list/README.md), validator documentation | `compiler/frontend/validator/linked_list.c`, `linked_list.h` in the same directory; `tests/linked_list/` |
 | Experimental source examples | Validator documentation and RFC 0001 §3 | `compiler/example_files/braces.ark`, `compiler/example_files/example.ark` |
@@ -112,7 +113,7 @@ If access fails, report it. Distributed execution is a future capability, not a 
 
 - 0001: Foundational architecture and requirements
 - 0002: Lexical grammar and syntax
-- 0003: Type system and composition-first object model
+- 0003: Types, control flow, typed errors and composition (draft)
 - 0004: Ownership, borrowing and memory safety
 - 0005: Compiler architecture and native ABI
 - 0006: Concurrency and synchronization

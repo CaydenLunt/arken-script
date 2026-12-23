@@ -3,8 +3,8 @@
 | RFC | Subject | Status |
 |---|---|---|
 | [0001](ARK-RFC-0001.md) | Foundational requirements | Draft |
-| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; lexical inventory, primary, postfix, unary and binary expressions implemented; full parser pending |
-| 0003 | Type system and composition-first object model | Planned |
+| [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; lexical inventory and complete minimal syntax implemented |
+| [0003](ARK-RFC-0003.md) | Types, control flow, typed errors and composition | Draft 0.1, six defaults approved for drafting only |
 | 0004 | Ownership, borrowing and memory safety | Planned |
 | 0005 | Compiler architecture and native ABI | Planned |
 | 0006 | Concurrency and synchronization | Planned |
@@ -13,7 +13,7 @@
 | 0009 | Distributed execution | Planned |
 | [0010](ARK-RFC-0010.md) | Integrated documentation, testing and behavioral contracts | Draft |
 
-Planned RFCs are not approved specifications. RFC 0001 section 5 defines the initial concrete class and composition model; inheritance, abstract classes, subtype polymorphism and overriding are outside the initial baseline. Interfaces and overloading remain deferred pending explicit justification. RFC 0003 will specify the retained object model.
+Planned RFCs are not approved specifications. RFC 0001 section 5 defines the initial concrete class and composition model; inheritance, abstract classes, subtype polymorphism and overriding are outside the initial baseline. Interfaces and overloading remain deferred pending explicit justification. RFC 0003 records the retained object model and defers layout.
 
 Implementation status is tracked separately in the
 [project overview](../../README.md), [lexer documentation](../compiler/frontend/lexer/README.md),
@@ -34,7 +34,7 @@ The VS Code extension provides provisional highlighting, snippets and indentatio
 formatting. Its TextMate grammar is maintained separately from the C frontend;
 it does not establish implementation or verification of RFC 0002. The extension guide records the
 speculative spellings and maps tooling behavior to existing requirement IDs.
-The [driver](../../README.md#check-source-files) renders lexical errors. RFC 0005
+The [driver](../../README.md#check-source-files) renders lexical, syntax and name diagnostics. RFC 0005
 is still planned. No new normative requirements follow from the extension.
 
 See the [extension verification record](../../tools/vscode/tests/VERIFICATION.md)
@@ -72,4 +72,6 @@ verification criteria for the minimal profile. Deferred semantic and architectur
 choices remain outside the approval. The December 10 lexer update implements trivia, identifiers/keywords, numbers
 and operators with token/error spans. The December 11 update adds quoted literals
 and shared escape decoding. The [parser and AST guide](../compiler/frontend/parser/README.md)
-tracks partial syntax coverage for #65 through #72 under AS-GRM-002, AS-CMP-003 and AS-CMP-004.
+tracks #27 and #65 through #72 under AS-GRM-001–003 and AS-CMP-003/004.
+The [resolver guide](../compiler/frontend/resolution.md) records the approved
+#29 metadata model. Source import syntax remains deferred.

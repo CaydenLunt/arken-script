@@ -686,9 +686,159 @@ static void link_argument(size_t index, const char *name, const char *fixture)
     ast_dispose(&tree);
 }
 
+/* A caret marks the start of the unexpected token and is removed before lexing. */
+static const struct
+{
+    const char *label, *source;
+    size_t width;
+} sources[] = {
+    {"empty", "", 0},
+    {"comments", "/* only */", 0},
+    {"types",
+     "bool f(int8 a,int16 b,int32 c,int64 d,uint8 e,uint16 f,uint32 g,uint64 h,float32 i,float64 "
+     "j,bool k,char l,string m){return true;}",
+     0},
+    {"branches", "void f(){if(x){}else if(y){while(z){break;}}else{{continue;}}return;}", 0},
+    {"clauses",
+     "void f(){int8 x; int8 y=2; var z=y; for(;;){} for(x=0;x<3;x=x+1){z=x;} for(var a=1;;f()){} }",
+     0},
+    {"semantic", "int32 f(){break; continue; 1=2; return;}", 0},
+    {"member", "void f(){obj.member();module.symbol;}", 0},
+    {"reserved", "void ^class() {}", 5},
+    {"missing_close", "void f() {^", 0},
+    {"import", "^import x;", 6},
+    {"prototype", "void f()^;", 1},
+    {"trailing", "void f() {} ^junk", 4},
+    {"param", "void f(int8 a,^){ }", 1},
+    {"void_param", "void f(^void a){}", 4},
+    {"nested", "void f(){int32 g^(){}}", 1},
+    {"empty_stmt", "void f(){^;}", 1},
+    {"local", "void f(){var x^;}", 1},
+    {"multiple", "void f(){int8 x^,y;}", 1},
+    {"semicolon", "void f(){\nreturn ^}", 1},
+    {"if", "void f(){if(a)^x;}", 1},
+    {"else", "void f(){if(a){}else ^x;}", 1},
+    {"while", "void f(){while(a)^x;}", 1},
+    {"for", "void f(){for(;;)^x;}", 1},
+    {"update", "void f(){for(;;^var x=0){}}", 3},
+    {"chain", "void f(){a=b^=c;}", 1},
+    {"condition", "void f(){if(a^=b){}}", 1},
+    {"for_condition", "void f(){for(;a^=b;){}}", 1},
+    {"call", "void f(){foo(a^=b);}", 1},
+    {"return", "void f(){return a^=b;}", 1},
+    {"group", "void f(){var x=(a^=b);}", 1},
+    {"index", "void f(){a[b^=c];}", 1},
+    {"initializer", "void f(){int8 x=a^=b;}", 1},
+    {"init_chain", "void f(){for(a=b^=c;;){}}", 1},
+    {"update_chain", "void f(){for(;;a=b^=c){}}", 1},
+    {"arrow", "void f(){obj-^>field;}", 1},
+    {"recovery", "void bad(){return ^} void good(){}", 1}};
+
+static void source_case(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    char input[256];
+    const char *src = sources[index].source;
+    CHECK(strlen(src) < sizeof input);
+    memcpy(input, src, strlen(src) + 1);
+    char *mark = strchr(input, '^');
+    if (mark)
+        memmove(mark, mark + 1, strlen(mark));
+    const uint32_t ids[] = {7, 42};
+    for (size_t k = 0; k < COUNT(ids); ++k)
+    {
+        struct parser p = {0};
+        struct ast tree = {0};
+        p.lexer = (struct lexer){input, strlen(input), ids[k], {0, 1, 1}};
+        CHECK(parser_advance(&p) == PARSER_SUCCESS);
+        ast_id id = 99;
+        enum parser_status status = parser_parse_source(&p, &tree, &id);
+        if (mark)
+        {
+            CHECK(status == PARSER_SYNTAX_ERROR && !id && !tree.count);
+            size_t offset = (size_t)(mark - input);
+            const char *lf = strchr(input, '\n');
+            check_span(name, p.error_span, ids[k], offset, offset + sources[index].width,
+                       lf ? 2 : 1, lf ? (size_t)(mark - lf) : offset + 1);
+            CHECK(parser_advance(&p) == status);
+            CHECK(parser_recover_source(&p) == PARSER_SUCCESS && p.recovered);
+            CHECK(p.current_token.type == TOKEN_EOF || p.current_token.span.start.offset > offset);
+            if (strstr(src, "good"))
+            {
+                CHECK(p.current_token.type == TOKEN_KW_VOID);
+                CHECK(parser_parse_source(&p, &tree, &id) == PARSER_SUCCESS &&
+                      ast_get(&tree, id)->first);
+            }
+        }
+        else
+        {
+            CHECK(status == PARSER_SUCCESS && p.current_token.type == TOKEN_EOF);
+            CHECK(ast_get(&tree, id)->kind == AST_SOURCE &&
+                  ast_get(&tree, id)->span.end.offset == strlen(input));
+        }
+        ast_dispose(&tree);
+    }
+}
+static void source_tree(size_t index, const char *name, const char *fixture)
+{
+    (void)index;
+    (void)fixture;
+    const char input[] =
+        "int32 f(int8 x,bool b){for(int8 i=0;b;i=i+1){if(b){return x;}else{break;}}} void g(){}";
+    struct parser p = {0};
+    struct ast tree = {0};
+    p.lexer = (struct lexer){input, sizeof input - 1, 42, {0, 1, 1}};
+    CHECK(parser_advance(&p) == PARSER_SUCCESS);
+    ast_id id;
+    CHECK(parser_parse_source(&p, &tree, &id) == PARSER_SUCCESS);
+    const struct ast_node *fn = ast_get(&tree, ast_get(&tree, id)->first);
+    CHECK(fn->kind == AST_FUNCTION &&
+          ast_get(&tree, fn->next)->function.type.type == TOKEN_KW_VOID);
+    check_span(name, fn->function.name, 42, 6, 7, 1, 7);
+    const struct ast_node *param = ast_get(&tree, fn->function.parameters);
+    CHECK(param->kind == AST_PARAMETER &&
+          ast_get(&tree, param->next)->binding.type.type == TOKEN_KW_BOOL);
+    const struct ast_node *loop = ast_get(&tree, ast_get(&tree, fn->function.body)->first);
+    CHECK(loop->kind == AST_FOR && ast_get(&tree, loop->control.init)->kind == AST_LOCAL);
+    CHECK(ast_get(&tree, loop->control.condition)->kind == AST_IDENTIFIER);
+    CHECK(ast_get(&tree, loop->control.update)->simple.right);
+    const struct ast_node *branch = ast_get(&tree, ast_get(&tree, loop->control.body)->first);
+    CHECK(branch->kind == AST_IF && ast_get(&tree, branch->control.alternative)->kind == AST_BLOCK);
+    CHECK(ast_get(&tree, ast_get(&tree, branch->control.body)->first)->kind == AST_RETURN);
+    ast_dispose(&tree);
+}
+
+static void source_depth(size_t index, const char *name, const char *fixture)
+{
+    (void)fixture;
+    char input[2 * PARSER_MAX_NESTING + 32] = "void f()";
+    size_t depth = PARSER_MAX_NESTING + 1 + index;
+    memset(input + 8, '{', depth);
+    memset(input + 8 + depth, '}', depth);
+    struct parser p = {0};
+    struct ast tree = {0};
+    p.lexer = (struct lexer){input, 8 + 2 * depth, 42, {0, 1, 1}};
+    CHECK(parser_advance(&p) == PARSER_SUCCESS);
+    ast_id id;
+    enum parser_status status = parser_parse_source(&p, &tree, &id);
+    if (index)
+    {
+        CHECK(status == PARSER_NESTING_ERROR && !id && !tree.count);
+        check_span(name, p.error_span, 42, 8 + depth - 1, 8 + depth, 1, 8 + depth);
+    }
+    else
+        CHECK(status == PARSER_SUCCESS && id);
+    ast_dispose(&tree);
+}
+
 static void enumerate(TestRunner *runner)
 {
     size_t i;
+    for (i = 0; i < COUNT(sources); ++i)
+        test_case(runner, "parser.source_", sources[i].label, source_case, i);
+    test_case(runner, "parser.source_", "tree", source_tree, 0);
+    test_case(runner, "parser.source_", "limit", source_depth, 0);
+    test_case(runner, "parser.source_", "too_deep", source_depth, 1);
     const char *mixed[] = {"subtract", "multiply", "group", "logical", "postfix"};
     for (i = 0; i < COUNT(mixed); ++i)
         test_case(runner, "parser.binary_", mixed[i], mixed_binary, i);

@@ -63,13 +63,13 @@ static void allocation(size_t index, const char *name, const char *fixture)
     CHECK(!tree.nodes && !tree.count && !tree.capacity);
 }
 
-static void expression_failure(size_t index, const char *name, const char *fixture)
+static void parse_failure(size_t index, const char *name, const char *fixture)
 {
     /* Arrange */
     (void)name;
     (void)fixture;
-    const char *inputs[] = {"old (x)", "old f(a,b)", "old -x", "old a+b*c"};
-    size_t children[] = {1, 3, 1, 4};
+    const char *inputs[] = {"old (x)", "old f(a,b)", "old -x", "old a+b*c", "old void f(){}"};
+    size_t children[] = {1, 3, 1, 4, 2};
     struct ast tree = {0};
     struct parser p = {0};
     p.lexer = (struct lexer){inputs[index], strlen(inputs[index]), 13, {0, 1, 1}};
@@ -82,7 +82,8 @@ static void expression_failure(size_t index, const char *name, const char *fixtu
     root = saved;
 
     /* Act */
-    enum parser_status status = parser_parse_expression(&p, &tree, &root);
+    enum parser_status status = index == 4 ? parser_parse_source(&p, &tree, &root)
+                                           : parser_parse_expression(&p, &tree, &root);
 
     /* Assert */
     CHECK(status == PARSER_ALLOCATION_ERROR && attempts == 2 && !root);
@@ -95,10 +96,11 @@ static void expression_failure(size_t index, const char *name, const char *fixtu
 
 static void enumerate(TestRunner *runner)
 {
-    test_case(runner, "ast.failure_", "group", expression_failure, 0);
-    test_case(runner, "ast.failure_", "call", expression_failure, 1);
-    test_case(runner, "ast.failure_", "unary", expression_failure, 2);
-    test_case(runner, "ast.failure_", "binary", expression_failure, 3);
+    test_case(runner, "ast.failure_", "group", parse_failure, 0);
+    test_case(runner, "ast.failure_", "call", parse_failure, 1);
+    test_case(runner, "ast.failure_", "unary", parse_failure, 2);
+    test_case(runner, "ast.failure_", "binary", parse_failure, 3);
+    test_case(runner, "ast.failure_", "source", parse_failure, 4);
     test_case(runner, "ast.", "allocation_failure", allocation, 0);
 }
 

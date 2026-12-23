@@ -4,6 +4,41 @@ set -eu
 
 expected_status=1
 case "$1" in
+    shadow|shadow_error|resolve)
+        printf 'void f(int8 x){\n{int8 x=x;}\n}' > shadow.ark
+        severity=warning
+        expected_status=0
+        flag=-Wshadow
+        if [[ "$1" == shadow_error ]]; then
+            severity=error
+            expected_status=1
+            flag=-Werror=shadow
+        fi
+        expected="shadow.ark:2:7: $severity: declaration shadows an outer name [-Wshadow]
+shadow.ark:1:13: note: previous declaration"
+        if [[ "$1" == resolve ]]; then
+            flag=--resolve
+            expected=''
+        fi
+        set -- "$flag" shadow.ark
+        ;;
+    parse)
+        printf '%s' 'void f(){for(;;){break;}}' > function.ark
+        expected_status=0
+        expected=''
+        set -- --parse function.ark
+        ;;
+    parse_errors)
+        printf 'void f(){\nreturn }' > brace.ark
+        printf 'void f() {' > eof.ark
+        printf 'void f(){x++;}' > lexical.ark
+        printf 'void f(){a::b;}' > colon.ark
+        expected='brace.ark:2:8: error: unexpected token
+eof.ark:1:11: error: unexpected end of source
+lexical.ark:1:11: error: forbidden operator
+colon.ark:1:11: error: unsupported character'
+        set -- --parse brace.ark eof.ark lexical.ark colon.ark
+        ;;
     valid)
         : > empty.ark
         printf '%s' 'return "ok"; /* comment */' > valid.ark
@@ -29,7 +64,7 @@ second.ark:2:2: error: malformed number'
         set -- large.ark
         ;;
     usage)
-        expected='usage: arken SOURCE...'
+        expected='usage: arken [--parse|--resolve] [-Wshadow|-Werror=shadow] SOURCE...'
         set --
         ;;
     *) exit 2 ;;

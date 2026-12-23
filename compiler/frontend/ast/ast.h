@@ -17,7 +17,19 @@ enum ast_kind
     AST_MEMBER,
     AST_INDEX,
     AST_UNARY,
-    AST_BINARY
+    AST_BINARY,
+    AST_SOURCE,
+    AST_FUNCTION,
+    AST_PARAMETER,
+    AST_BLOCK,
+    AST_LOCAL,
+    AST_SIMPLE,
+    AST_RETURN,
+    AST_BREAK,
+    AST_CONTINUE,
+    AST_IF,
+    AST_WHILE,
+    AST_FOR
 };
 
 /* One-based, owner-local IDs survive growth. Zero never names a node. */
@@ -28,10 +40,32 @@ struct ast_node
 {
     enum ast_kind kind;
     struct source_span span;
+    ast_id next;          /* Function, parameter or statement sibling. */
     ast_id next_argument; /* Sibling link on argument roots only. */
     union
     {
-        ast_id inner;
+        ast_id inner; /* Group or optional return value. */
+        ast_id first; /* Source functions or block statements. */
+        struct
+        {
+            struct token type;
+            struct source_span name;
+            ast_id parameters, body;
+        } function;
+        struct
+        {
+            struct token type;
+            struct source_span name;
+            ast_id initializer;
+        } binding;
+        struct
+        {
+            ast_id left, right;
+        } simple;
+        struct
+        {
+            ast_id init, condition, update, body, alternative;
+        } control;
         struct
         {
             ast_id callee, first_argument;

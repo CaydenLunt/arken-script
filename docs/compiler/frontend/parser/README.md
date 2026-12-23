@@ -1,11 +1,36 @@
-# Parser cursor and expression trees
+# Source parser and expression trees
 
 [The parser](../../../../compiler/frontend/parser/parser.h) implements primary,
 postfix, unary and binary expressions from [RFC 0002](../../../rfc/ARK-RFC-0002.md)
 sections 3 and 4. Use `parser_parse_expression` on a primed cursor. Success
 leaves the next token current. The caller checks the expected delimiter or EOF.
-Assignment stays current for statement parsing. Complete files and numeric range checks remain pending.
+Assignment stays current for statement parsing. Numeric range checks remain pending.
 For a single unparenthesized identifier or literal use `parser_parse_leaf`.
+
+## Source structure and diagnostics
+
+On a fresh primed cursor, `parser_parse_source` parses the entire RFC 0002 §3
+profile through EOF. `AST_SOURCE.first` starts the function list. Follow
+`next` for sibling functions, parameters and statements. A function stores
+its type token, name span, parameter head and block. Blocks use `first` for
+statements. Parameters and locals use `binding`. Local initializers are
+optional for explicit types and required for var.
+
+Simple statements carry a left expression and optional assignment right side.
+Return stores an optional expression in `inner`. Branches and loops store
+`control.condition` and a braced body. Else chains use `alternative` for
+another if or a block. For loops keep init, condition and update separate.
+Zero indicates absence. Statement spans include terminating semicolons.
+For header clause spans exclude separators. Blocks include braces. The source
+starts at the first token and ends at EOF, including trailing trivia.
+
+Nested statements and else-if steps share the expression depth budget.
+Any failure rolls back to the entry count. The driver stops at the first
+failure. For diagnostic exploration only, `parser_recover_source` clears a
+syntax error, advances at least once unless at EOF and scans to a potential
+return type or EOF. A local type may be a false restart. Save the diagnostic
+before recovery. The sticky `recovered` flag disqualifies the original input
+even when parsing a suffix succeeds. Other errors remain terminal.
 
 ## Expression structure and limits
 
@@ -109,5 +134,15 @@ indicate invalid lexer state and need not have a usable source position.
 | #72 | AS-CMP-004, argument links and growth | `ast.link_argument`, `parser.expression_many_arguments`, `parser.invalid_later`, `ast.failure_call` |
 
 The #25 driver owns source snapshots and reports lexical failures through #21.
-For #26, integrating the parser, checking complete syntactic input and rendering
-syntax errors remain open alongside full grammar verification and error recovery.
+For #26–27, `--parse` checks complete inputs. No §3 syntax productions remain
+unimplemented. This coverage does not prove grammar equivalence. The experimental
+validator has a different token and declaration contract and remains isolated.
+Module declarations, import syntax and annotations are outside this profile.
+
+| #27 coverage | Tests and acceptance |
+|---|---|
+| AS-GRM-001, AS-SYN-001–003, 005–006, 009 | `parser.source_*` checks declarations, returns, loops, blocks, else chains, assignment positions, EOF and invalid alternatives. |
+| AS-GRM-002/003, AS-SYN-004, 012, 014–015 | Expression tests plus member and arrow cases and driver rejection of double colon. |
+| AS-LEX-010, AS-CMP-003/004/009 | Source IDs 7 and 42, exact reserved and EOF spans, tree links, depth, recovery, `ast.failure_source` rollback and `driver.parse_errors`. |
+
+See [test evidence](../../../../tests/README.md#driver-verification).

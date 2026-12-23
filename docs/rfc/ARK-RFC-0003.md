@@ -1,0 +1,143 @@
+# ARK-RFC-0003
+
+## Types, control flow, typed errors and composition
+
+Draft 0.1 · 2026-12-22 · [#28](https://github.com/CaydenLunt/arken-script/issues/28)
+· Parent [RFC 0001](ARK-RFC-0001.md) §§4–5, 7, 16 · Syntax [RFC 0002](ARK-RFC-0002.md) v1.0.0
+
+The owner approved six defaults **for this draft** on December 22, 2026.
+They are recorded below. The examples are proposed acceptance cases awaiting
+review. No semantic checks or runtime behavior in this RFC are enabled by that
+decision. No new requirement IDs or grammar changes are proposed here.
+
+## 1. Motivation and boundaries
+
+A backend needs a consistent interpretation of a parsed expression regardless
+of host integer promotion, string conventions or exception behavior. A binding
+is a name associated with a declaration. A contextual literal receives a type
+from an expected destination, parameter or return type. A fallible result is
+a value containing either a success value or a typed error.
+
+[Name resolution](../compiler/frontend/resolution.md) precedes these checks.
+It determines which declaration a name denotes. It cannot establish whether
+a value is initialized or a call is type-correct.
+
+## 2. Decisions and review cases
+
+| Owner-approved draft default | Expected acceptance | Expected rejection or failure |
+|---|---|---|
+| Exact numeric types with contextual literals | `int8 x=127;` and `int32 y=1;` | `int8 x=128;` and implicit widening in `int8 x=1; int32 y=x;` |
+| Checked overflow | `int8 x=126; x=x+1;` yields 127 | Incrementing an int8 parameter at 127 detects overflow before storing a result |
+| Mutable locals, including var | `int32 x=1; x=2;` and `var y=true; y=false;` | `var y=true; y=1;` changes type |
+| Immutable UTF-8 strings | `string s="a\0b"; s="next";` rebinds s and preserves embedded zero in the original value | `s[0]='b';` attempts mutation |
+| All paths return a value for non-void functions | `int32 f(bool b){if(b){return 1;}else{return 2;}}` | `int32 f(bool b){if(b){return 1;}}` reaches the closing brace |
+| Explicit same-error propagation | A caller returning Result of int32 or E explicitly forwards E from a callee | Implicit discard or direct forwarding of E into a different error type F |
+
+Local fragments assume an enclosing block. Result notation is conceptual.
+The ASCII source restriction still applies inside literals. UTF-8 describes
+runtime values and permits future non-ASCII input through validated APIs.
+
+## 3. Detailed proposals awaiting review
+
+### Numeric checking and assignment
+
+Use the fixed widths in RFC 0002. Match operand types exactly after contextual
+typing. An already typed expression retains its type even when its value fits
+a narrower destination. Permit an explicit checked conversion when the target
+can represent the value. A lossy conversion needs separately specified rounding
+or truncation. Numeric aliases, conversion syntax and float precision rules
+remain open. Implicit lossless widening reduces annotations but complicates
+mixed signedness. Exact matching keeps the conversion site visible.
+
+Consider int32 and float64 for unconstrained literals such as `var x=1;` and
+`var y=1.5;`. An alternative requires explicit context for ambiguous literals.
+Check an immediately negated integer literal as a signed mathematical value
+so `int8 x=-128;` fits and `int8 x=-129;` fails. Reject a negative unsigned
+value. Reject constant integer overflow during checking. For runtime overflow,
+including signed minimum divided by minus one, check before performing a host
+operation that could be undefined. A trap simplifies generated code. A typed
+failure permits recovery but changes the result type. Decide this separately
+from checked arithmetic. Division by zero, NaNs, infinities and underflow need
+explicit policies before backend work.
+
+Require a writable destination for assignment. Reject `1=2;` and a read of
+`int32 x;` before assignment along every incoming path. Permit declaration
+without reading the storage. Parameter mutability remains open. Read-only
+parameters reduce accidental writes, while mutable parameters match locals.
+Binding mutability grants no permission to mutate shared storage.
+
+### Text and conditions
+
+Represent string contents logically as length-delimited valid UTF-8. Do not
+derive length from a zero terminator. Reject invalid external encodings or
+require an explicit replacement policy. Byte offsets simplify interoperability
+but can split a scalar. Scalar indexing needs validation and potentially linear
+scans. Leave indexing, normalization, char range, storage and ownership open
+for review with RFC 0004. No ABI or allocation model is selected.
+
+Require bool conditions and operands for logical operators. Reject `if(1){}`.
+Propose left-to-right evaluation with short-circuit AND and OR, so a false
+left operand of AND skips the right call. Eager evaluation simplifies some
+lowering but changes side effects. An omitted for condition acts as true.
+Continue targets the for update or while condition. Break exits the nearest
+loop. Reject either outside a loop. Reject a value in a void return and an
+empty non-void return. Allow void fallthrough. For non-void functions, begin
+with conservative branch analysis, treating loops as potentially exiting.
+A proof of divergence could later accept more functions such as an endless
+loop without break. Confirm that exception before admitting it. Recursion
+uses the declared signature without promising termination.
+
+### Error flow
+
+A fallible call yields one success or error variant. Proposed handling paths
+are exhaustive inspection, explicit propagation or explicit dismissal. A
+temporary assignment transfers the obligation to the binding. A join with
+any unhandled path fails. For example, handling an error only in the true
+branch and silently dropping it on the false branch fails. A propagation
+operation evaluates its input once, continues with the success payload, or
+returns the original error immediately while honoring normal scope cleanup.
+Different success types can coexist when the error type matches. Require
+explicit mapping for a different error type. Implicit conversion reduces
+boilerplate but can hide loss of error information.
+
+Propose an assertion failure as a distinct unrecoverable event. A false
+assertion cannot silently construct a recoverable error. Trap versus unwind,
+cleanup on fatal paths, result representation, dismissal spelling and error
+syntax need separate review with RFCs 0004 and 0005. RFC 0002 provides no
+Result declaration, propagation operator or assertion grammar.
+
+## 4. Concrete objects and deferred work
+
+Retain concrete classes, encapsulation and explicit composition. Resolve
+calls to a concrete callable at compile time. A composed field does not
+implicitly export its methods. Test that an inaccessible field remains
+inaccessible through a containing class. Preserve withdrawn and deferred
+AS-OOP entries in RFC 0001 §5. Interfaces and overloading require separate
+owner approval.
+
+Track physical layout separately from type compatibility. Field ordering,
+padding, alignment, explicit structure layouts, generic specialization and
+foreign representations await a layout review with RFC 0005. Lifetime,
+construction and destruction require RFC 0004. No layout, inheritance,
+backend or garbage collector is implied by this draft.
+
+## 5. Verification and dependencies
+
+All rows are draft plans. The examples in §§2–4 are expected outcomes,
+and no row records a passing test. Milestone 1 covers owner review. The
+implementation milestones below follow RFC 0001 §15 subject to #24.
+
+| Parent IDs | Method and acceptance | Dependencies and milestone |
+|---|---|---|
+| AS-TYP-001–005, 011 | Compile exact, mismatched and boundary values at each width. Exercise min, max and one beyond, including runtime checks before stores. | AS-CMP-005/006, RFC 0002, M2 |
+| AS-TYP-006 | Test embedded zero, valid and malformed external UTF-8, rebinding and rejected mutation. | RFC 0004, M2/4 |
+| AS-MEM-012, AS-SYN-005/006 | Analyze definite assignment across branches and test inferred type stability. | Control flow, M2/4 |
+| AS-CTL-001–003, 006–008 | Compare branch exits, loop targets and recursive calls with expected paths. Reject missing returns and out-of-loop jumps. | AS-CMP-005/006, M2/3 |
+| AS-ERR-001–005 | Inspect result paths and test matching propagation, mismatches, dismissal and exactly-once cleanup. | Error grammar, RFC 0004, proposed M4 |
+| AS-ERR-006 | Exercise true and false assertions and verify distinct failure reporting. | RFC 0005 failure policy, proposed M4 |
+| AS-OOP-001–008, 017, 020–021, 023–024, 027–029 | Inspect access and static targets. Test rejected private access and cleanup order after ownership review. | Class grammar, RFCs 0004/0005, M3/4 |
+| AS-TYP-007–010, 012–013, AS-CTL-004–005 | Deferred. Require separate examples for aggregates, generics, options, byte order, iteration and matching before verification. | Additional grammar and owner decisions, milestone open |
+
+Approval still needed for detailed policies, acceptance examples and the
+allocation of error semantics between RFCs 0003 and 0005. The design avoids
+relying on host overflow, C string termination or unchecked error loss.

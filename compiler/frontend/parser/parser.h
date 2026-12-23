@@ -23,6 +23,7 @@ struct parser
     struct token previous_token;
     struct lexer_diagnostic lexer_diagnostic;
     bool primed;
+    bool recovered; /* A successful suffix cannot validate the original source. */
     enum parser_status first_error;
     struct source_span error_span;
 };
@@ -42,5 +43,12 @@ enum parser_status parser_parse_leaf(struct parser *parser, struct ast *tree, as
 
 /* Same cursor contract as parser_parse_leaf. Roll back all new nodes on failure. */
 enum parser_status parser_parse_expression(struct parser *parser, struct ast *tree, ast_id *out);
+
+/* Parse through EOF. On failure roll back the source and retain the first error. */
+enum parser_status parser_parse_source(struct parser *parser, struct ast *tree, ast_id *out);
+
+/* Explicitly discard a syntax error and skip at least one token unless at EOF.
+ * Stop at a possible function start or EOF. Other failures remain sticky. */
+enum parser_status parser_recover_source(struct parser *parser);
 
 #endif

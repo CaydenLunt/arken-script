@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "frontend/lexer/lexer.h"
+#include <string.h>
+#include "frontend/parser/parser.h"
+#include "frontend/resolver.h"
 
 /* IDs index the invocation's borrowed path list. A NULL position denotes
  * a file-level failure, even when the stream has already yielded bytes. */
@@ -80,7 +82,102 @@ static char *read_source(FILE *file, size_t *length, const char **error)
     return NULL;
 }
 
-static bool check_source(char *const paths[], uint32_t id)
+struct options
+{
+    bool parse, resolve;
+    enum shadow_mode shadow;
+};
+struct diagnostics
+{
+    char *const *paths;
+    enum shadow_mode shadow;
+};
+
+static void name_event(void *context, enum resolve_event event, struct source_span use,
+                       struct source_span related)
+{
+    struct diagnostics *d = context;
+    const char *message;
+    const char *severity = "error";
+    const char *note = "previous declaration";
+    switch (event)
+    {
+    case RESOLVED_NAME:
+        return;
+    case RESOLVE_SHADOW:
+        message = "declaration shadows an outer name [-Wshadow]";
+        if (d->shadow == SHADOW_WARN)
+            severity = "warning";
+        break;
+    case RESOLVE_DUPLICATE:
+        message = "duplicate name";
+        break;
+    case RESOLVE_UNKNOWN:
+        message = "unknown name";
+        note = "enclosing function";
+        break;
+    default:
+        message = "name resolution failed";
+        note = "related location";
+        break;
+    }
+    fprintf(stderr, "%s:%zu:%zu: %s: %s\n", d->paths[use.source_id], use.start.line,
+            use.start.column, severity, message);
+    fprintf(stderr, "%s:%zu:%zu: note: %s\n", d->paths[related.source_id], related.start.line,
+            related.start.column, note);
+}
+
+static bool check_syntax(char *const paths[], struct lexer lexer, struct options options)
+{
+    struct parser p = {0};
+    p.lexer = lexer;
+    struct ast tree = {0};
+    ast_id root = AST_INVALID_ID;
+    enum parser_status status = parser_advance(&p);
+    if (status == PARSER_SUCCESS)
+        status = parser_parse_source(&p, &tree, &root);
+    if (status == PARSER_SUCCESS && options.resolve)
+    {
+        struct resolve_module file = {.name = "Main",
+                                      .site = ast_get(&tree, root)->span,
+                                      .bytes = lexer.source,
+                                      .tree = &tree,
+                                      .root = root};
+        struct diagnostics diagnostics = {paths, options.shadow};
+        enum resolve_status result =
+            resolve_names(&file, 1, options.shadow, name_event, &diagnostics);
+        ast_dispose(&tree);
+        if (result == RESOLVE_NO_MEMORY || result == RESOLVE_INVALID_INPUT)
+            report(paths, lexer.source_id, NULL, "resolver failure");
+        return result == RESOLVE_OK;
+    }
+    ast_dispose(&tree);
+    const char *message;
+    switch (status)
+    {
+    case PARSER_SUCCESS:
+        return true;
+    case PARSER_LEXICAL_ERROR:
+        message = lexer_message(p.lexer_diagnostic.kind);
+        break;
+    case PARSER_SYNTAX_ERROR:
+        message =
+            p.current_token.type == TOKEN_EOF ? "unexpected end of source" : "unexpected token";
+        break;
+    case PARSER_NESTING_ERROR:
+        message = "parser nesting limit exceeded";
+        break;
+    default:
+        report(paths, lexer.source_id, NULL,
+               status == PARSER_ALLOCATION_ERROR ? "out of memory parsing source"
+                                                 : "parser failure");
+        return false;
+    }
+    report(paths, p.error_span.source_id, &p.error_span.start, message);
+    return false;
+}
+
+static bool check_source(char *const paths[], uint32_t id, struct options options)
 {
     FILE *file = fopen(paths[id], "rb");
     if (!file)
@@ -100,6 +197,12 @@ static bool check_source(char *const paths[], uint32_t id)
     }
 
     struct lexer lexer = {bytes, length, id, {0, 1, 1}};
+    if (options.parse || options.resolve)
+    {
+        bool ok = check_syntax(paths, lexer, options);
+        free(bytes);
+        return ok;
+    }
     struct token token;
     struct lexer_diagnostic diagnostic;
     int status;
@@ -119,15 +222,40 @@ static bool check_source(char *const paths[], uint32_t id)
 
 int main(int argc, char **argv)
 {
-    if (argc < 2)
+    struct options options = {0};
+    int first = 1;
+    for (; first < argc; first++)
     {
-        fprintf(stderr, "usage: arken SOURCE...\n");
+        const char *arg = argv[first];
+        if (!strcmp(arg, "--"))
+        {
+            first++;
+            break;
+        }
+        if (!strcmp(arg, "--parse"))
+            options.parse = true;
+        else if (!strcmp(arg, "--resolve"))
+            options.resolve = true;
+        else if (!strcmp(arg, "-Wshadow") || !strcmp(arg, "-Werror=shadow"))
+        {
+            options.resolve = true;
+            if (!strcmp(arg, "-Werror=shadow"))
+                options.shadow = SHADOW_ERROR;
+            else if (options.shadow == SHADOW_OFF)
+                options.shadow = SHADOW_WARN;
+        }
+        else
+            break;
+    }
+    if (argc <= first)
+    {
+        fprintf(stderr, "usage: arken [--parse|--resolve] [-Wshadow|-Werror=shadow] SOURCE...\n");
         return EXIT_FAILURE;
     }
     int result = EXIT_SUCCESS;
-    for (int i = 1; i < argc; ++i)
+    for (int i = first; i < argc; ++i)
     {
-        if (!check_source(argv + 1, (uint32_t)(i - 1)))
+        if (!check_source(argv + first, (uint32_t)(i - first), options))
             result = EXIT_FAILURE;
     }
     return result;

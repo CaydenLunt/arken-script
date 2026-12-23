@@ -50,6 +50,15 @@ compile() {
 
 printf 'Building tests...\n'
 compile_command "$build/arken.exe" "$tests_dir/../compiler/driver.c" \
+    "$tests_dir/../compiler/frontend/resolver.c" \
+    "$tests_dir/../compiler/frontend/ast/ast.c" \
+    "$tests_dir/../compiler/frontend/parser/parser.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c"
+compile "$build/resolver_tests.exe" \
+    "$tests_dir/parser/test_resolver.c" \
+    "$tests_dir/../compiler/frontend/resolver.c" \
+    "$tests_dir/../compiler/frontend/ast/ast.c" \
+    "$tests_dir/../compiler/frontend/parser/parser.c" \
     "$tests_dir/../compiler/frontend/lexer/lexer.c"
 compile "$build/parser_tests.exe" \
     "$tests_dir/parser/test_parser.c" \
@@ -152,7 +161,7 @@ run_suite() {
 }
 
 section 'Driver'
-for scenario in valid missing distinct growth usage; do
+for scenario in shadow shadow_error resolve parse parse_errors valid missing distinct growth usage; do
     run_test "driver.$scenario" bash "$tests_dir/test-driver.sh" "$scenario"
 done
 
@@ -171,6 +180,8 @@ run_suite "$build/delimiter_tests.exe" "$tests_dir/../compiler/example_files/exa
 section 'Lexer'
 printf '  test_lexer.c\n'
 run_suite "$build/lexer_tests.exe"
+section "Resolver"
+run_suite "$build/resolver_tests.exe"
 section 'Parser'
 printf '  test_parser.c\n'
 run_suite "$build/parser_tests.exe"
