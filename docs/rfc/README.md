@@ -16,6 +16,9 @@
 
 Planned RFCs are not approved specifications. RFC 0001 section 5 defines the initial concrete class and composition model; inheritance, abstract classes, subtype polymorphism and overriding are outside the initial baseline. Interfaces and overloading remain deferred pending explicit justification. RFC 0003 records the retained object model and defers layout.
 
+The [draft 1.0 conformance matrix](../specification/release-scope.md) maps RFC
+families to milestones, proposed checks and pending owner decisions for #24.
+
 Implementation status is tracked separately in the
 [project overview](../../README.md), [lexer documentation](../compiler/frontend/lexer/README.md),
 [validator documentation](../compiler/frontend/validator/README.md), and

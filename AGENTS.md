@@ -67,7 +67,7 @@ The editor grammar is provisional and independent of the C frontend. Editor reco
 
 ### Other repository areas
 
-- `docs/architecture/` and `docs/specification/`: reserved documentation directories; inspect their contents before relying on them. At the time of this map they contain only placeholders.
+- `docs/architecture/` is reserved. [Draft 1.0 conformance matrix](docs/specification/release-scope.md) tracks milestone coverage and open scope decisions for #24.
 - `runtime/`, `stdlib/`, `examples/`: reserved implementation/example directories, currently placeholders. Do not assume an implemented runtime or standard library.
 - WireForge and WireForge-TFTP: external project repositories listed under Architecture under consideration; inspect their actual code and documentation before specifying integration.
 - `LICENSE`: consult for licensing questions and reuse.
