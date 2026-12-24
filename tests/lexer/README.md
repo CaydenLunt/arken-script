@@ -39,9 +39,9 @@ Raw helpers still expose all byte values. The old `next_token_byte` and
 From Bash at the repository root:
 
 ```bash
-bash tests/run-tests.sh
+bash tests/run-tests.sh --keep-artifacts
 # Git Bash with the Visual Studio developer environment loaded:
-CC=cl bash tests/run-tests.sh
+CC=cl bash tests/run-tests.sh --keep-artifacts
 ```
 
 From the build directory printed by the runner:

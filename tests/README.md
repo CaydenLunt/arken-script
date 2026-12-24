@@ -109,7 +109,12 @@ installation for the MSVC route. The runner uses `cygpath` for MSVC source paths
 No external test framework is required. The runner compiles six executables in
 a temporary directory with C11 and warnings treated as errors. It resolves source
 paths relative to the script, so the caller's working directory does not affect
-fixture lookup. The temporary directory is printed on exit and retained for review.
+fixture lookup. Successful runs remove their temporary build directory by default.
+Build or test failures retain it and print its path. To inspect binaries and logs
+after a successful run, use `bash tests/run-tests.sh --keep-artifacts`.
+
+Run `bash tests/test-artifacts.sh` to verify cleanup and retention for #7
+(ARK-REV-006). It runs the suite twice and simulates a compiler failure.
 
 ### Linux/WSL and line endings
 

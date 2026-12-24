@@ -14,8 +14,31 @@ if [[ "${SANITIZE:-0}" == "1" ]]; then
     esac
     sanitizer_flags=(-g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
 fi
-build="$(mktemp -d "${TMPDIR:-/tmp}/arken-list-tests.XXXXXX")"
-trap 'printf "Build artifacts: %s\n" "$build"' EXIT
+keep_artifacts=0
+if (( $# == 1 )) && [[ $1 == --keep-artifacts ]]; then
+    keep_artifacts=1
+elif (( $# )); then
+    printf 'Usage: %s [--keep-artifacts]\n' "$0" >&2
+    exit 2
+fi
+
+finish_build() {
+    local status=$?
+    if (( status == 0 && !keep_artifacts )); then
+        # Windows requires leaving the build directory before removing it.
+        if cd -- "$tests_dir" && rm -rf -- "$build"; then
+            return 0
+        fi
+        printf 'Failed to clean up test build\n' >&2
+        status=1
+    fi
+    printf 'Build artifacts: %s\n' "$build"
+    exit "$status"
+}
+
+tmp_root="$(cd -- "${TMPDIR:-/tmp}" && pwd -P)"
+build="$(mktemp -d "$tmp_root/arken-list-tests.XXXXXX")"
+trap finish_build EXIT
 cd -- "$build"
 
 compile_command() {
