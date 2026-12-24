@@ -56,11 +56,21 @@ these pairs only on overall success. For diagnostics the second span is a
 related declaration, import or context. The callback receives source IDs,
 and its caller owns the ID-to-path mapping. The resolver validates the
 graph before binding file bodies. Invalid graphs can prevent later checks.
-Scope lookup uses a linear scan, so many declarations can take quadratic
-time. Binding storage starts empty per file, allocates 16 slots on first
-use and doubles when full. Scopes retain offsets across growth and reuse
-slots after exit. Allocation failure returns RESOLVE_NO_MEMORY and invalidates
-provisional events. See the [memory measurements](../../../benchmarks/MEMORY.md).
+Each resolution call indexes exact dotted module names in registration order.
+Graph traversal still follows input and import order. The first direct or
+qualified member lookup builds a function index for that module, including
+private declarations so diagnostics can distinguish them from missing names.
+
+File bindings use a separate hash table. Bucket chains hold one-based offsets
+in newest-first order. Scope exit pops entries in reverse declaration order,
+restoring shadowed names even when unrelated names share the same bucket.
+Storage starts at 16 slots on first use and doubles when full. Rebuilding
+chains in declaration order preserves visibility across growth. Every lookup
+checks exact bytes. Many collisions can still make a lookup linear.
+Allocation failure returns RESOLVE_NO_MEMORY and invalidates provisional
+events. See the [index measurements](../../../benchmarks/INDEXES.md) and
+[earlier storage measurements](../../../benchmarks/MEMORY.md).
+
 Expression traversal relies on the parser's contiguous postorder
 storage and processes flat chains iteratively.
 

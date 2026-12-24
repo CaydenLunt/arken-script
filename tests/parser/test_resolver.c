@@ -51,6 +51,7 @@ static const struct
     enum resolve_event event;
     size_t use, related;
 } scopes[] = {{"duplicate", "void f(int8 x){int8 x;}", RESOLVE_DUPLICATE, 20, 12},
+              {"parameter", "void f(int8 x,int8 x){}", RESOLVE_DUPLICATE, 19, 12},
               {"unknown", "void f(){x;}", RESOLVE_UNKNOWN, 9, 5},
               {"self", "void f(){var x=x;}", RESOLVE_UNKNOWN, 15, 5},
               {"case", "void f(int8 x){X;}", RESOLVE_UNKNOWN, 15, 5},
@@ -208,8 +209,58 @@ static void module_case(size_t i, const char *name, const char *fixture)
     ast_dispose(&a);
     ast_dispose(&b);
 }
+static void collisions(size_t i, const char *name, const char *fixture)
+{
+    /* Arrange: a and q share a bucket at capacity 16. */
+    (void)i;
+    (void)name;
+    (void)fixture;
+    struct ast tree = {0};
+    struct resolve_module m = parse(&tree, "void f(int8 a){int8 q;{int8 a=q;a;q;}a;q;}", 7, "App");
+    struct record log = {0};
+
+    /* Act */
+    enum resolve_status status = resolve_names(&m, 1, SHADOW_OFF, collect, &log);
+
+    /* Assert */
+    size_t expected[] = {20, 28, 20, 12, 20};
+    CHECK(status == RESOLVE_OK && log.size == 5);
+    for (size_t j = 0; j < log.size; ++j)
+        CHECK(log.events[j].kind == RESOLVED_NAME &&
+              log.events[j].related.start.offset == expected[j]);
+    ast_dispose(&tree);
+}
+
+static void duplicate_order(size_t i, const char *name, const char *fixture)
+{
+    /* Arrange */
+    (void)i;
+    (void)name;
+    (void)fixture;
+    struct ast trees[3] = {0};
+    struct resolve_module files[3];
+    for (uint32_t j = 0; j < 3; ++j)
+        files[j] = parse(&trees[j], "", j, "Pkg.Shared");
+    struct record log = {0};
+
+    /* Act */
+    enum resolve_status status = resolve_names(files, 3, SHADOW_OFF, collect, &log);
+
+    /* Assert */
+    CHECK(status == RESOLVE_FAILED && log.size == 3);
+    for (size_t j = 0; j < 3; ++j)
+    {
+        CHECK(log.events[j].kind == RESOLVE_DUPLICATE);
+        CHECK(log.events[j].use.source_id == (j ? 2u : 1u));
+        CHECK(log.events[j].related.source_id == (j == 2 ? 1u : 0u));
+        ast_dispose(&trees[j]);
+    }
+}
+
 static void enumerate(TestRunner *runner)
 {
+    test_case(runner, "scope.", "collisions", collisions, 0);
+    test_case(runner, "module.", "duplicate_order", duplicate_order, 0);
     for (size_t i = 0; i < sizeof scopes / sizeof *scopes; i++)
         test_case(runner, "scope.", scopes[i].label, scope_case, i);
     for (size_t i = 0; i < sizeof cases / sizeof *cases; i++)

@@ -7,6 +7,8 @@ project build system, CI jobs or performance thresholds are required.
 ## Run
 
 See [resolver and AST memory measurements](MEMORY.md) for #76 and #77.
+See [resolver index measurements](INDEXES.md) for #73–75, including the
+separate POSIX import benchmark.
 
 Use Python 3.9 or later. Linux uses `cc`. On Windows open an x64 Visual
 Studio Developer PowerShell with `cl` on PATH and substitute `py -3` for

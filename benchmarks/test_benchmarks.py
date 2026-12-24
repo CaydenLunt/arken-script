@@ -80,7 +80,9 @@ class Harness(unittest.TestCase):
                     self.assertEqual(row["allocation_calls"] == 0, stage == "lexer")
                     self.assertEqual(row["peak_bytes"] == 0, stage == "lexer")
                     if stage == "resolver":
-                        self.assertEqual(row["allocation_calls"], len(paths)+1)
+                        # Graph, then binding storage and buckets per file.
+                        # The two-file fixture also indexes modules and members.
+                        self.assertEqual(row["allocation_calls"], 7 if workload == "modules" else 3)
 
     def test_reject_invalid_inputs(self):
         path = self.folder/"bad.ark"
