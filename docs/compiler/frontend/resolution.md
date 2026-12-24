@@ -57,7 +57,11 @@ related declaration, import or context. The callback receives source IDs,
 and its caller owns the ID-to-path mapping. The resolver validates the
 graph before binding file bodies. Invalid graphs can prevent later checks.
 Scope lookup uses a linear scan, so many declarations can take quadratic
-time. Expression traversal relies on the parser's contiguous postorder
+time. Binding storage starts empty per file, allocates 16 slots on first
+use and doubles when full. Scopes retain offsets across growth and reuse
+slots after exit. Allocation failure returns RESOLVE_NO_MEMORY and invalidates
+provisional events. See the [memory measurements](../../../benchmarks/MEMORY.md).
+Expression traversal relies on the parser's contiguous postorder
 storage and processes flat chains iteratively.
 
 ## Acceptance examples

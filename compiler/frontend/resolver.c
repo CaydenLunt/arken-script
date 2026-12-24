@@ -18,7 +18,7 @@ struct resolver
     const struct resolve_module *modules, *file;
     size_t count;
     struct binding *bindings;
-    size_t used, base;
+    size_t used, base, capacity;
     struct source_span function;
     enum shadow_mode shadow;
     resolve_listener listener;
@@ -29,6 +29,8 @@ struct resolver
 static void emit(struct resolver *r, enum resolve_event event, struct source_span use,
                  struct source_span related)
 {
+    if (r->status == RESOLVE_NO_MEMORY)
+        return;
     if (event != RESOLVED_NAME && !(event == RESOLVE_SHADOW && r->shadow == SHADOW_WARN))
         r->status = RESOLVE_FAILED;
     if (r->listener)
@@ -154,8 +156,23 @@ static const struct binding *lookup(const struct resolver *r, struct spelling na
     return NULL;
 }
 
+static bool grow_bindings(struct resolver *r)
+{
+    if (r->capacity > SIZE_MAX / sizeof *r->bindings / 2)
+        return false;
+    size_t capacity = r->capacity ? r->capacity * 2 : 16;
+    struct binding *next = realloc(r->bindings, capacity * sizeof *next);
+    if (!next)
+        return false;
+    r->bindings = next;
+    r->capacity = capacity;
+    return true;
+}
+
 static void bind_name(struct resolver *r, struct binding b)
 {
+    if (r->status == RESOLVE_NO_MEMORY)
+        return;
     const struct binding *old = lookup(r, b.name);
     if (old)
     {
@@ -166,6 +183,12 @@ static void bind_name(struct resolver *r, struct binding b)
         }
         if (r->shadow != SHADOW_OFF)
             emit(r, RESOLVE_SHADOW, b.site, old->site);
+    }
+    /* Only scope offsets survive growth. The old lookup pointer expires here. */
+    if (r->used == r->capacity && !grow_bindings(r))
+    {
+        r->status = RESOLVE_NO_MEMORY;
+        return;
     }
     r->bindings[r->used++] = b;
 }
@@ -227,7 +250,7 @@ static ast_id first_leaf(const struct ast *tree, ast_id id)
 
 static void references(struct resolver *r, ast_id root)
 {
-    if (!root)
+    if (!root || r->status == RESOLVE_NO_MEMORY)
         return;
     const struct ast *tree = r->file->tree;
     for (ast_id id = first_leaf(tree, root); id <= root; id++)
@@ -267,7 +290,7 @@ static void statements(struct resolver *r, ast_id block)
 
 static void statement(struct resolver *r, ast_id id)
 {
-    if (!id)
+    if (!id || r->status == RESOLVE_NO_MEMORY)
         return;
     const struct ast_node *n = ast_get(r->file->tree, id);
     size_t outer = r->base;
@@ -310,12 +333,8 @@ static void statement(struct resolver *r, ast_id id)
 static enum resolve_status resolve_file(struct resolver *r, const struct resolve_module *m)
 {
     const struct ast *tree = m->tree;
-    if (tree->count > SIZE_MAX / sizeof *r->bindings ||
-        m->import_count > SIZE_MAX / sizeof *r->bindings - tree->count)
-        return RESOLVE_NO_MEMORY;
-    r->bindings = calloc(tree->count + m->import_count, sizeof *r->bindings);
-    if (!r->bindings)
-        return RESOLVE_NO_MEMORY;
+    r->bindings = NULL;
+    r->capacity = 0;
     r->file = m;
     r->base = r->used = 0;
     ast_id first = ast_get(tree, m->root)->first;

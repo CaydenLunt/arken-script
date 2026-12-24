@@ -6,6 +6,8 @@ project build system, CI jobs or performance thresholds are required.
 
 ## Run
 
+See [resolver and AST memory measurements](MEMORY.md) for #76 and #77.
+
 Use Python 3.9 or later. Linux uses `cc`. On Windows open an x64 Visual
 Studio Developer PowerShell with `cl` on PATH and substitute `py -3` for
 `python3`. Set `CC` to an executable path or command name without flags to

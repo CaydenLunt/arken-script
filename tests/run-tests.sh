@@ -83,6 +83,11 @@ compile "$build/resolver_tests.exe" \
     "$tests_dir/../compiler/frontend/ast/ast.c" \
     "$tests_dir/../compiler/frontend/parser/parser.c" \
     "$tests_dir/../compiler/frontend/lexer/lexer.c"
+compile "$build/resolver_allocation_tests.exe" \
+    "$tests_dir/parser/test_resolver_allocation.c" \
+    "$tests_dir/../compiler/frontend/ast/ast.c" \
+    "$tests_dir/../compiler/frontend/parser/parser.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c"
 compile "$build/parser_tests.exe" \
     "$tests_dir/parser/test_parser.c" \
     "$tests_dir/../compiler/frontend/ast/ast.c" \
@@ -205,6 +210,7 @@ printf '  test_lexer.c\n'
 run_suite "$build/lexer_tests.exe"
 section "Resolver"
 run_suite "$build/resolver_tests.exe"
+run_suite "$build/resolver_allocation_tests.exe"
 section 'Parser'
 printf '  test_parser.c\n'
 run_suite "$build/parser_tests.exe"
