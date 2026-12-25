@@ -5,6 +5,12 @@
 `bash tests/run-tests.sh` builds the production driver and runs
 [test-driver.sh](test-driver.sh) in the temporary build directory.
 
+On 2026-12-24 the WSL GCC suite passed 525/525 normally and 525/525 with
+`SANITIZE=1` (ASan and UBSan). The [semantic test matrix](../docs/compiler/frontend/semantics.md#verification-and-limits)
+maps #30–32 to the frontend checks. The driver case `driver.check` verifies
+accepted input, type mismatch and missing return locations across three files.
+This run includes no runtime or native code generation checks.
+
 | Issues and requirements | Evidence |
 |---|---|
 | #22, AS-VIS-001, AS-LEX-001 through 010 | [Lexer matrix](../docs/compiler/frontend/lexer/README.md#verification-and-traceability), including source identity, multiline spans, classified tokens and error rollback |

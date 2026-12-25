@@ -4,7 +4,7 @@
 |---|---|---|
 | [0001](ARK-RFC-0001.md) | Foundational requirements | Draft |
 | [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; lexical inventory and complete minimal syntax implemented |
-| [0003](ARK-RFC-0003.md) | Types, control flow, typed errors and composition | Draft 0.1, six defaults approved for drafting only |
+| [0003](ARK-RFC-0003.md) | Types, control flow, typed errors and composition | Draft 0.2, frontend subset approved 2026-12-24 |
 | 0004 | Ownership, borrowing and memory safety | Planned |
 | 0005 | Compiler architecture and native ABI | Planned |
 | 0006 | Concurrency and synchronization | Planned |
@@ -16,8 +16,8 @@
 
 Planned RFCs are not approved specifications. RFC 0001 section 5 defines the initial concrete class and composition model; inheritance, abstract classes, subtype polymorphism and overriding are outside the initial baseline. Interfaces and overloading remain deferred pending explicit justification. RFC 0003 records the retained object model and defers layout.
 
-The [draft 1.0 conformance matrix](../specification/release-scope.md) maps RFC
-families to milestones, proposed checks and pending owner decisions for #24.
+The [1.0 conformance matrix](../specification/release-scope.md) maps RFC
+families to milestones, proposed checks and approved release gates for #24.
 
 Implementation status is tracked separately in the
 [project overview](../../README.md), [lexer documentation](../compiler/frontend/lexer/README.md),

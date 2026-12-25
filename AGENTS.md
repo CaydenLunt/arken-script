@@ -41,6 +41,7 @@ For planned RFCs, consult the index and RFC 0001 rather than assuming the number
 | Lexer byte access, trivia, identifiers, keywords, numbers, operators and diagnostics | [Lexer documentation](docs/compiler/frontend/lexer/README.md), [lexer tests](tests/lexer/README.md) | `compiler/frontend/lexer/lexer.c`, `lexer.h` in the same directory; `tests/lexer/` |
 | Parser cursor, AST ownership, handles, expressions, statements and whole files | [Parser and AST guide](docs/compiler/frontend/parser/README.md), source contract and lexer documentation | `compiler/frontend/parser/parser.h`, `parser.c`, `compiler/frontend/ast/ast.h`, `ast.c`, `tests/parser/` |
 | Scopes, module metadata and shadow diagnostics | [Resolution guide](docs/compiler/frontend/resolution.md) | `compiler/frontend/resolver.h`, `compiler/frontend/resolver.c`, `tests/parser/test_resolver.c` |
+| Types, flow, result and class metadata | [Semantic checks](docs/compiler/frontend/semantics.md), RFC 0003 approved frontend subset | `compiler/frontend/semantic.c`, `compiler/frontend/classes.c`, matching headers, `tests/parser/test_semantic.c` |
 | Function syntax validator and delimiter checking | [Validator documentation](docs/compiler/frontend/validator/README.md) | `compiler/frontend/validator/validator.c`, `validator.h` in the same directory; `tests/validator/` |
 | Validator linked-list implementation and adapter | [Linked-list tests and API scope](tests/linked_list/README.md), validator documentation | `compiler/frontend/validator/linked_list.c`, `linked_list.h` in the same directory; `tests/linked_list/` |
 | Experimental source examples | Validator documentation and RFC 0001 §3 | `compiler/example_files/braces.ark`, `compiler/example_files/example.ark` |
@@ -67,7 +68,7 @@ The editor grammar is provisional and independent of the C frontend. Editor reco
 
 ### Other repository areas
 
-- `docs/architecture/` is reserved. [Draft 1.0 conformance matrix](docs/specification/release-scope.md) tracks milestone coverage and open scope decisions for #24.
+- `docs/architecture/` is reserved. [1.0 conformance matrix](docs/specification/release-scope.md) tracks milestone coverage and approved release gates for #24.
 - `runtime/`, `stdlib/`, `examples/`: reserved implementation/example directories, currently placeholders. Do not assume an implemented runtime or standard library.
 - WireForge and WireForge-TFTP: external project repositories listed under Architecture under consideration; inspect their actual code and documentation before specifying integration.
 - `LICENSE`: consult for licensing questions and reuse.

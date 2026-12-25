@@ -1,16 +1,16 @@
 # Arken Script 1.0 scope and conformance
 
-Draft for [#24](https://github.com/CaydenLunt/arken-script/issues/24).
+Release scope approved by the owner on 2026-12-24 for [#24](https://github.com/CaydenLunt/arken-script/issues/24).
 Milestone numbers follow [RFC 0001 §§13–16](../rfc/ARK-RFC-0001.md).
 The [RFC index](../rfc/README.md) tracks approval. This family-level plan
-supports AS-VER-002 and AS-VER-005. Individual requirement mappings and
-release gates still need review. Proposed checks are not test results.
+supports AS-VER-002 and AS-VER-005. Individual requirement mappings
+still need review. Proposed checks are not test results.
 
 | RFC family | Status | Milestone | Proposed verification and acceptance |
 |---|---|---|---|
 | 0001 Foundations | Draft | 1, review through 7 | Inspect IDs for uniqueness and trace each approved obligation to evidence and a milestone. |
 | 0002 Syntax | Approved 1.0.0 | 1–3 | Test accepted and rejected files, token spans, tree shapes and diagnostic positions against the grammar. |
-| 0003 Types, control flow, errors and composition | Draft 0.1 | 1–3 | Test both sides of conversion boundaries, missing returns, propagation and invalid member references once rules are approved. |
+| 0003 Types, control flow, errors and composition | Draft 0.2, frontend subset approved | 1–4 | Test both sides of conversion boundaries, missing returns, propagation and invalid member references. |
 | 0004 Ownership | Planned | 4 | Analyze aliasing and lifetime invariants. Test rejected escapes and trace destruction on every exit path. |
 | 0005 Compiler and ABI | Planned | 2, 5 | Demonstrate the native demo below. Compare layout and calls with C fixtures on each approved target. |
 | 0006 Concurrency | Planned | 7 | Analyze permitted interleavings and test permit accounting under contention and cancellation. |
@@ -20,19 +20,33 @@ release gates still need review. Proposed checks are not test results.
 | 0010 Documentation and contracts | Draft | 2 | Test generated examples against independent outcomes and verify that unannotated declarations still compile. |
 | 0011 Performance | Draft 0.1 | 2, 5 | Repeat frontend measurements with recorded inputs and tool versions. Measure native programs separately once available. |
 
-## Decisions awaiting owner approval
+## Approved release gates
 
-- **Minimum demo.** [#40](https://github.com/CaydenLunt/arken-script/issues/40)
-  proposes compiling a checked-in Hello World program from a clean checkout.
-  Confirm the source subset and exact output bytes, including the newline.
-  Record the executable, stdout, zero exit status and limitations.
-- **Targets.** Select the first OS, architecture and ABI and decide which
-  additional combinations, if any, block 1.0. Host C test coverage does
-  not establish support for generated executables.
-- **Scope.** Confirm which milestone 2–7 capabilities gate 1.0, especially
-  generated tests, networking and concurrency. Distributed execution is
-  tracked separately under #24. Interfaces and overloading remain deferred
-  pending explicit approval.
+- For [#40](https://github.com/CaydenLunt/arken-script/issues/40) build a
+  checked-in Arken Script Hello World from a clean checkout using the driver.
+  Run the standalone native executable. Require stdout to contain exactly
+  `Hello, World!` followed by one LF byte (0x0A) and exit status 0. Record
+  the source subset, build command, executable, captured bytes and limitations.
+- Linux x86-64 with the System V ABI is the sole required native target.
+  Host compiler tests on Windows do not establish native target support.
+- Require the core of milestones 2–5 including primitive types, functions,
+  control flow, modules, concrete classes, ownership and memory safety,
+  native compilation, standard library support and C interoperability.
+  Milestone 1 supplies the reviewed design. This decision selects no backend.
+- Defer generated tests, WireForge, concurrency and watchdogs beyond 1.0.
+  Distributed execution remains a separate future milestone. Interfaces
+  and overloading remain deferred. Milestones in the table identify where
+  work belongs, including work outside the gate.
+
+## Verification gates for #24
+
+| RFC 0001 §13 | Evidence required at review | Current gap |
+|---|---|---|
+| AS-VER-001, 002, 005 | Inspect each in-scope obligation for a unique ID, method, acceptance criterion, milestone and evidence link. | This family matrix leaves the individual obligations in §13.1 open. |
+| AS-VER-003, 004, 006 | Run unit and driver tests on accepted and rejected programs. Compare exit codes and diagnostic spans. | Frontend coverage only. Repeat for generated programs at M5. |
+| AS-VER-007 | Compile unsafe lifetime examples and verify each fails at the intended use. | Await M4 ownership rules. |
+| AS-VER-008 | Check valid and malformed packets against independent protocol fixtures. | Await M6 protocol selection. |
+| AS-VER-009 | Record malformed fixtures, fuzz seeds, limits and minimized failures for each input surface. | Seeded validator cases cover only part of the frontend. |
 
 ## Available evidence
 

@@ -4,6 +4,14 @@ set -eu
 
 expected_status=1
 case "$1" in
+    check)
+        printf 'int8 f(){\nreturn 127;}' > pass.ark
+        printf 'int8 f(){\nreturn true;}' > mismatch.ark
+        printf 'int8 f(){\n}' > missing_return.ark
+        expected='mismatch.ark:2:8: error: type mismatch
+missing_return.ark:2:1: error: missing return'
+        set -- --check pass.ark mismatch.ark missing_return.ark
+        ;;
     shadow|shadow_error|resolve)
         printf 'void f(int8 x){\n{int8 x=x;}\n}' > shadow.ark
         severity=warning
@@ -64,7 +72,7 @@ second.ark:2:2: error: malformed number'
         set -- large.ark
         ;;
     usage)
-        expected='usage: arken [--parse|--resolve] [-Wshadow|-Werror=shadow] SOURCE...'
+        expected='usage: arken [--parse|--resolve|--check] [-Wshadow|-Werror=shadow] SOURCE...'
         set --
         ;;
     *) exit 2 ;;

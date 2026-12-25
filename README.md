@@ -17,6 +17,8 @@ The implemented frontend components are:
   for complete RFC 0002 files, functions, statements and expressions with spans.
 - [Name resolution](docs/compiler/frontend/resolution.md) for functions, nested
   scopes and explicit module metadata.
+- [Semantic checks](docs/compiler/frontend/semantics.md) for primitive types,
+  calls, control flow and initialization, plus host APIs for results and classes.
 - A function-syntax validator for a small experimental grammar.
 - A delimiter validator backed by a linked-list stack.
 
@@ -32,10 +34,11 @@ From the repository root with a C11 compiler, run
 ```sh
 cc -std=c11 compiler/driver.c compiler/frontend/lexer/lexer.c \
    compiler/frontend/ast/ast.c compiler/frontend/parser/parser.c \
-   compiler/frontend/resolver.c -o arken
+   compiler/frontend/resolver.c compiler/frontend/semantic.c -o arken
 ./arken source.ark another.ark
 ./arken --parse source.ark
 ./arken --resolve source.ark
+./arken --check source.ark
 ./arken -Wshadow source.ark
 ./arken -Werror=shadow source.ark
 ```
@@ -49,7 +52,8 @@ Without flags the driver checks tokens. `--parse` checks complete syntax.
 resolution. `-Wshadow` warns and `-Werror=shadow` fails on shadowing even
 if both flags appear. Put options before paths and use `--` to end options.
 Files are independent. Multi-file imports use the C resolver API.
-Type checking and code generation remain pending.
+`--check` includes resolution and checks primitive types, calls, return paths,
+loop exits and initialization. Native code generation remains pending.
 
 The driver resolves the first lexical or syntax error per file by its span ID and prints
 `path:line:column: error: message` to stderr using one-based byte coordinates.
@@ -105,9 +109,8 @@ developer environment loaded:
 CC=cl bash tests/run-tests.sh
 ```
 
-The runner reports 423 test runs across ten driver checks, ten linked-list
-runs, six validator groups, 266 lexer runs, 108 parser and AST cases and
-23 resolver cases.
+The runner covers driver checks, linked lists, validators, the lexer,
+parser, AST, resolver and semantic analysis.
 The earlier 278 runs passed locally under
 MSVC on December 11, 2026; the 266 lexer scenarios also passed under MSVC
 AddressSanitizer. The earlier December 4, 2026 local MSVC

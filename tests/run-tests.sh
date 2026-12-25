@@ -73,6 +73,15 @@ compile() {
 
 printf 'Building tests...\n'
 compile_command "$build/arken.exe" "$tests_dir/../compiler/driver.c" \
+    "$tests_dir/../compiler/frontend/semantic.c" \
+    "$tests_dir/../compiler/frontend/resolver.c" \
+    "$tests_dir/../compiler/frontend/ast/ast.c" \
+    "$tests_dir/../compiler/frontend/parser/parser.c" \
+    "$tests_dir/../compiler/frontend/lexer/lexer.c"
+compile "$build/semantic_tests.exe" \
+    "$tests_dir/parser/test_semantic.c" \
+    "$tests_dir/../compiler/frontend/classes.c" \
+    "$tests_dir/../compiler/frontend/semantic.c" \
     "$tests_dir/../compiler/frontend/resolver.c" \
     "$tests_dir/../compiler/frontend/ast/ast.c" \
     "$tests_dir/../compiler/frontend/parser/parser.c" \
@@ -189,7 +198,7 @@ run_suite() {
 }
 
 section 'Driver'
-for scenario in shadow shadow_error resolve parse parse_errors valid missing distinct growth usage; do
+for scenario in check shadow shadow_error resolve parse parse_errors valid missing distinct growth usage; do
     run_test "driver.$scenario" bash "$tests_dir/test-driver.sh" "$scenario"
 done
 
@@ -210,6 +219,8 @@ printf '  test_lexer.c\n'
 run_suite "$build/lexer_tests.exe"
 section "Resolver"
 run_suite "$build/resolver_tests.exe"
+section 'Semantics'
+run_suite "$build/semantic_tests.exe"
 run_suite "$build/resolver_allocation_tests.exe"
 section 'Parser'
 printf '  test_parser.c\n'
