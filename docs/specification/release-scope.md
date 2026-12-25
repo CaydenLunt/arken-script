@@ -8,7 +8,7 @@ still need review. Proposed checks are not test results.
 
 | RFC family | Status | Milestone | Proposed verification and acceptance |
 |---|---|---|---|
-| 0001 Foundations | Draft | 1, review through 7 | Inspect IDs for uniqueness and trace each approved obligation to evidence and a milestone. |
+| 0001 Foundations | Draft, architecture principles approved | 1, review through 7 | Inspect IDs for uniqueness and trace each approved obligation to evidence and a milestone. |
 | 0002 Syntax | Approved 1.0.0 | 1–3 | Test accepted and rejected files, token spans, tree shapes and diagnostic positions against the grammar. |
 | 0003 Types, control flow, errors and composition | Draft 0.2, frontend subset approved | 1–4 | Test both sides of conversion boundaries, missing returns, propagation and invalid member references. |
 | 0004 Ownership | Planned | 4 | Analyze aliasing and lifetime invariants. Test rejected escapes and trace destruction on every exit path. |
@@ -17,8 +17,8 @@ still need review. Proposed checks are not test results.
 | 0007 Watchdogs | Planned | 7 | Inject missed heartbeats and check detection timing and continued ownership of active permits. |
 | 0008 WireForge | Planned | 6 | Compare encodings with reviewed protocol fixtures and verify rejection of malformed packets. |
 | 0009 Distributed execution | Planned | 8, after 1.0 | Test authentication failures, timeouts and duplicate requests separately from 1.0 acceptance. |
-| 0010 Documentation and contracts | Draft | 2 | Test generated examples against independent outcomes and verify that unannotated declarations still compile. |
-| 0011 Performance | Draft 0.1 | 2, 5 | Repeat frontend measurements with recorded inputs and tool versions. Measure native programs separately once available. |
+| 0010 Documentation and contracts | Draft, opt-in testing policy approved | 2 | Test generated examples against independent outcomes and verify that unannotated declarations still compile. |
+| 0011 Performance | Draft 0.1, frontend measurement protocol approved | 2, 5 | Repeat frontend measurements with recorded inputs and tool versions. Measure native programs separately once available. |
 
 ## Approved release gates
 

@@ -2,7 +2,7 @@
 
 | RFC | Subject | Status |
 |---|---|---|
-| [0001](ARK-RFC-0001.md) | Foundational requirements | Draft |
+| [0001](ARK-RFC-0001.md) | Foundational requirements | Draft, architecture principles approved |
 | [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; lexical inventory and complete minimal syntax implemented |
 | [0003](ARK-RFC-0003.md) | Types, control flow, typed errors and composition | Draft 0.2, frontend subset approved 2026-12-24 |
 | 0004 | Ownership, borrowing and memory safety | Planned |
@@ -11,8 +11,11 @@
 | 0007 | Watchdogs and fault detection | Planned |
 | 0008 | WireForge integration and binary packets | Planned |
 | 0009 | Distributed execution | Planned |
-| [0010](ARK-RFC-0010.md) | Integrated documentation, testing and behavioral contracts | Draft |
-| [0011](ARK-RFC-0011.md) | Compiler performance objectives and measurement | Draft 0.1, [frontend harness](../../benchmarks/README.md) implemented, native benchmarks deferred |
+| [0010](ARK-RFC-0010.md) | Integrated documentation, testing and behavioral contracts | Draft, opt-in testing policy approved |
+| [0011](ARK-RFC-0011.md) | Compiler performance objectives and measurement | Draft 0.1, frontend measurement protocol approved, [frontend harness](../../benchmarks/README.md) implemented, native benchmarks deferred |
+
+The scoped approvals for 0001, 0010 and 0011 took effect on 2026-12-24.
+The linked RFCs define the limits of each decision.
 
 Planned RFCs are not approved specifications. RFC 0001 section 5 defines the initial concrete class and composition model; inheritance, abstract classes, subtype polymorphism and overriding are outside the initial baseline. Interfaces and overloading remain deferred pending explicit justification. RFC 0003 records the retained object model and defers layout.
 
