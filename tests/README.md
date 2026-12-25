@@ -5,6 +5,13 @@
 `bash tests/run-tests.sh` builds the production driver and runs
 [test-driver.sh](test-driver.sh) in the temporary build directory.
 
+For #33–35, run `bash tests/target/probe.sh` on Linux x86-64 with GCC.
+The [target probe](../docs/rfc/ARK-RFC-0005.md#5-reproduction-and-evidence)
+uses C fixtures. The portable suite includes [IR graph tests](test_ir.c)
+and `driver.ir` for verified output and rejection. On 2026-12-24 WSL GCC
+passed 556/556 normally and 556/556 with `SANITIZE=1`. These tests verify
+the [IR subset](../docs/compiler/ir.md). Native Arken execution is pending.
+
 On 2026-12-24 the WSL GCC suite passed 525/525 normally and 525/525 with
 `SANITIZE=1` (ASan and UBSan). The [semantic test matrix](../docs/compiler/frontend/semantics.md#verification-and-limits)
 maps #30–32 to the frontend checks. The driver case `driver.check` verifies

@@ -39,6 +39,7 @@ struct checker
     struct site *sites;
     size_t count, size;
     struct slot *slots;
+    struct semantic_fact *facts;
     unsigned char *state;
     ast_id function;
     bool live;
@@ -76,7 +77,7 @@ static void bind(void *ctx, enum resolve_event event, struct source_span use,
     if (c->listener)
         c->listener(c->context, event, use, target);
 }
-/* integer() uses contiguous ranges and fits() derives width from each offset. */
+/* integer() uses contiguous ranges and the limit derives width from each offset. */
 _Static_assert(TOKEN_KW_INT16 == TOKEN_KW_INT8 + 1 && TOKEN_KW_INT32 == TOKEN_KW_INT8 + 2 &&
                    TOKEN_KW_INT64 == TOKEN_KW_INT8 + 3 && TOKEN_KW_INT64 < TOKEN_KW_UINT8 &&
                    TOKEN_KW_UINT16 == TOKEN_KW_UINT8 + 1 && TOKEN_KW_UINT32 == TOKEN_KW_UINT8 + 2 &&
@@ -95,15 +96,21 @@ static bool numeric(Type t)
 {
     return integer(t) || floating(t);
 }
-static bool fits(struct value v)
+uint64_t semantic_integer_limit(Type type, bool negative)
 {
-    bool uns = v.type >= TOKEN_KW_UINT8;
-    unsigned index = (unsigned)v.type - (unsigned)(uns ? TOKEN_KW_UINT8 : TOKEN_KW_INT8);
+    if (!integer(type))
+        return 0;
+    bool uns = type >= TOKEN_KW_UINT8;
+    unsigned index = (unsigned)type - (unsigned)(uns ? TOKEN_KW_UINT8 : TOKEN_KW_INT8);
     unsigned bits = 8u << index;
     if (uns)
-        return !v.negative && v.magnitude <= (UINT64_MAX >> (64 - bits));
+        return negative ? 0 : UINT64_MAX >> (64 - bits);
     uint64_t limit = UINT64_C(1) << (bits - 1);
-    return v.negative ? v.magnitude <= limit : v.magnitude < limit;
+    return negative ? limit : limit - 1;
+}
+static bool fits(struct value v)
+{
+    return v.magnitude <= semantic_integer_limit(v.type, v.negative);
 }
 /* Sign and magnitude keep the signed minimum and uint64 maximum representable
    without performing potentially overflowing signed host arithmetic. */
@@ -393,6 +400,8 @@ static struct value expr(struct checker *c, ast_id id, Type expected, unsigned d
     }
     if (c->error->message)
         return v;
+    if (c->facts)
+        c->facts[id].type = v.type;
     if (error_id)
     {
         if (info.action == RESULT_PROPAGATE)
@@ -669,6 +678,12 @@ bool check_semantics(const struct resolve_module *file, const struct semantic_in
                      enum shadow_mode shadow, resolve_listener listener, void *context,
                      struct semantic_error *error)
 {
+    return analyze_semantics(file, info, shadow, listener, context, error, NULL);
+}
+bool analyze_semantics(const struct resolve_module *file, const struct semantic_info *info,
+                       enum shadow_mode shadow, resolve_listener listener, void *context,
+                       struct semantic_error *error, struct semantic_fact *facts)
+{
     if (!error)
         return false;
     *error = (struct semantic_error){0};
@@ -678,6 +693,7 @@ bool check_semantics(const struct resolve_module *file, const struct semantic_in
         return false;
     }
     struct checker c = {.file = file,
+                        .facts = facts,
                         .info = info,
                         .listener = listener,
                         .context = context,
@@ -735,6 +751,14 @@ bool check_semantics(const struct resolve_module *file, const struct semantic_in
             fail(&c, closing(node(&c, fn->function.body)), "missing return");
     }
     ok = !error->message;
+    if (ok && facts)
+        for (ast_id i = 1; i < c.size; ++i)
+        {
+            if (c.slots[i].type)
+                facts[i].type = c.slots[i].type;
+            facts[i].target = c.slots[i].target;
+            facts[i].error_id = c.slots[i].error_id;
+        }
 done:
     free(c.sites);
     free(c.state);

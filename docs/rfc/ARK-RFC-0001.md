@@ -363,7 +363,7 @@ Remote execution is not required for the initial compiler. Trust boundaries, tas
 | AS-INT-006 | Foreign calls MUST observe explicit safety boundaries. |
 | AS-INT-007 | Raw pointers MUST support C pointer interoperability when implemented. |
 
-Proposed pipeline: source -> lexer -> parser -> AST -> semantic analysis -> ownership analysis -> intermediate representation -> backend -> linker. Backend selection remains open. Proposed file extension: `.ark`; compiler command: `arkc`.
+Proposed pipeline: source -> lexer -> parser -> AST -> semantic analysis -> ownership analysis -> intermediate representation -> backend -> linker. [RFC 0005](ARK-RFC-0005.md) records the approved initial backend and target. Proposed file extension: `.ark`; compiler command: `arkc`.
 
 ### 12.1 Source visualization and analysis
 
@@ -504,7 +504,7 @@ Unsafe code and foreign libraries can invalidate safe-code guarantees if their c
 - Concrete class layout, allocation, destruction, composition, generic specialization and explicit indirect-call boundaries; reconsider deferred abstraction features only by owner approval.
 - Raw pointer API and unsafe semantics.
 - Error propagation, exceptions and unwinding.
-- Compiler backend, initial target platforms and build tooling.
+- Additional target platforms and build tooling. See [RFC 0005](ARK-RFC-0005.md) for the initial choices.
 - Module naming and standard library naming conventions.
 - Semaphore fairness, memory ordering and watchdog scheduling guarantees.
 - WireForge ABI and protocol coverage.
@@ -517,7 +517,7 @@ Unsafe code and foreign libraries can invalidate safe-code guarantees if their c
 | ARK-RFC-0002 | Lexical grammar and syntax |
 | ARK-RFC-0003 | Type system and object model |
 | ARK-RFC-0004 | Ownership, borrowing and memory safety |
-| ARK-RFC-0005 | Compiler architecture and native ABI |
+| [ARK-RFC-0005](ARK-RFC-0005.md) | Compiler architecture and native ABI (draft) |
 | ARK-RFC-0006 | Concurrency and synchronization |
 | ARK-RFC-0007 | Watchdogs and fault detection |
 | ARK-RFC-0008 | WireForge integration and binary packets |

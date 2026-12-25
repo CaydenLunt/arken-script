@@ -4,6 +4,7 @@
 #include "frontend/parser/parser.h"
 #include "frontend/resolver.h"
 #include "frontend/semantic.h"
+#include "ir/ir.h"
 
 /* IDs index the invocation's borrowed path list. A NULL position denotes
  * a file-level failure, even when the stream has already yielded bytes. */
@@ -85,7 +86,7 @@ static char *read_source(FILE *file, size_t *length, const char **error)
 
 struct options
 {
-    bool parse, resolve, check;
+    bool parse, resolve, check, dump_ir;
     enum shadow_mode shadow;
 };
 struct diagnostics
@@ -148,8 +149,21 @@ static bool check_syntax(char *const paths[], struct lexer lexer, struct options
         if (options.check)
         {
             struct semantic_error error;
-            bool ok =
-                check_semantics(&file, NULL, options.shadow, name_event, &diagnostics, &error);
+            bool ok;
+            if (options.dump_ir)
+            {
+                struct ir_module module = {0};
+                ok = ir_lower(&module, &file, NULL, options.shadow, name_event, &diagnostics,
+                              &error);
+                if (ok && (!ir_dump(&module, stdout) || fflush(stdout) != 0))
+                {
+                    report(paths, lexer.source_id, NULL, "cannot write IR");
+                    ok = false;
+                }
+                ir_dispose(&module);
+            }
+            else
+                ok = check_semantics(&file, NULL, options.shadow, name_event, &diagnostics, &error);
             if (!ok && error.message)
                 report(paths, lexer.source_id, &error.site.start, error.message);
             ast_dispose(&tree);
@@ -249,6 +263,8 @@ int main(int argc, char **argv)
             options.resolve = true;
         else if (!strcmp(arg, "--check"))
             options.resolve = options.check = true;
+        else if (!strcmp(arg, "--dump-ir"))
+            options.resolve = options.check = options.dump_ir = true;
         else if (!strcmp(arg, "-Wshadow") || !strcmp(arg, "-Werror=shadow"))
         {
             options.resolve = true;
@@ -262,8 +278,8 @@ int main(int argc, char **argv)
     }
     if (argc <= first)
     {
-        fprintf(stderr,
-                "usage: arken [--parse|--resolve|--check] [-Wshadow|-Werror=shadow] SOURCE...\n");
+        fprintf(stderr, "usage: arken [--parse|--resolve|--check|--dump-ir] "
+                        "[-Wshadow|-Werror=shadow] SOURCE...\n");
         return EXIT_FAILURE;
     }
     int result = EXIT_SUCCESS;

@@ -59,10 +59,10 @@ Check an immediately negated integer literal as a signed mathematical value
 so `int8 x=-128;` fits and `int8 x=-129;` fails. Reject a negative unsigned
 value. Reject constant integer overflow during checking. For runtime overflow,
 including signed minimum divided by minus one, check before performing a host
-operation that could be undefined. A trap simplifies generated code. A typed
-failure permits recovery but changes the result type. Decide this separately
-from checked arithmetic. Division by zero, NaNs, infinities and underflow need
-explicit policies before backend work.
+operation that could be undefined. [RFC 0005](ARK-RFC-0005.md) records the
+approved fatal trap for integer overflow, integer division or remainder by
+zero and failed checked integer conversions. A recoverable failure would
+change the result type. Floating-point exceptional values remain open.
 
 Require a writable destination for assignment. Reject `1=2;` and a read of
 `int32 x;` before assignment along every incoming path. Permit declaration

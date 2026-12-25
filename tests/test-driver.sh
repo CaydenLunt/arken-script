@@ -4,6 +4,19 @@ set -eu
 
 expected_status=1
 case "$1" in
+    ir)
+        printf 'int8 f(){return 1;}' > good.ark
+        printf 'int8 g(){return false;}' > bad.ark
+        ./arken.exe --dump-ir good.ark >stdout.txt 2>stderr.txt
+        test ! -s stderr.txt
+        test "$(tr -d '\r' <stdout.txt)" = 'fn f1 f/0 int8
+  v1 int8
+b1
+  v1 = literal 1 @0:16..17
+  return v1 @0:9..18'
+        expected='bad.ark:1:17: error: type mismatch'
+        set -- --dump-ir bad.ark
+        ;;
     check)
         printf 'int8 f(){\nreturn 127;}' > pass.ark
         printf 'int8 f(){\nreturn true;}' > mismatch.ark
@@ -72,7 +85,7 @@ second.ark:2:2: error: malformed number'
         set -- large.ark
         ;;
     usage)
-        expected='usage: arken [--parse|--resolve|--check] [-Wshadow|-Werror=shadow] SOURCE...'
+        expected='usage: arken [--parse|--resolve|--check|--dump-ir] [-Wshadow|-Werror=shadow] SOURCE...'
         set --
         ;;
     *) exit 2 ;;

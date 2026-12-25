@@ -12,7 +12,7 @@ still need review. Proposed checks are not test results.
 | 0002 Syntax | Approved 1.0.0 | 1–3 | Test accepted and rejected files, token spans, tree shapes and diagnostic positions against the grammar. |
 | 0003 Types, control flow, errors and composition | Draft 0.2, frontend subset approved | 1–4 | Test both sides of conversion boundaries, missing returns, propagation and invalid member references. |
 | 0004 Ownership | Planned | 4 | Analyze aliasing and lifetime invariants. Test rejected escapes and trace destruction on every exit path. |
-| 0005 Compiler and ABI | Planned | 2, 5 | Demonstrate the native demo below. Compare layout and calls with C fixtures on each approved target. |
+| [0005 Compiler and ABI](../rfc/ARK-RFC-0005.md) | Draft 0.1, initial target and backend approved | 2, 5 | Verify IR, probe the target and demonstrate the native demo below. Compare layout and calls with C fixtures. |
 | 0006 Concurrency | Planned | 7 | Analyze permitted interleavings and test permit accounting under contention and cancellation. |
 | 0007 Watchdogs | Planned | 7 | Inject missed heartbeats and check detection timing and continued ownership of active permits. |
 | 0008 WireForge | Planned | 6 | Compare encodings with reviewed protocol fixtures and verify rejection of malformed packets. |
@@ -32,7 +32,8 @@ still need review. Proposed checks are not test results.
 - Require the core of milestones 2–5 including primitive types, functions,
   control flow, modules, concrete classes, ownership and memory safety,
   native compilation, standard library support and C interoperability.
-  Milestone 1 supplies the reviewed design. This decision selects no backend.
+  Milestone 1 supplies the reviewed design. RFC 0005 records the separate
+  C11 via GCC backend decision.
 - Defer generated tests, WireForge, concurrency and watchdogs beyond 1.0.
   Distributed execution remains a separate future milestone. Interfaces
   and overloading remain deferred. Milestones in the table identify where

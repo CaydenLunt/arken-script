@@ -25,7 +25,8 @@ The implemented frontend components are:
 The parser and both validator checks use the shared lexer.
 The [driver](compiler/driver.c) defaults to lexical checks. Ownership checking,
 native code generation, concurrency, watchdogs, and WireForge integration remain
-design work. Backend and other unresolved architectural choices remain open.
+design work. The [initial backend](docs/rfc/ARK-RFC-0005.md) will emit C11
+via GCC for Linux x86-64 System V.
 
 ## Check source files
 
@@ -34,11 +35,13 @@ From the repository root with a C11 compiler, run
 ```sh
 cc -std=c11 compiler/driver.c compiler/frontend/lexer/lexer.c \
    compiler/frontend/ast/ast.c compiler/frontend/parser/parser.c \
-   compiler/frontend/resolver.c compiler/frontend/semantic.c -o arken
+   compiler/frontend/resolver.c compiler/frontend/semantic.c \
+   compiler/ir/lower.c compiler/ir/verify.c compiler/ir/dump.c -o arken
 ./arken source.ark another.ark
 ./arken --parse source.ark
 ./arken --resolve source.ark
 ./arken --check source.ark
+./arken --dump-ir source.ark
 ./arken -Wshadow source.ark
 ./arken -Werror=shadow source.ark
 ```
@@ -53,7 +56,9 @@ resolution. `-Wshadow` warns and `-Werror=shadow` fails on shadowing even
 if both flags appear. Put options before paths and use `--` to end options.
 Files are independent. Multi-file imports use the C resolver API.
 `--check` includes resolution and checks primitive types, calls, return paths,
-loop exits and initialization. Native code generation remains pending.
+loop exits and initialization. `--dump-ir` also lowers and verifies the
+[typed intermediate representation](docs/compiler/ir.md) and prints it to
+stdout. Native code generation remains pending.
 
 The driver resolves the first lexical or syntax error per file by its span ID and prints
 `path:line:column: error: message` to stderr using one-based byte coordinates.

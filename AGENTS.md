@@ -18,13 +18,13 @@ All paths below are relative to the repository root. Start with [README.md](READ
 | Tokens, comments, identifiers, grammar, declarations, imports, member access | §3 | [ARK-RFC-0002](docs/rfc/ARK-RFC-0002.md) — approved v1.0.0 |
 | Primitive types, conversions, control flow, concrete classes, composition, generics, static method resolution | §4–5 | [0003](docs/rfc/ARK-RFC-0003.md) — draft, syntax also 0002 |
 | Ownership, borrowing, lifetimes, allocation, destruction, unsafe code and pointers | §6 | 0004 — planned |
-| Typed errors, Result, propagation, assertions and failure semantics | §7 | [0003](docs/rfc/ARK-RFC-0003.md) — draft, 0005 planned. Exact allocation of error semantics remains open |
+| Typed errors, Result, propagation, assertions and failure semantics | §7 | [0003](docs/rfc/ARK-RFC-0003.md) frontend and [0005](docs/rfc/ARK-RFC-0005.md) failure edges |
 | Concurrency, async, semaphores, permits and memory ordering | §8 | 0006 — planned |
 | Watchdog policies, deadlines, heartbeat and fault detection | §9 | 0007 — planned |
 | WireForge networking, packet layouts, serialization and protocol validation | §10 | 0008 — planned |
 | Distributed execution, remote work, trust and workload negotiation | §11 | 0009 — planned |
-| Compiler stages, native generation, ABI, C interoperability and diagnostics | §12 | 0005 — planned |
-| Token/AST/control-flow visualization, scopes, lifetime and coverage analysis | §12.1 | 0002 — approved; 0005 — planned |
+| Compiler stages, native generation, ABI, C interoperability and diagnostics | §12 | [0005](docs/rfc/ARK-RFC-0005.md) — draft with approved initial target |
+| Token/AST/control-flow visualization, scopes, lifetime and coverage analysis | §12.1 | 0002 — approved, 0005 — draft |
 | Structured docstrings, generated tests, documentation, contracts, coverage and benchmarks | §12.2 | [ARK-RFC-0010](docs/rfc/ARK-RFC-0010.md) — draft |
 | Compiler performance methodology and future native benchmarks | §2, §12–15 | [ARK-RFC-0011](docs/rfc/ARK-RFC-0011.md) — draft |
 | Verification, requirement IDs, traceability and review gaps | §13–13.1 | RFC 0001 and applicable subordinate RFC |
@@ -42,6 +42,7 @@ For planned RFCs, consult the index and RFC 0001 rather than assuming the number
 | Parser cursor, AST ownership, handles, expressions, statements and whole files | [Parser and AST guide](docs/compiler/frontend/parser/README.md), source contract and lexer documentation | `compiler/frontend/parser/parser.h`, `parser.c`, `compiler/frontend/ast/ast.h`, `ast.c`, `tests/parser/` |
 | Scopes, module metadata and shadow diagnostics | [Resolution guide](docs/compiler/frontend/resolution.md) | `compiler/frontend/resolver.h`, `compiler/frontend/resolver.c`, `tests/parser/test_resolver.c` |
 | Types, flow, result and class metadata | [Semantic checks](docs/compiler/frontend/semantics.md), RFC 0003 approved frontend subset | `compiler/frontend/semantic.c`, `compiler/frontend/classes.c`, matching headers, `tests/parser/test_semantic.c` |
+| Typed IR, control flow, verification and target probe | [IR guide](docs/compiler/ir.md), [RFC 0005](docs/rfc/ARK-RFC-0005.md) | `compiler/ir/`, `tests/test_ir.c`, `tests/target/probe.sh` |
 | Function syntax validator and delimiter checking | [Validator documentation](docs/compiler/frontend/validator/README.md) | `compiler/frontend/validator/validator.c`, `validator.h` in the same directory; `tests/validator/` |
 | Validator linked-list implementation and adapter | [Linked-list tests and API scope](tests/linked_list/README.md), validator documentation | `compiler/frontend/validator/linked_list.c`, `linked_list.h` in the same directory; `tests/linked_list/` |
 | Experimental source examples | Validator documentation and RFC 0001 §3 | `compiler/example_files/braces.ark`, `compiler/example_files/example.ark` |
@@ -91,7 +92,7 @@ The editor grammar is provisional and independent of the C frontend. Editor reco
 
 Ownership, borrowing, deterministic destruction, raw pointers in unsafe contexts, C ABI interoperability, concrete classes and composition, typed errors, concurrency, ownership-based semaphore permits, watchdogs, binary packets and distributed execution are draft design areas. Do not treat their exact semantics as approved.
 
-The compiler is proposed to be written in C. Generating C is a candidate initial backend; LLVM and custom native generation remain alternatives. Keep language semantics backend-independent. Do not choose a backend, allocation model, deferred abstraction features, or build system without approval.
+The approved initial backend is C11 via GCC on Linux x86-64 System V with ELF64 and DWARF. Keep language semantics backend-independent. Do not change the backend, choose an allocation model, add deferred abstraction features or select a build system without approval.
 
 Watchdogs must not forcibly release active permits through safe interfaces. Distinguish fault detection from recovery, and do not promise deadlock prevention. Define cancellation, timing, fairness, and race behavior explicitly.
 
