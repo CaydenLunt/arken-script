@@ -147,6 +147,14 @@ static const struct
     {"lost_arm", "var r=read();if(b){r;}", 0, RESULT_DISMISS, "unhandled result"},
     {"early", "var r=read();if(b){return;}r;", 0, RESULT_DISMISS, "unhandled result"},
     {"twice", "var r=read();r;r;", 0, RESULT_DISMISS, "result already consumed on a path"},
+    {"dead_branch", "var r=read();r;if(false){r;}", 0, RESULT_DISMISS, NULL},
+    {"after_return", "var r=read();r;return;r;", 0, RESULT_DISMISS, NULL},
+    {"skipped_and", "var r=read();r;false&&r==1;", 1, RESULT_PROPAGATE, NULL},
+    {"skipped_or", "var r=read();r;true||r==1;", 1, RESULT_PROPAGATE, NULL},
+    {"live_and", "var r=read();r;true&&r==1;", 1, RESULT_PROPAGATE,
+     "result already consumed on a path"},
+    {"skipped_pending", "var r=read();false&&r==1;r;", 1, RESULT_PROPAGATE, NULL},
+    {"partial_dead", "var r=read();if(b){r;}if(false){r;}", 0, RESULT_DISMISS, "unhandled result"},
     {"backedge", "var r=read();while(b){r;}", 0, RESULT_DISMISS,
      "result obligation changes across loop"},
     {"break", "while(b){var r=read();break;}", 0, RESULT_DISMISS, "unhandled result"},
@@ -189,6 +197,38 @@ static void result_case(size_t i, const char *name, const char *fixture)
         CHECK(e.site.source_id == 17 && e.related.source_id == 17);
     }
     ast_dispose(&tree);
+}
+
+static void result_conversion(size_t i, const char *name, const char *fixture)
+{
+    (void)i;
+    (void)name;
+    (void)fixture;
+    const char *initializers[] = {"read()", "(read())", "((read()))"};
+    for (size_t k = 0; k < sizeof initializers / sizeof *initializers; k++)
+    {
+        char src[128];
+        snprintf(src, sizeof src, "int8 read(){return 1;}void f(){var r=%s;r;}", initializers[k]);
+        struct ast tree = {0};
+        struct resolve_module m = parse(&tree, src);
+        struct semantic_info info[32] = {0};
+        CHECK(tree.count < 32);
+        ast_id read_fn = ast_get(&tree, m.root)->first;
+        info[read_fn].error_id = 1;
+        ast_id body = ast_get(&tree, ast_get(&tree, read_fn)->next)->function.body;
+        const struct ast_node *local = ast_get(&tree, ast_get(&tree, body)->first);
+        info[ast_get(&tree, local->next)->simple.left].action = RESULT_DISMISS;
+        struct semantic_error e;
+        CHECK(check_semantics(&m, info, SHADOW_OFF, NULL, NULL, &e));
+
+        info[local->binding.initializer].convert_to = TOKEN_KW_INT16;
+        CHECK(!check_semantics(&m, info, SHADOW_OFF, NULL, NULL, &e));
+        CHECK(e.message && !strcmp(e.message, "unhandled result"));
+        const char *call = strstr(strchr(src, '='), "read()");
+        CHECK(e.site.source_id == 17 && e.site.start.offset == (size_t)(call - src));
+        CHECK(e.site.end.offset == e.site.start.offset + strlen("read()"));
+        ast_dispose(&tree);
+    }
 }
 
 static void conversion(size_t i, const char *name, const char *fixture)
@@ -321,6 +361,7 @@ static void enumerate(TestRunner *runner)
     for (size_t i = 0; i < sizeof results / sizeof *results; i++)
         test_case(runner, "result.", results[i].label, result_case, i);
     test_case(runner, "semantic.", "conversion", conversion, 0);
+    test_case(runner, "result.", "conversion", result_conversion, 0);
     test_case(runner, "semantic.", "conversion_pairs", conversion_pairs, 0);
     test_case(runner, "semantic.", "classes", classes, 0);
 }

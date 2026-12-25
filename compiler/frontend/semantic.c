@@ -76,6 +76,12 @@ static void bind(void *ctx, enum resolve_event event, struct source_span use,
     if (c->listener)
         c->listener(c->context, event, use, target);
 }
+/* integer() uses contiguous ranges and fits() derives width from each offset. */
+_Static_assert(TOKEN_KW_INT16 == TOKEN_KW_INT8 + 1 && TOKEN_KW_INT32 == TOKEN_KW_INT8 + 2 &&
+                   TOKEN_KW_INT64 == TOKEN_KW_INT8 + 3 && TOKEN_KW_INT64 < TOKEN_KW_UINT8 &&
+                   TOKEN_KW_UINT16 == TOKEN_KW_UINT8 + 1 && TOKEN_KW_UINT32 == TOKEN_KW_UINT8 + 2 &&
+                   TOKEN_KW_UINT64 == TOKEN_KW_UINT8 + 3,
+               "integer token order must match the range checker");
 static bool integer(Type t)
 {
     return (t >= TOKEN_KW_INT8 && t <= TOKEN_KW_INT64) ||
@@ -292,7 +298,8 @@ static struct value expr(struct checker *c, ast_id id, Type expected, unsigned d
         v.type = TOKEN_KW_CHAR;
         break;
     case AST_GROUP:
-        v = expr(c, n->inner, context, depth + 1, store);
+        /* A conversion needs a payload before its result can be stored. */
+        v = expr(c, n->inner, context, depth + 1, info.convert_to ? 0 : store);
         break;
     case AST_IDENTIFIER:
     {
@@ -304,10 +311,10 @@ static struct value expr(struct checker *c, ast_id id, Type expected, unsigned d
         }
         if (c->live && c->state[d] == EMPTY)
             fail(c, n->span, "read before initialization");
-        if (c->state[d] == CONSUMED || c->state[d] == MAYBE_PENDING)
+        if (c->live && (c->state[d] == CONSUMED || c->state[d] == MAYBE_PENDING))
             fail(c, n->span, "result already consumed on a path");
         error_id = c->slots[d].error_id;
-        if (error_id)
+        if (c->live && error_id)
             c->state[d] = CONSUMED;
         v.type = c->slots[d].type;
         break;
