@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Runs the C suite, formatter tests, VSIX packaging and isolated VS Code checks.
+Runs frontend and Backend tests, formatter tests, VSIX packaging and isolated VS Code checks.
 .DESCRIPTION
 Windows runner. Finds Git Bash and initializes installed Visual Studio C++ tools
 when using cl. Requires Node/npm, cached VSCE and VS Code. Installs no tools.
@@ -31,7 +31,7 @@ function Invoke-CheckCommand([string]$Executable) {
         & $Executable @args
         return
     }
-    $command = Get-Command $Executable -CommandType Application
+    $command = Get-Command $Executable -CommandType Application | Select-Object -First 1
     # Windows PowerShell wraps redirected native stderr as error records.
     # Let the stage judge the command by exit code, even when it warns.
     $ErrorActionPreference = 'Continue'
@@ -100,6 +100,19 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "C suite exited with code $LASTEXITCODE" }
     }
 
+    if ($GenArtifact) {
+        $backendStart = [DateTime]::UtcNow
+        $offset = $log.GetStringBuilder().Length
+    }
+    Invoke-Stage 'Backend' {
+        Invoke-CheckCommand wsl.exe --exec bash tests/target/native.sh
+        if ($LASTEXITCODE -ne 0) { throw "Backend exited with code $LASTEXITCODE" }
+    }
+    if ($GenArtifact) {
+        $backendLog = $log.ToString().Substring($offset)
+        $backendEnd = [DateTime]::UtcNow
+    }
+
     Push-Location $extensionRoot
     try {
         Invoke-Stage 'Formatter tests' {
@@ -134,20 +147,21 @@ Write-Host "`n=== Combined results ==="
 $results | Format-Table -AutoSize | Out-Host
 $failed = @($results | Where-Object { $_.Result -ne 'PASS' }).Count
 if ($GenArtifact) {
-    $outcome = if ($failed) { 'FAIL' } else { 'PASS' }
+    function Write-VerificationReport($heading, $filename, $stages, $content, $start, $end, $toolchain) {
+    $outcome = if (@($stages | Where-Object { $_.Result -ne 'PASS' }).Count) { 'FAIL' } else { 'PASS' }
     function Encode-Html([string]$Text) { [Net.WebUtility]::HtmlEncode($Text) }
-    $path = Join-Path $repoRoot "artifacts\$id.html"
-    $rows = foreach ($row in $results) {
+    $path = Join-Path $repoRoot "artifacts\$filename.html"
+    $rows = foreach ($row in $stages) {
         "<tr><td>$(Encode-Html $row.Stage)</td><td class='$($row.Result)'>$($row.Result)</td></tr>"
     }
-    $output = $log.ToString() -replace '\x1b\[[0-9;]*m', ''
+    $output = $content -replace '\x1b\[[0-9;]*m', ''
     @"
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arken Script Verification - $outcome - $($started.ToString('yyyyMMdd-HHmmss-fffZ'))</title>
+<title>Arken Script Verification - $heading - $outcome - $($started.ToString('yyyyMMdd-HHmmss-fffZ'))</title>
 <style>
 body { margin: auto; max-width: 960px; padding: 4vw; font: 16px/1.5 system-ui,sans-serif; color: #172b40 }
 header { border-top: 5px solid #126a79; padding-top: 1rem }
@@ -169,14 +183,14 @@ pre { padding: 1rem; background: #142638; color: #edf6ff; font-size: .84rem; whi
 <body>
 <header>
 <small>ARKEN SCRIPT / VERIFICATION</small>
-<h1>Combined checks &middot; <span class="$outcome">$outcome</span></h1>
+<h1>$heading &middot; <span class="$outcome">$outcome</span></h1>
 </header>
 <dl>
-<dt>Started</dt><dd>$($started.ToString('u'))</dd>
-<dt>Finished</dt><dd>$([DateTime]::UtcNow.ToString('u'))</dd>
+<dt>Started</dt><dd>$($start.ToString('u'))</dd>
+<dt>Finished</dt><dd>$($end.ToString('u'))</dd>
 <dt>Commit</dt><dd><code>$(Encode-Html $revision)</code> ($state working tree at start)</dd>
 <dt>Environment</dt><dd>$(Encode-Html ([Environment]::OSVersion.VersionString)) &middot; PowerShell $($PSVersionTable.PSVersion)</dd>
-<dt>Requested compiler</dt><dd>$(Encode-Html $Compiler)</dd>
+<dt>Requested compiler</dt><dd>$(Encode-Html $toolchain)</dd>
 </dl>
 <table>
 <thead><tr><th>Stage</th><th>Result</th></tr></thead>
@@ -227,6 +241,10 @@ document.getElementById('source').onclick = () => copyField('HTML source', sourc
 </html>
 "@ | Set-Content -LiteralPath $path -Encoding UTF8
     Write-Host "Verification artifact: $path"
+    }
+    $backend = $results | Where-Object { $_.Stage -eq 'Backend' }
+    Write-VerificationReport 'Backend' ($id.Replace('verification', 'backend')) $backend $backendLog $backendStart $backendEnd 'GCC (WSL)'
+    Write-VerificationReport 'Combined checks' $id $results ($log.ToString()) $started ([DateTime]::UtcNow) "$Compiler / GCC (WSL)"
 }
 if ($failed) { exit 1 }
 exit 0

@@ -10,7 +10,37 @@ The [target probe](../docs/rfc/ARK-RFC-0005.md#5-reproduction-and-evidence)
 uses C fixtures. The portable suite includes [IR graph tests](test_ir.c)
 and `driver.ir` for verified output and rejection. On 2026-12-24 WSL GCC
 passed 556/556 normally and 556/556 with `SANITIZE=1`. These tests verify
-the [IR subset](../docs/compiler/ir.md). Native Arken execution is pending.
+the [IR subset](../docs/compiler/ir.md).
+
+## Native objects
+
+For #36 and AS-CMP-008 run `bash tests/target/native.sh` on Linux x86-64
+with GCC and binutils. The [script](target/native.sh) builds the driver,
+compiles [Arken functions](target/native.ark), checks ELF64 REL, x86-64,
+DWARF section presence and exported symbols, then links a separate
+[C harness](target/native.c). It checks a seven-argument weighted sum of
+140, calls, branch outcomes, loops, short-circuiting, integer boundaries
+and five fatal cases in child processes. Invalid input and unsupported
+float and string programs must fail without creating an object.
+
+The [emitter](../compiler/backend/c11.c) accepts verified integer and
+boolean functions, including void returns. It uses fixed-width C integers,
+`_Bool`, and temporary `ark_fn_` symbol prefixes for the harness. Floating
+point, strings, characters and Result values are unsupported. Conversion
+metadata has no driver syntax and is outside this execution test.
+Debug info describes generated C. Public ABI, Arken source mapping and
+standalone executable startup remain open.
+
+The Backend and frontend runners share [report.sh](report.sh). Each prints
+per-case results and elapsed milliseconds, failure logs and separate totals.
+Backend runs the native cases individually so one failed assertion leaves
+the other cases runnable. A failed build prevents dependent checks from
+running and fails the stage.
+
+On 2026-12-25 WSL Linux x86-64 with GCC 13.3.0 passed the native script
+and all 556 runs in `bash tests/run-tests.sh`.
+
+## Frontend verification history
 
 On 2026-12-24 the WSL GCC suite passed 525/525 normally and 525/525 with
 `SANITIZE=1` (ASan and UBSan). The [semantic test matrix](../docs/compiler/frontend/semantics.md#verification-and-limits)
@@ -47,13 +77,15 @@ From the repository root:
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-all.ps1
 ```
 
-[run-all.ps1](run-all.ps1) runs four stages: the C suite, Node formatter tests,
+[run-all.ps1](run-all.ps1) runs five stages covering the C frontend, Backend, Node formatter tests,
 offline VSIX packaging, and installation/formatting in an isolated VS Code profile.
 It resolves repository paths from its own location, so an absolute script path
 also works from another directory. The command launches a child PowerShell
 process so Visual Studio environment initialization does not affect your shell.
 
-Prerequisites: Git for Windows, a C11 compiler (MSVC by default), Node.js/npm,
+Backend runs through `wsl.exe` in the default Linux x86-64 distribution
+and requires Bash, GCC, C development headers and binutils.
+Other prerequisites include Git for Windows, a C11 compiler (MSVC by default), Node.js/npm,
 the cached official VSCE packager, and VS Code with `code.cmd` on PATH. The runner
 finds Git Bash in standard Git locations and initializes installed Visual Studio
 C++ tools if `cl` is not on PATH. It does not install missing tools or download
@@ -69,7 +101,7 @@ Optional parameters:
 
 Independent stages continue after a failure. If packaging fails, VS Code checks
 are marked SKIPPED so an old VSIX cannot produce a misleading pass. Any failed
-or skipped stage causes exit code 1; all four passing causes exit code 0.
+or skipped stage causes exit code 1. All five passing causes exit code 0.
 Individual suites retain their existing logs and artifact locations.
 
 ### Generate a ticket attachment
@@ -78,8 +110,10 @@ Individual suites retain their existing logs and artifact locations.
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-all.ps1 --gen-artifact
 ```
 
-The runner prints the path to `artifacts/arken-verification-<UTC timestamp>.html`.
-Open this Git-ignored file in any browser, including offline. Use
+The runner prints paths to `artifacts/arken-backend-<UTC timestamp>.html`
+and `artifacts/arken-verification-<UTC timestamp>.html`. The first covers
+Backend alone. The second includes all five stages. Open either Git-ignored
+file in any browser, including offline. Use
 `-GenArtifact` when calling the script directly from a PowerShell prompt.
 
 In the local report, click **Copy artifact title** and paste into GitHub's
@@ -89,7 +123,7 @@ buttons and script. If clipboard access is blocked, the report selects the
 text for manual copying with Ctrl+C or Command+C.
 
 The self-contained report includes the commit, working tree state at
-startup, environment, timestamps and four stage results. The embedded log
+startup, environment, timestamps and stage results. The embedded log
 captures command output and failure or skip reasons. Review the log
 for local paths before sharing. The report excludes build products and
 separate checks run outside this script. Failed runs still generate evidence

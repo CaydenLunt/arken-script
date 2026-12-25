@@ -24,9 +24,9 @@ The implemented frontend components are:
 
 The parser and both validator checks use the shared lexer.
 The [driver](compiler/driver.c) defaults to lexical checks. Ownership checking,
-native code generation, concurrency, watchdogs, and WireForge integration remain
-design work. The [initial backend](docs/rfc/ARK-RFC-0005.md) will emit C11
-via GCC for Linux x86-64 System V.
+concurrency, watchdogs, and WireForge integration remain design work.
+The [initial backend](docs/rfc/ARK-RFC-0005.md) generates Linux x86-64
+System V objects through C11 and GCC for integer and boolean functions.
 
 ## Check source files
 
@@ -36,7 +36,8 @@ From the repository root with a C11 compiler, run
 cc -std=c11 compiler/driver.c compiler/frontend/lexer/lexer.c \
    compiler/frontend/ast/ast.c compiler/frontend/parser/parser.c \
    compiler/frontend/resolver.c compiler/frontend/semantic.c \
-   compiler/ir/lower.c compiler/ir/verify.c compiler/ir/dump.c -o arken
+   compiler/ir/lower.c compiler/ir/verify.c compiler/ir/dump.c \
+   compiler/backend/c11.c -o arken
 ./arken source.ark another.ark
 ./arken --parse source.ark
 ./arken --resolve source.ark
@@ -45,6 +46,12 @@ cc -std=c11 compiler/driver.c compiler/frontend/lexer/lexer.c \
 ./arken -Wshadow source.ark
 ./arken -Werror=shadow source.ark
 ```
+
+On Linux x86-64 with GCC, run `bash compiler/emit-object.sh source.ark output.o`
+after building the driver. Set `ARKEN` to override `./arken`. Inspect the
+generated C with `./arken --emit-c source.ark`. Both commands take one source.
+Only use the object after exit status zero. Failures leave any prior output
+in place. See [native limits and tests](tests/README.md#native-objects).
 
 Each argument receives a zero-based source ID for this invocation. The driver
 borrows paths from the argument list, reads each file in binary mode and owns
@@ -74,10 +81,17 @@ From the repository root:
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-all.ps1
 ```
 
-The [combined runner](tests/run-all.ps1) runs C tests, formatter tests, VSIX
+The [combined runner](tests/run-all.ps1) runs frontend tests, Backend in WSL, formatter tests, VSIX
 packaging and isolated VS Code integration checks, then prints a stage summary.
 See the [test guide](tests/README.md#run-all-checks-on-windows) for prerequisites,
 options and failure behavior.
+
+## Backend
+
+Run `bash tests/target/native.sh` on Linux x86-64 with GCC and binutils.
+The [Backend report](tests/README.md#native-objects) lists individual
+checks, timings, failures and totals. On Windows, pass `--gen-artifact`
+to the combined runner for separate Backend and combined HTML reports.
 
 ## C formatting
 

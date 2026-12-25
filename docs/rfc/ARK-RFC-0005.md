@@ -27,7 +27,8 @@ No new requirement IDs or source productions are introduced.
   byte sequence. Write exactly `Hello, World!` plus LF to standard output,
   with status zero on success and nonzero on output failure.
 
-The current compiler reaches verified IR. Object emission (#36), linking
+The compiler emits [integer and boolean objects](../../tests/README.md#native-objects)
+from verified IR (#36). Linking
 and startup (#37), the actual helper (#38), clean native builds (#39) and
 the Arken demonstration (#40) are separate deliverables.
 
@@ -57,7 +58,7 @@ dump and supported constructs. Reject a malformed graph before use.
 Ownership and lifetime checks remain a future prerequisite for lowering
 resource-bearing programs under RFC 0004.
 
-Future C emission should sequence effects in separate statements. Passing
+The C emitter sequences effects in separate statements. Passing
 several effectful calls directly as C arguments would lose evaluation order.
 Check integer operations before any undefined host operation, including
 signed minimum divided by minus one. Handle signed minimum remainder by
@@ -113,7 +114,7 @@ and source-level Arken debugging remain unverified.
 |---|---|
 | AS-CMP-001–006, 009, 014 | M2 inspection and tests. Check C frontend diagnostics, invalid input, successful lowering and driver failure status. |
 | AS-CMP-007 | M4 pending RFC 0004. Analyze lifetimes and rejected escapes. |
-| AS-CMP-008, 010–013, AS-INT-001–002 | M2/M5 C probe and IR evidence only. Repeat with generated objects, optimized builds, debug locations and calls in both directions. |
+| AS-CMP-008, 010–013, AS-INT-001–002 | M2/M5 C probe and [generated object tests](../../tests/target/native.sh) at -O0. Standalone execution, optimized builds, Arken debug locations and outbound foreign calls remain pending. |
 | AS-INT-003–007 | M5 pending. Test layout, static and shared libraries, unsafe boundaries and pointer contracts separately. |
 | AS-CTL-001–003, 006–008, AS-ERR-001–005, AS-VIS-004, 007 | M2–4 graph tests in [test_ir.c](../../tests/test_ir.c). Inspect joins and failure edges. Native execution, cleanup and visualization remain separate. |
 

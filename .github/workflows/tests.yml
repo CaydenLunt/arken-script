@@ -17,6 +17,8 @@ jobs:
           CC: gcc
       - name: Probe Linux x86-64 System V target
         run: bash tests/target/probe.sh
+      - name: Inspect and execute generated objects
+        run: bash tests/target/native.sh
 
   sanitizer-tests:
     name: C tests (Clang ASan + UBSan)

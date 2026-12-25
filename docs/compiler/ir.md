@@ -40,7 +40,7 @@ cleans up partial storage. Name diagnostics use the resolver listener.
 [Lowering](../../compiler/ir/lower.c) registers signatures before bodies.
 It supports one file of primitive functions, direct calls, literals, locals,
 assignment, unary and binary expressions, conditionals, loops and returns.
-Imports, class bodies, native code and resource cleanup are outside this
+Imports, class bodies and resource cleanup are outside this
 subset. Result actions and checked conversions use host metadata.
 
 - Each block ends with one terminator. Block 1 is the entry. Locals use
@@ -59,7 +59,7 @@ subset. Result actions and checked conversions use host metadata.
   on success and go to a trap on failure. A result split branches to a
   success payload and same-error propagation, or to explicit host handler
   markers that rejoin. Dismissal consumes the result without branching.
-  Handler bodies and native failure execution remain future work.
+  Handler bodies and native Result execution remain future work.
 
 ## Verification
 
