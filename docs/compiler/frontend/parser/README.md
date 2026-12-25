@@ -4,7 +4,8 @@
 postfix, unary and binary expressions from [RFC 0002](../../../rfc/ARK-RFC-0002.md)
 sections 3 and 4. Use `parser_parse_expression` on a primed cursor. Success
 leaves the next token current. The caller checks the expected delimiter or EOF.
-Assignment stays current for statement parsing. Numeric range checks remain pending.
+Assignment stays current for statement parsing. The later
+[semantic checker](../semantics.md) handles integer ranges.
 For a single unparenthesized identifier or literal use `parser_parse_leaf`.
 
 ## Source structure and diagnostics

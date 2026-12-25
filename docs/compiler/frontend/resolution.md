@@ -38,7 +38,7 @@ the metadata and its source locations separately. RFC 0002 still reserves
 A module import binds its final component (`Math`). A symbol import binds
 the exported function directly (`twice`). Both share file scope with functions.
 A module qualifier is only valid as the base of dot access. Members on values
-await type analysis. All functions default to private. Reject every import
+use a separate [class metadata API](semantics.md). All functions default to private. Reject every import
 cycle including self-imports. Function recursion alone is legal.
 
 ## Calling the resolver

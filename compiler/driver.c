@@ -3,6 +3,7 @@
 #include <string.h>
 #include "frontend/parser/parser.h"
 #include "frontend/resolver.h"
+#include "frontend/semantic.h"
 
 /* IDs index the invocation's borrowed path list. A NULL position denotes
  * a file-level failure, even when the stream has already yielded bytes. */
@@ -84,7 +85,7 @@ static char *read_source(FILE *file, size_t *length, const char **error)
 
 struct options
 {
-    bool parse, resolve;
+    bool parse, resolve, check;
     enum shadow_mode shadow;
 };
 struct diagnostics
@@ -144,6 +145,16 @@ static bool check_syntax(char *const paths[], struct lexer lexer, struct options
                                       .tree = &tree,
                                       .root = root};
         struct diagnostics diagnostics = {paths, options.shadow};
+        if (options.check)
+        {
+            struct semantic_error error;
+            bool ok =
+                check_semantics(&file, NULL, options.shadow, name_event, &diagnostics, &error);
+            if (!ok && error.message)
+                report(paths, lexer.source_id, &error.site.start, error.message);
+            ast_dispose(&tree);
+            return ok;
+        }
         enum resolve_status result =
             resolve_names(&file, 1, options.shadow, name_event, &diagnostics);
         ast_dispose(&tree);
@@ -236,6 +247,8 @@ int main(int argc, char **argv)
             options.parse = true;
         else if (!strcmp(arg, "--resolve"))
             options.resolve = true;
+        else if (!strcmp(arg, "--check"))
+            options.resolve = options.check = true;
         else if (!strcmp(arg, "-Wshadow") || !strcmp(arg, "-Werror=shadow"))
         {
             options.resolve = true;
@@ -249,7 +262,8 @@ int main(int argc, char **argv)
     }
     if (argc <= first)
     {
-        fprintf(stderr, "usage: arken [--parse|--resolve] [-Wshadow|-Werror=shadow] SOURCE...\n");
+        fprintf(stderr,
+                "usage: arken [--parse|--resolve|--check] [-Wshadow|-Werror=shadow] SOURCE...\n");
         return EXIT_FAILURE;
     }
     int result = EXIT_SUCCESS;
