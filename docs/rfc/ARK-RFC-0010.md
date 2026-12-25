@@ -5,11 +5,22 @@
 | Field | Value |
 |---|---|
 | RFC | ARK-RFC-0010 |
-| Status | Draft — proposed standard; detailed semantics pending owner approval |
+| Status | Draft — opt-in testing policy approved 2026-12-24 |
 | Version | 0.1.0 |
 | Date | December 2026 |
 | Category | Language specification and toolchain |
-| Dependencies | ARK-RFC-0001; draft [0002](ARK-RFC-0002.md); planned 0003–0007 |
+| Dependencies | ARK-RFC-0001; [0002](ARK-RFC-0002.md) v1.0.0, [0003](ARK-RFC-0003.md) frontend subset, planned 0004–0007 |
+
+## Approval scope (2026-12-24)
+
+The owner approves optional declaration-level tests, including for public
+declarations. Separate tests remain supported. Compilation requires neither
+a test annotation nor an exemption marker. Reports must distinguish absent,
+skipped and unexecuted tests from passing tests. A declaration without an
+inline test can compile without receiving credit for a passing test.
+
+Proposed requirement IDs, annotation syntax, contract enforcement, tooling
+and coverage thresholds remain in draft. This decision claims no implementation.
 
 ## Abstract
 

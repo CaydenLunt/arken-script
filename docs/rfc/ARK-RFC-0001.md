@@ -5,12 +5,20 @@
 | Field | Value |
 |---|---|
 | RFC | ARK-RFC-0001 |
-| Status | Draft — proposed standard |
+| Status | Draft — architecture principles approved 2026-12-24 |
 | Version | 0.1.0 |
 | Date | November 2026 |
 | Category | Language specification |
 | Project | Arken Script / WireForge |
 | Intended audience | Language designers, compiler developers, runtime developers |
+
+## Approval scope (2026-12-24)
+
+The owner approves native compilation, static typing, explicit safety boundaries,
+class encapsulation and explicit composition as design principles. The approved
+[release gates](../specification/release-scope.md) define the 1.0 scope.
+The requirements baseline remains in draft pending §13.1 traceability review.
+This decision selects no backend, memory model or other open §16 choice.
 
 ## Abstract
 

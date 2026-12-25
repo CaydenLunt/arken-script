@@ -2,11 +2,17 @@
 
 ## Compiler performance objectives and measurement
 
-Draft 0.1 · Owner review pending · 2026-12-22
+Draft 0.1 · Frontend measurement protocol approved 2026-12-24
 
 Parent [RFC 0001](ARK-RFC-0001.md) §§2, 12–15. Related
 [RFC 0002](ARK-RFC-0002.md) v1.0.0 and [draft RFC 0010](ARK-RFC-0010.md).
-This document proposes a measurement policy. It assigns no new normative
+The owner approves §§2–3 for measuring and comparing in-memory lexer,
+parser and resolver runs. Section 4 describes verification evidence.
+The protocol governs how to report a run. Selection of reference machines,
+representative corpora, required repetition counts and CI policy remains
+open under §6. Native benchmarks (§5) remain in draft.
+
+This approval covers frontend measurement only. It assigns no new normative
 IDs, timing budgets, supported targets or release gates.
 
 ### 1. Motivation and scope
