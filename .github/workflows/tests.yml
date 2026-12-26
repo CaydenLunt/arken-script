@@ -34,6 +34,19 @@ jobs:
           name: native-program-log
           path: ${{ runner.temp }}/native.log
 
+  compile-hello:
+    name: Compile and run Arken Hello World
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the compiler and verify the standalone executable
+        run: HELLO_ARCHIVE="$RUNNER_TEMP/hello.tar.gz" bash tests/target/hello.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hello-linux-x86_64
+          path: ${{ runner.temp }}/hello.tar.gz
+          if-no-files-found: error
+
   sanitizer-tests:
     name: C tests (Clang ASan + UBSan)
     runs-on: ubuntu-latest
