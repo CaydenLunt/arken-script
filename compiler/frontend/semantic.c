@@ -219,7 +219,7 @@ static Type hint(struct checker *c, ast_id id, unsigned depth)
             t = c->slots[s->target].type;
             break;
         case AST_CALL:
-            t = c->slots[callee(c, n)].type;
+            t = callee(c, n) ? c->slots[callee(c, n)].type : TOKEN_KW_INT32;
             break;
         case AST_UNARY:
             t = n->unary.op.type == TOKEN_NOT ? TOKEN_KW_BOOL
@@ -258,6 +258,14 @@ static struct value expr(struct checker *c, ast_id id, Type expected, unsigned d
 static Type call(struct checker *c, const struct ast_node *n, unsigned depth)
 {
     ast_id target = callee(c, n);
+    if (!target && node(c, n->call.callee)->kind == AST_IDENTIFIER)
+    {
+        /* Only write_stdout resolves without an AST declaration. */
+        ast_id arg = n->call.first_argument;
+        if (!arg || node(c, arg)->next_argument || node(c, arg)->kind != AST_STRING)
+            fail(c, n->span, "write_stdout expects one string literal");
+        return TOKEN_KW_INT32;
+    }
     const struct ast_node *fn = node(c, target);
     if (!fn || fn->kind != AST_FUNCTION)
     {
@@ -328,7 +336,8 @@ static struct value expr(struct checker *c, ast_id id, Type expected, unsigned d
     }
     case AST_CALL:
         v.type = call(c, n, depth);
-        error_id = metadata(c, callee(c, n)).error_id;
+        if (callee(c, n))
+            error_id = metadata(c, callee(c, n)).error_id;
         break;
     case AST_UNARY:
     {

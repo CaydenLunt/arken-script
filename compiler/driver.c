@@ -85,14 +85,32 @@ static char *read_source(FILE *file, size_t *length, const char **error)
     return NULL;
 }
 
+struct program
+{
+    char *bytes;
+    size_t length, lines, count;
+    size_t *starts, *line_offsets;
+};
+static void locate(const struct program *p, struct source_span *site)
+{
+    if (!p)
+        return;
+    size_t unit = p->count - 1;
+    while (unit && p->starts[unit] > site->start.offset)
+        --unit;
+    site->source_id = (uint32_t)unit;
+    site->start.line -= p->line_offsets[unit];
+}
 struct options
 {
+    struct program *program;
     bool parse, resolve, check, dump_ir, emit_c;
     enum shadow_mode shadow;
 };
 struct diagnostics
 {
     char *const *paths;
+    const struct program *program;
     enum shadow_mode shadow;
 };
 
@@ -124,6 +142,8 @@ static void name_event(void *context, enum resolve_event event, struct source_sp
         note = "related location";
         break;
     }
+    locate(d->program, &use);
+    locate(d->program, &related);
     fprintf(stderr, "%s:%zu:%zu: %s: %s\n", d->paths[use.source_id], use.start.line,
             use.start.column, severity, message);
     fprintf(stderr, "%s:%zu:%zu: note: %s\n", d->paths[related.source_id], related.start.line,
@@ -146,31 +166,38 @@ static bool check_syntax(char *const paths[], struct lexer lexer, struct options
                                       .bytes = lexer.source,
                                       .tree = &tree,
                                       .root = root};
-        struct diagnostics diagnostics = {paths, options.shadow};
+        struct diagnostics diagnostics = {paths, options.program, options.shadow};
         if (options.check)
         {
             struct semantic_error error;
             bool ok;
-            if (options.dump_ir || options.emit_c)
+            if (options.dump_ir || options.emit_c || options.program)
             {
                 struct ir_module module = {0};
                 ok = ir_lower(&module, &file, NULL, options.shadow, name_event, &diagnostics,
                               &error);
                 if (ok)
                 {
-                    ok = options.emit_c ? emit_c11(&module, stdout, &error)
-                                        : ir_dump(&module, stdout);
+                    if (options.program)
+                        ok = emit_program(&module, stdout, &error, options.program->starts,
+                                          options.program->count);
+                    else
+                        ok = options.emit_c ? emit_c11(&module, stdout, &error)
+                                            : ir_dump(&module, stdout);
                     ok = ok && fflush(stdout) == 0;
                     if (!ok && !error.message)
                         report(paths, lexer.source_id, NULL,
-                               options.emit_c ? "cannot write C" : "cannot write IR");
+                               options.dump_ir ? "cannot write IR" : "cannot write C");
                 }
                 ir_dispose(&module);
             }
             else
                 ok = check_semantics(&file, NULL, options.shadow, name_event, &diagnostics, &error);
             if (!ok && error.message)
-                report(paths, lexer.source_id, &error.site.start, error.message);
+            {
+                locate(options.program, &error.site);
+                report(paths, error.site.source_id, &error.site.start, error.message);
+            }
             ast_dispose(&tree);
             return ok;
         }
@@ -227,6 +254,36 @@ static bool check_source(char *const paths[], uint32_t id, struct options option
     }
 
     struct lexer lexer = {bytes, length, id, {0, 1, 1}};
+    if (options.program)
+    {
+        /* Parse each snapshot before joining so a declaration cannot cross files. */
+        struct program *p = options.program;
+        bool ok = check_syntax(paths, lexer, (struct options){0});
+        if (ok)
+        {
+            char *grown =
+                length < SIZE_MAX - p->length ? realloc(p->bytes, p->length + length + 1) : NULL;
+            if (!grown)
+            {
+                report(paths, id, NULL, "cannot allocate program");
+                ok = false;
+            }
+            else
+            {
+                p->bytes = grown;
+                p->starts[id] = p->length;
+                p->line_offsets[id] = p->lines;
+                memcpy(grown + p->length, bytes, length);
+                p->length += length;
+                grown[p->length++] = '\n';
+                for (size_t k = p->starts[id]; k < p->length; k++)
+                    if (grown[k] == '\n')
+                        ++p->lines;
+            }
+        }
+        free(bytes);
+        return ok;
+    }
     if (options.parse || options.resolve)
     {
         bool ok = check_syntax(paths, lexer, options);
@@ -253,6 +310,7 @@ static bool check_source(char *const paths[], uint32_t id, struct options option
 int main(int argc, char **argv)
 {
     struct options options = {0};
+    struct program program = {0};
     int first = 1;
     for (; first < argc; first++)
     {
@@ -270,6 +328,11 @@ int main(int argc, char **argv)
             options.resolve = options.check = true;
         else if (!strcmp(arg, "--dump-ir"))
             options.resolve = options.check = options.dump_ir = true;
+        else if (!strcmp(arg, "--emit-program"))
+        {
+            options.program = &program;
+            options.resolve = options.check = true;
+        }
         else if (!strcmp(arg, "--emit-c"))
             options.resolve = options.check = options.emit_c = true;
         else if (!strcmp(arg, "-Wshadow") || !strcmp(arg, "-Werror=shadow"))
@@ -283,17 +346,43 @@ int main(int argc, char **argv)
         else
             break;
     }
-    if (argc <= first || (options.emit_c && (options.dump_ir || argc - first != 1)))
+    if (argc <= first ||
+        (options.emit_c && (options.dump_ir || options.program || argc - first != 1)) ||
+        (options.program && options.dump_ir))
     {
-        fprintf(stderr, "usage: arken [--parse|--resolve|--check|--dump-ir|--emit-c] "
-                        "[-Wshadow|-Werror=shadow] SOURCE...\n");
+        fprintf(stderr,
+                "usage: arken [--parse|--resolve|--check|--dump-ir|--emit-c|--emit-program] "
+                "[-Wshadow|-Werror=shadow] SOURCE...\n");
         return EXIT_FAILURE;
+    }
+    if (options.program)
+    {
+        program.count = (size_t)(argc - first);
+        program.starts = calloc(program.count, sizeof(size_t));
+        program.line_offsets = calloc(program.count, sizeof(size_t));
+        if (!program.starts || !program.line_offsets)
+        {
+            free(program.starts);
+            free(program.line_offsets);
+            fputs("cannot allocate program map\n", stderr);
+            return EXIT_FAILURE;
+        }
     }
     int result = EXIT_SUCCESS;
     for (int i = first; i < argc; ++i)
     {
         if (!check_source(argv + first, (uint32_t)(i - first), options))
             result = EXIT_FAILURE;
+    }
+    if (options.program)
+    {
+        if (result == EXIT_SUCCESS &&
+            !check_syntax(argv + first, (struct lexer){program.bytes, program.length, 0, {0, 1, 1}},
+                          options))
+            result = EXIT_FAILURE;
+        free(program.bytes);
+        free(program.starts);
+        free(program.line_offsets);
     }
     return result;
 }

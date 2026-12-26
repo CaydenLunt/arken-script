@@ -61,6 +61,12 @@ subset. Result actions and checked conversions use host metadata.
   markers that rejoin. Dismissal consumes the result without branching.
   Handler bodies and native Result execution remain future work.
 
+The private `write_stdout` instruction uses the exact string token span
+in the owned snapshot and defines one plain int32 status slot. Verification
+re-lexes the span. The backend decodes escapes and emits fixed-width octal
+bytes with an explicit length, including embedded zeros. No general string
+slot or pointer crosses the IR boundary for this operation.
+
 ## Verification
 
 [The verifier](../../compiler/ir/verify.c) checks signature and slot types,

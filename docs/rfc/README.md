@@ -6,7 +6,7 @@
 | [0002](ARK-RFC-0002.md) | Lexical grammar and minimal syntax | Approved v1.0.0; lexical inventory and complete minimal syntax implemented |
 | [0003](ARK-RFC-0003.md) | Types, control flow, typed errors and composition | Draft 0.2, frontend subset approved 2026-12-24 |
 | 0004 | Ownership, borrowing and memory safety | Planned |
-| [0005](ARK-RFC-0005.md) | Compiler architecture and native ABI | Draft 0.1, target and failure policy approved 2026-12-24, [typed IR](../compiler/ir.md) implemented |
+| [0005](ARK-RFC-0005.md) | Compiler architecture and native ABI | Draft 0.2, target and failure policy approved 2026-12-24, startup and private output approved 2026-12-25, [native program checks](../../tests/README.md#native-programs) |
 | 0006 | Concurrency and synchronization | Planned |
 | 0007 | Watchdogs and fault detection | Planned |
 | 0008 | WireForge integration and binary packets | Planned |

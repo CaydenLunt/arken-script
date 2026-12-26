@@ -18,6 +18,7 @@ enum ir_op
     IR_UNARY,
     IR_BINARY,
     IR_CALL,
+    IR_WRITE_STDOUT,
     IR_DISMISS,
     IR_HANDLE_OK,
     IR_HANDLE_ERROR,

@@ -156,6 +156,9 @@ static bool instruction(const struct ir_module *m, const struct ir_function *f,
     {
     case IR_LITERAL:
         return !i->a && i->dst && !dst.error && literal(m, i, dst.type);
+    case IR_WRITE_STDOUT:
+        return !i->a && i->dst && !dst.error && dst.type == TOKEN_KW_INT32 &&
+               literal(m, i, TOKEN_KW_STRING);
     case IR_COPY:
         return i->a && i->dst && same(a, dst);
     case IR_UNARY:

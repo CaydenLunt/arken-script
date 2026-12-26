@@ -376,7 +376,10 @@ static void references(struct resolver *r, ast_id root)
         const struct binding *b = lookup(r, spelling(r->file, n->span));
         if (!b)
         {
-            emit(r, RESOLVE_UNKNOWN, n->span, r->function);
+            /* The private output binding is available below ordinary declarations. */
+            if (!same(spelling(r->file, n->span),
+                      (struct spelling){"write_stdout", sizeof "write_stdout" - 1}))
+                emit(r, RESOLVE_UNKNOWN, n->span, r->function);
             continue;
         }
         emit(r, RESOLVED_NAME, n->span, b->target);

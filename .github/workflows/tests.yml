@@ -20,6 +20,20 @@ jobs:
       - name: Inspect and execute generated objects
         run: bash tests/target/native.sh
 
+  native-program:
+    name: Clean Linux x86-64 native program
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, link and execute positive and negative samples
+        shell: bash
+        run: bash tests/target/program.sh 2>&1 | tee "$RUNNER_TEMP/native.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-program-log
+          path: ${{ runner.temp }}/native.log
+
   sanitizer-tests:
     name: C tests (Clang ASan + UBSan)
     runs-on: ubuntu-latest

@@ -81,9 +81,9 @@ static void slice(FILE *out, const struct ir_module *m, struct source_span s)
 bool ir_dump(const struct ir_module *m, FILE *out)
 {
     static const char *const names[] = {
-        "literal",   "copy",         "unary",     "binary", "call",       "dismiss",
-        "handle.ok", "handle.error", "jump",      "branch", "check",      "convert",
-        "result",    "return",       "propagate", "trap",   "unreachable"};
+        "literal", "copy",      "unary",        "binary",    "call",   "write_stdout",
+        "dismiss", "handle.ok", "handle.error", "jump",      "branch", "check",
+        "convert", "result",    "return",       "propagate", "trap",   "unreachable"};
     _Static_assert(sizeof names / sizeof *names == IR_UNREACHABLE + 1, "missing IR opcode name");
     struct semantic_error e;
     if (!out || !ir_verify(m, &e))

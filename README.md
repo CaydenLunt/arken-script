@@ -26,7 +26,7 @@ The parser and both validator checks use the shared lexer.
 The [driver](compiler/driver.c) defaults to lexical checks. Ownership checking,
 concurrency, watchdogs, and WireForge integration remain design work.
 The [initial backend](docs/rfc/ARK-RFC-0005.md) generates Linux x86-64
-System V objects through C11 and GCC for integer and boolean functions.
+System V objects and executables through C11 and GCC for integer and boolean functions.
 
 ## Check source files
 
@@ -65,7 +65,28 @@ Files are independent. Multi-file imports use the C resolver API.
 `--check` includes resolution and checks primitive types, calls, return paths,
 loop exits and initialization. `--dump-ir` also lowers and verifies the
 [typed intermediate representation](docs/compiler/ir.md) and prints it to
-stdout. Native code generation remains pending.
+stdout.
+
+## Link and run a native program
+
+After building the driver above, use Linux x86-64 and GCC from the repository root.
+
+```sh
+printf '%s\n' 'int32 main(){return greet();}' > main.ark
+printf '%s\n' 'int32 greet(){return write_stdout("Hello, World!\n");}' > greet.ark
+bash compiler/link.sh --run ./hello main.ark greet.ark
+```
+
+Omit `--run` to build only. The script uses `ARKEN` or `./arken` and
+publishes the executable only after a successful link. A failed build leaves
+any previous executable untouched and skips execution. With `--run`, the
+script returns the program status after a successful build.
+
+In this mode only, `--emit-program` checks independent source snapshots
+together as one function namespace. Supply exactly one `int32 main()`.
+GCC compiles a separate object per source, plus startup and the private
+output helper. See [startup and ABI](docs/rfc/ARK-RFC-0005.md#1-approved-scope)
+and [clean verification](tests/README.md#native-programs).
 
 The driver resolves the first lexical or syntax error per file by its span ID and prints
 `path:line:column: error: message` to stderr using one-based byte coordinates.

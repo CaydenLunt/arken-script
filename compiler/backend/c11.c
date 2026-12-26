@@ -1,5 +1,6 @@
 #include "c11.h"
 #include <inttypes.h>
+#include <string.h>
 
 static const char *ctype_name(struct ir_type t)
 {
@@ -145,6 +146,22 @@ static bool instruction(FILE *out, const struct ir_module *m, const struct ir_fu
     case IR_CONVERT:
         checked(out, f, i);
         return true;
+    case IR_WRITE_STDOUT:
+    {
+        /* Fixed-width octal avoids C escape merging and trigraph translation. */
+        size_t length = 0;
+        fprintf(out, "v%zu = ark_write_stdout((const unsigned char *)\"", i->dst);
+        for (size_t k = i->site.start.offset + 1; k < i->site.end.offset - 1; ++k)
+        {
+            int byte = m->source[k];
+            if (byte == '\\')
+                byte = lexer_decode_escape(m->source[++k]);
+            fprintf(out, "\\%03o", (unsigned)byte);
+            ++length;
+        }
+        fprintf(out, "\", %zu)", length);
+        break;
+    }
     case IR_CALL:
         if (i->dst)
             fprintf(out, "v%zu = ", i->dst);
@@ -178,9 +195,27 @@ static bool instruction(FILE *out, const struct ir_module *m, const struct ir_fu
 
 bool emit_c11(const struct ir_module *m, FILE *out, struct semantic_error *error)
 {
+    return emit_program(m, out, error, NULL, 0);
+}
+bool emit_program(const struct ir_module *m, FILE *out, struct semantic_error *error,
+                  const size_t *starts, size_t count)
+{
+    bool entry = false;
+    size_t unit = 0;
     for (size_t n = 0; n < m->count; ++n)
     {
         const struct ir_function *f = &m->functions[n];
+        if (count && f->name.end.offset - f->name.start.offset == 4 &&
+            !memcmp(m->source + f->name.start.offset, "main", 4))
+        {
+            if (f->arity || f->result.type != TOKEN_KW_INT32 || f->result.error)
+            {
+                error->site = f->name;
+                error->message = "expected int32 main()";
+                return false;
+            }
+            entry = true;
+        }
         bool supported = ctype_name(f->result) != NULL;
         for (size_t k = 0; k < f->slot_count && supported; ++k)
             supported = ctype_name(f->slots[k]) != NULL;
@@ -192,7 +227,15 @@ bool emit_c11(const struct ir_module *m, FILE *out, struct semantic_error *error
             return false;
         }
     }
-    fputs("#include <stdint.h>\n", out);
+    if (count && !entry)
+    {
+        error->site = (struct source_span){.start = {0, 1, 1}};
+        error->message = "missing int32 main()";
+        return false;
+    }
+    fputs("#include <stdint.h>\n#include <stddef.h>\n"
+          "int32_t ark_write_stdout(const unsigned char *, size_t);\n",
+          out);
     for (size_t n = 0; n < m->count; ++n)
     {
         signature(out, m, &m->functions[n]);
@@ -201,6 +244,12 @@ bool emit_c11(const struct ir_module *m, FILE *out, struct semantic_error *error
     for (size_t n = 0; n < m->count; ++n)
     {
         const struct ir_function *f = &m->functions[n];
+        if (count)
+        {
+            while (unit + 1 < count && starts[unit + 1] <= f->name.start.offset)
+                ++unit;
+            fprintf(out, "#if ARK_UNIT == %zu\n", unit);
+        }
         signature(out, m, f);
         fputs("\n{\n", out);
         for (size_t k = f->arity; k < f->slot_count; ++k)
@@ -221,6 +270,11 @@ bool emit_c11(const struct ir_module *m, FILE *out, struct semantic_error *error
             }
         }
         fputs("}\n", out);
+        if (count)
+            fputs("#endif\n", out);
     }
+    if (count)
+        fprintf(out, "#if ARK_UNIT == %zu\nint main(void) { return ark_fn_main(); }\n#endif\n",
+                count);
     return !ferror(out);
 }
