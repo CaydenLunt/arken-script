@@ -2,7 +2,7 @@
   "name": "arken-script",
   "displayName": "Arken Script Language Support",
   "description": "Arken Script syntax highlighting, snippets and conservative document formatting.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "publisher": "arken-local",
   "repository": {
     "type": "git",
@@ -10,8 +10,8 @@
     "directory": "tools/vscode"
   },
   "scripts": {
-    "test": "node --test tests/formatter.test.js",
-    "package": "npx --offline @vscode/vsce package --no-dependencies"
+    "test": "node --test tests/formatter.test.js tests/language.test.js",
+    "package": "vsce package --no-dependencies"
   },
   "engines": {
     "vscode": "^1.75.0"
@@ -57,5 +57,8 @@
   "activationEvents": [
     "onLanguage:arken"
   ],
-  "icon": "icons/arken.png"
+  "icon": "icons/arken.png",
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1"
+  }
 }

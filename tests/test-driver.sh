@@ -4,6 +4,9 @@ set -eu
 
 expected_status=1
 case "$1" in
+    json)
+        exec node "$(dirname "$0")/driver-json.js"
+        ;;
     ir)
         printf 'int8 f(){return 1;}' > good.ark
         printf 'int8 g(){return false;}' > bad.ark

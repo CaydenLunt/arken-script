@@ -3,7 +3,7 @@
 Runs frontend and Backend tests, formatter tests, VSIX packaging and isolated VS Code checks.
 .DESCRIPTION
 Windows runner. Finds Git Bash and initializes installed Visual Studio C++ tools
-when using cl. Requires Node/npm, cached VSCE and VS Code. Installs no tools.
+when using cl. Requires Node/npm, locked VSCE installed by npm ci and VS Code. Installs no tools.
 Run in a child PowerShell process as documented in tests/README.md.
 #>
 [CmdletBinding()]
@@ -121,7 +121,7 @@ try {
         }
         Invoke-Stage 'VSIX packaging' {
             Invoke-CheckCommand npm.cmd run package
-            if ($LASTEXITCODE -ne 0) { throw "Packaging exited with code $LASTEXITCODE. Ensure the official VSCE packager is cached (see tools/vscode/README.md)." }
+            if ($LASTEXITCODE -ne 0) { throw "Packaging exited with code $LASTEXITCODE. Run npm ci in tools/vscode (see tools/vscode/README.md)." }
         }
         if ($results[$results.Count - 1].Result -eq 'PASS') {
             Invoke-Stage 'VS Code installation and formatting' {

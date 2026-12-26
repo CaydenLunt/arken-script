@@ -12,6 +12,11 @@ and `driver.ir` for verified output and rejection. On 2026-12-24 WSL GCC
 passed 556/556 normally and 556/556 with `SANITIZE=1`. These tests verify
 the [IR subset](../docs/compiler/ir.md).
 
+The portable runner also needs Node.js 18+ on PATH for driver.json.
+[JSON assertions](driver-json.js) parse stderr records and verify the
+[driver contract](../README.md#structured-diagnostics) alongside the existing
+text cases (AS-CMP-009, #83).
+
 ## Hello World compile test
 
 For [#40](https://github.com/CaydenLunt/arken-script/issues/40) and AS-CMP-008,
@@ -134,7 +139,7 @@ process so Visual Studio environment initialization does not affect your shell.
 Backend runs through `wsl.exe` in the default Linux x86-64 distribution
 and requires Bash, GCC, C development headers and binutils.
 Other prerequisites include Git for Windows, a C11 compiler (MSVC by default), Node.js/npm,
-the cached official VSCE packager, and VS Code with `code.cmd` on PATH. The runner
+the locked VSCE packager installed with `npm ci` in tools/vscode, and VS Code with `code.cmd` on PATH. The runner
 finds Git Bash in standard Git locations and initializes installed Visual Studio
 C++ tools if `cl` is not on PATH. It does not install missing tools or download
 packages. See the [extension guide](../tools/vscode/README.md#packaging-and-installation)
@@ -418,6 +423,7 @@ runner. From the repository root:
 
 ```sh
 cd tools/vscode
+npm ci
 npm test
 npm run package
 ```
@@ -442,7 +448,6 @@ were not manually verified; the minimum declared VS Code version was not tested.
 
 The [current CI workflow](../.github/workflows/tests.yml) runs the C suite with
 GCC on Ubuntu and MSVC on Windows, plus formatter tests with Node 24 in a separate
-Ubuntu job. It does not
-package the extension or run installed VS Code checks. The recorded editor
+Ubuntu job. CI packages the VSIX and runs native snippets. Installed VS Code checks remain local. The recorded editor
 results are local evidence; workflow configuration alone does not establish a
 passing remote run or compiler/language conformance.

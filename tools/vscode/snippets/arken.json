@@ -1,66 +1,63 @@
 {
-  "Class": {
-    "prefix": "class",
+  "main": {
+    "prefix": "main",
     "body": [
-      "public class ${1:Name} {",
+      "int32 main() {",
+      "\treturn ${1:0};",
+      "}"
+    ],
+    "description": "Native program entry"
+  },
+  "hello": {
+    "prefix": "hello",
+    "body": [
+      "int32 main() {",
+      "\treturn write_stdout(\"${1:Hello, World!}\\n\");",
+      "}"
+    ],
+    "description": "Hello World program"
+  },
+  "write_stdout": {
+    "prefix": "write_stdout",
+    "body": [
+      "return write_stdout(\"${1:Hello, World!}\\n\");"
+    ],
+    "description": "Return literal output status from an int32 function"
+  },
+  "fn": {
+    "prefix": "fn",
+    "body": [
+      "${1:void} ${2:name}() {",
       "\t$0",
       "}"
     ],
-    "description": "Class"
+    "description": "Top-level function"
   },
-  "Method": {
-    "prefix": "method",
-    "body": [
-      "public ${1:void} ${2:name}(${3}) {",
-      "\t$0",
-      "}"
-    ],
-    "description": "Method"
-  },
-  "If": {
+  "if": {
     "prefix": "if",
     "body": [
-      "if (${1:condition}) {",
+      "if (${1:true}) {",
       "\t$0",
       "}"
     ],
-    "description": "If"
+    "description": "Control flow inside a function"
   },
-  "While": {
+  "while": {
     "prefix": "while",
     "body": [
-      "while (${1:condition}) {",
+      "while (${1:false}) {",
       "\t$0",
       "}"
     ],
-    "description": "While"
+    "description": "Control flow inside a function"
   },
-  "For": {
+  "for": {
     "prefix": "for",
     "body": [
-      "for (${1:int32 i = 0}; ${2:i < count}; ${3:i++}) {",
+      "for (int32 i = 0; i < ${1:10}; i = i + 1) {",
       "\t$0",
       "}"
     ],
-    "description": "For"
-  },
-  "Packet": {
-    "prefix": "packet",
-    "body": [
-      "public packet ${1:Name} {",
-      "\tendian ${2|big,little|};",
-      "\t$0",
-      "}"
-    ],
-    "description": "Packet"
-  },
-  "Unsafe block": {
-    "prefix": "unsafe",
-    "body": [
-      "unsafe {",
-      "\t$0",
-      "}"
-    ],
-    "description": "Unsafe block"
+    "description": "Control flow inside a function"
   }
 }

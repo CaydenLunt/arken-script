@@ -7,15 +7,69 @@
 #include "ir/ir.h"
 #include "backend/c11.h"
 
+/* One output mode per driver invocation. */
+static bool json_diagnostics;
+
+static void json_string(const char *text)
+{
+    fputc('"', stderr);
+    for (const unsigned char *s = (const unsigned char *)text; *s; ++s)
+    {
+        if (*s == '"' || *s == '\\')
+            fputc('\\', stderr);
+        if (*s < 32 || *s >= 127)
+            fprintf(stderr, "\\u%04x", (unsigned)*s);
+        else
+            fputc(*s, stderr);
+    }
+    fputc('"', stderr);
+}
+
+static void json_position(struct source_position p)
+{
+    fprintf(stderr, "{\"offset\":%zu,\"line\":%zu,\"column\":%zu}", p.offset, p.line, p.column);
+}
+
+static void diagnostic(char *const paths[], uint32_t id, const struct source_span *span,
+                       const char *severity, const char *message)
+{
+    if (!json_diagnostics)
+    {
+        if (paths)
+            fprintf(stderr, "%s", paths[id]);
+        if (span)
+            fprintf(stderr, ":%zu:%zu", span->start.line, span->start.column);
+        if (paths)
+            fprintf(stderr, ": %s: ", severity);
+        fprintf(stderr, "%s\n", message);
+        return;
+    }
+    fputs("{\"version\":1,\"severity\":", stderr);
+    json_string(severity);
+    fputs(",\"message\":", stderr);
+    json_string(message);
+    if (paths)
+    {
+        fprintf(stderr, ",\"sourceId\":%u,\"path\":", (unsigned)id);
+        json_string(paths[id]);
+    }
+    if (span && span->start.line && span->end.line && span->end.offset >= span->start.offset)
+    {
+        fputs(",\"range\":{\"start\":", stderr);
+        json_position(span->start);
+        fputs(",\"end\":", stderr);
+        json_position(span->end);
+        fputc('}', stderr);
+    }
+    fputs("}\n", stderr);
+}
+
 /* IDs index the invocation's borrowed path list. A NULL position denotes
  * a file-level failure, even when the stream has already yielded bytes. */
-static void report(char *const paths[], uint32_t id, const struct source_position *position,
+static void report(char *const paths[], uint32_t id, const struct source_span *span,
                    const char *message)
 {
-    fprintf(stderr, "%s", paths[id]);
-    if (position)
-        fprintf(stderr, ":%zu:%zu", position->line, position->column);
-    fprintf(stderr, ": error: %s\n", message);
+    diagnostic(paths, id, span, "error", message);
 }
 
 static const char *lexer_message(enum lexer_error_kind kind)
@@ -100,6 +154,14 @@ static void locate(const struct program *p, struct source_span *site)
         --unit;
     site->source_id = (uint32_t)unit;
     site->start.line -= p->line_offsets[unit];
+    site->start.offset -= p->starts[unit];
+    if (site->end.line > p->line_offsets[unit] && site->end.offset >= p->starts[unit])
+    {
+        site->end.line -= p->line_offsets[unit];
+        site->end.offset -= p->starts[unit];
+    }
+    else
+        site->end = site->start;
 }
 struct options
 {
@@ -144,10 +206,8 @@ static void name_event(void *context, enum resolve_event event, struct source_sp
     }
     locate(d->program, &use);
     locate(d->program, &related);
-    fprintf(stderr, "%s:%zu:%zu: %s: %s\n", d->paths[use.source_id], use.start.line,
-            use.start.column, severity, message);
-    fprintf(stderr, "%s:%zu:%zu: note: %s\n", d->paths[related.source_id], related.start.line,
-            related.start.column, note);
+    diagnostic(d->paths, use.source_id, &use, severity, message);
+    diagnostic(d->paths, related.source_id, &related, "note", note);
 }
 
 static bool check_syntax(char *const paths[], struct lexer lexer, struct options options)
@@ -196,7 +256,7 @@ static bool check_syntax(char *const paths[], struct lexer lexer, struct options
             if (!ok && error.message)
             {
                 locate(options.program, &error.site);
-                report(paths, error.site.source_id, &error.site.start, error.message);
+                report(paths, error.site.source_id, &error.site, error.message);
             }
             ast_dispose(&tree);
             return ok;
@@ -230,7 +290,7 @@ static bool check_syntax(char *const paths[], struct lexer lexer, struct options
                                                  : "parser failure");
         return false;
     }
-    report(paths, p.error_span.source_id, &p.error_span.start, message);
+    report(paths, p.error_span.source_id, &p.error_span, message);
     return false;
 }
 
@@ -299,8 +359,7 @@ static bool check_source(char *const paths[], uint32_t id, struct options option
     } while (status == 0);
 
     if (status == LEXER_LEXICAL_ERROR || status == LEXER_UNSUPPORTED)
-        report(paths, diagnostic.span.source_id, &diagnostic.span.start,
-               lexer_message(diagnostic.kind));
+        report(paths, diagnostic.span.source_id, &diagnostic.span, lexer_message(diagnostic.kind));
     else if (status != EOF)
         report(paths, id, NULL, "lexer failure");
     free(bytes);
@@ -320,7 +379,9 @@ int main(int argc, char **argv)
             first++;
             break;
         }
-        if (!strcmp(arg, "--parse"))
+        if (!strcmp(arg, "--diagnostics=json"))
+            json_diagnostics = true;
+        else if (!strcmp(arg, "--parse"))
             options.parse = true;
         else if (!strcmp(arg, "--resolve"))
             options.resolve = true;
@@ -350,9 +411,9 @@ int main(int argc, char **argv)
         (options.emit_c && (options.dump_ir || options.program || argc - first != 1)) ||
         (options.program && options.dump_ir))
     {
-        fprintf(stderr,
-                "usage: arken [--parse|--resolve|--check|--dump-ir|--emit-c|--emit-program] "
-                "[-Wshadow|-Werror=shadow] SOURCE...\n");
+        report(NULL, 0, NULL,
+               "usage: arken [--parse|--resolve|--check|--dump-ir|--emit-c|--emit-program] "
+               "[-Wshadow|-Werror=shadow] SOURCE...");
         return EXIT_FAILURE;
     }
     if (options.program)
@@ -364,7 +425,7 @@ int main(int argc, char **argv)
         {
             free(program.starts);
             free(program.line_offsets);
-            fputs("cannot allocate program map\n", stderr);
+            report(NULL, 0, NULL, "cannot allocate program map");
             return EXIT_FAILURE;
         }
     }

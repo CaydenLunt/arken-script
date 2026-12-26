@@ -8,7 +8,7 @@ const vscode = require('vscode');
 async function run() {
     const extension = vscode.extensions.getExtension('arken-local.arken-script');
     assert.ok(extension, 'packaged extension is discoverable');
-    assert.equal(extension.packageJSON.version, '0.2.1');
+    assert.equal(extension.packageJSON.version, '0.3.0');
     await extension.activate();
     assert.ok(extension.isActive, 'extension activates');
     const fixture = path.join(process.env.ARK_VSCODE_TEST_DIR, 'format.ark');
@@ -35,9 +35,17 @@ async function run() {
     for (const file of ['syntaxes/arken.tmLanguage.json', 'snippets/arken.json', 'icons/arken.png', 'language-configuration.json']) {
         assert.ok(fs.statSync(path.join(extension.extensionPath, file)).size > 0, `${file} is packaged`);
     }
+    const snippets = require(path.join(extension.extensionPath, 'snippets/arken.json'));
+    const empty = await vscode.workspace.openTextDocument({language: 'arken', content: ''});
+    const editor = await vscode.window.showTextDocument(empty);
+    assert.ok(await editor.insertSnippet(new vscode.SnippetString(snippets.hello.body.join('\n'))));
+    assert.equal(empty.getText(editor.selection), 'Hello, World!');
+    assert.equal(empty.getText().replace(/\r\n/g, '\n').replace(/^\s+/gm, ''),
+        'int32 main() {\nreturn write_stdout("Hello, World!\\n");\n}');
+    await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
     fs.writeFileSync(path.join(process.env.ARK_VSCODE_TEST_DIR, 'passed.json'), JSON.stringify({
         vscode: vscode.version, extension: extension.packageJSON.version,
-        checks: ['activation', '.ark recognition', 'formatting', 'saved CRLF output', 'idempotence', 'malformed input', 'assets']
+        checks: ['activation', '.ark recognition', 'formatting', 'saved CRLF output', 'idempotence', 'malformed input', 'assets', 'Hello World snippet and placeholder']
     }, null, 2));
     console.log('PASS: packaged extension activation, .ark recognition, formatting, saved CRLF output, idempotence, malformed input and assets');
 }

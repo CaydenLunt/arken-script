@@ -1,28 +1,26 @@
-﻿# Arken Script Language Support
+# Arken Script Language Support
 
-Provisional `.ark` recognition, TextMate highlighting, snippets, icon, comment and
-bracket configuration, and document formatting. Imported from the owner's
-`arken-script-0.2.0.vsix`; 0.2.1 corrects documentation and leaves raw-newline
-literals unchanged. Executable JavaScript registers the formatter. There are no
-runtime npm dependencies, compiler diagnostics, or language server.
+Version 0.3.0 supplies .ark recognition, highlighting, snippets, an icon and
+a conservative indentation formatter. No runtime npm dependencies are required.
+Compiler diagnostics are available through the driver separately.
 
 ## Packaging and installation
 
-From `tools/vscode/`, with Node.js 20 or later and npm:
+Use Node.js 24 and npm in tools/vscode. Install development dependencies
+from the committed lockfile before packaging.
 
 ```sh
+npm ci
 npm test
 npm run package
-code --install-extension arken-script-0.2.1.vsix
+code --install-extension arken-script-0.3.0.vsix
 ```
 
-Packaging uses the cached official `@vscode/vsce` in offline mode (verified with
-3.9.2). If it is not cached, explicitly obtain it with
-`npx @vscode/vsce --version` when network downloads are permitted. The script
-does not pin the cached packager version; record the version when verifying a
-new artifact. No project dependency installation or compilation is
-needed. The VSIX is produced in this directory; tests and test profiles are
-excluded. Generated VSIX files and profiles are ignored by Git.
+The package script runs local @vscode/vsce 4.1.1 with --no-dependencies.
+A clean install needs the registry unless every required package is already
+cached. In that case use `npm ci --offline`. After installation, packaging
+needs no network. The VSIX excludes node_modules, the lockfile, tests and
+isolated profiles. CI lists the archive contents and records its SHA-256.
 
 Alternatively choose **Extensions > ... > Install from VSIX** in VS Code.
 Open an `.ark` file and check its language mode is **Arken Script**. Use **Format
@@ -69,7 +67,7 @@ parentheses and brackets. Token spacing, literal contents, line endings,
 final-newline presence and brace placement are preserved. Lines beginning inside
 block comments are preserved, including their closing line. Other whitespace-only
 lines become empty. Mismatched/unbalanced delimiters, unterminated literals or
-comments, raw NUL anywhere in the document, and raw-newline literals leave the entire document unchanged. This is
+comments, unknown escapes, raw literal controls, raw NUL anywhere in the document, and raw-newline literals leave the entire document unchanged. This is
 an indentation aid, not a parser. Colors depend on the theme; file icon themes
 may override the contributed icon.
 
@@ -90,46 +88,34 @@ formatting via the command API, saved CRLF output, idempotence, malformed-input
 preservation and asset presence. No test framework download is needed. Each run
 retains isolated logs and profile files; the ordinary profile is unaffected.
 
-For a separate visual smoke check, open `compiler/example_files/example.ark` in
-an Extension Development Host, inspect highlighting, insert the `class` snippet,
-and inspect the icon with a theme that does not override language icons. Asset
-presence checks do not establish visual appearance.
+## Working snippets
 
-### Recorded results and limits
+| Prefix | Where to insert it |
+|---|---|
+| `hello`, `main` | Empty file. Hello World selects the greeting, and main selects the return value. |
+| `write_stdout` | Inside an int32 function. Returns the output status and includes a final LF in the literal. |
+| `fn` | Top level. Defaults to a void function. |
+| `if`, `while`, `for` | In a function body. The for update uses `i = i + 1`. |
 
-Version 0.2.1 passed all six formatter test groups, packaging, and isolated
-installation/formatting checks on November 30, 2026. The repository's
-[verification record](tests/VERIFICATION.md) identifies the tested VSIX by hash
-and records commands, environment, retained artifacts and coverage limits.
-The checks do not verify visual highlighting, completion-menu snippet insertion
-or theme-dependent icon rendering. The current CI workflow runs the C suite
-and Node formatter tests in separate jobs. Packaging and installed-extension
-checks remain local; the November 30 results are historical evidence. See the repository
-[test guide](../../tests/README.md#separate-vs-code-extension-checks) for both suites.
+All seven defaults compile in their indicated contexts. None are frontend-only.
+String variables and floating-point functions remain frontend-only. The
+private output callable accepts one literal and ordinary declarations can
+shadow it. Class, packet, unsafe and visibility templates are omitted.
+
+Run `bash tests/native.sh` from tools/vscode on Linux x86-64 with GCC and
+Node. It expands the defaults, formats CRLF fixtures, checks, links and runs
+each one and compares output. For visual review open examples/hello.ark and
+insert hello into a new Arken document. See the [verification record](tests/VERIFICATION.md)
+for the isolated host check and limitations.
 
 ## Provisional grammar and traceability
 
-[RFC 0001](../../docs/rfc/ARK-RFC-0001.md) remains draft;
-[RFC 0002](../../docs/rfc/ARK-RFC-0002.md) is draft and RFC 0005 remains planned. Highlighting and
-snippets do not establish compiler support or approved grammar. The experimental
-function validator currently supports a much smaller subset.
-
-| Existing draft IDs | Editor coverage / verification | Dependency and status |
-|---|---|---|
-| AS-SYN-004/012/014/015 | Period access; invalid scope for `->` and `::` outside comments/literals. Inspect grammar. | Established access constraint; highlighting is not compiler rejection. |
-| AS-SYN-002/007 | Delimiter indentation and protected comments/literals; formatter regression tests. | Provisional tooling; lexical milestone / RFC 0002. |
-| AS-TYP-003 through 006, AS-OOP-001, AS-NET-002 through 004 | Type highlighting and class/packet snippets; inspect against RFC 0001 examples. | Draft spellings and semantics; subordinate RFC decisions pending. |
-| AS-CMP-009 | Only formatting is registered; compiler diagnostic integration deferred. | Suitable tooling interface and RFC 0005 decisions needed. |
-| AS-VER-003/004 | Node regression tests and installed VS Code extension-host checks. | Editor checks only, not language conformance. |
-
-Speculative spellings retained from 0.2.0 include `extends`, `implements`, `super`,
-`null`, `var`, `match`, and Java-like loop syntax. Numeric formats, escapes,
-keyword reservations, aliases and packet endianness choices are provisional.
-TextMate quoted literals end at newlines. The formatter leaves raw-newline
-literals unchanged, consistent with their rejection by the current delimiter
-validator; neither behavior decides future language semantics.
-
-For each approved syntax decision, review the grammar, snippets, configuration
-and formatter together, add relevant regression fixtures and rerun both checks.
-Do not add compiler diagnostics until an interface can reliably express supported
-diagnostics and source locations. No normative requirement IDs are changed.
+[RFC 0002](../../docs/rfc/ARK-RFC-0002.md) v1.0.0 defines AS-LEX-001 through
+008. Highlighting distinguishes active words, reserved class/import, decimal
+numbers, comments, validated escape spellings and period access. It marks
+++ and -- and invalid access via -> or ::. The formatter preserves malformed
+delimiters and unterminated tokens. These editor checks cannot validate all
+malformed numbers, character lengths, types or names. The compiler remains
+authoritative. [RFC 0005](../../docs/rfc/ARK-RFC-0005.md) records the native subset.
+AS-CMP-009 diagnostics are separate from this formatter. AS-VER-003/004
+coverage includes Node tests, native snippet checks and isolated host tests.

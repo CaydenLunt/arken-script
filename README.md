@@ -67,6 +67,37 @@ loop exits and initialization. `--dump-ir` also lowers and verifies the
 [typed intermediate representation](docs/compiler/ir.md) and prints it to
 stdout.
 
+## Structured diagnostics
+
+Use `./arken --diagnostics=json --check source.ark` for editor checks (#83,
+AS-CMP-009). Place options before files. Without the flag the driver keeps
+its existing text diagnostics. With the flag stderr is newline-delimited
+JSON, one version 1 object per finding, including related notes. A clean
+check emits nothing. Exit 0 means success (warnings allowed), 1 means
+failure, including invalid usage or file access. Generated IR and C go
+only to stdout. Discard generated output on failure.
+
+```json
+{"version":1,"severity":"error","message":"type mismatch","sourceId":0,"path":"bad.ark","range":{"start":{"offset":19,"line":2,"column":8},"end":{"offset":23,"line":2,"column":12}}}
+```
+
+- Required fields are integer `version`, string `message` and `severity` equal
+  to `error`, `warning` or `note`. Related notes immediately follow their
+  finding. Use `-Wshadow` for warnings or `-Werror=shadow` for errors.
+- File findings include `sourceId`, the zero-based file argument index,
+  and `path`, the original argument with each byte mapped to U+0000 through
+  U+00FF. Use the index for editor identity. To recover a non-ASCII path,
+  decode those bytes using the host argument encoding. Invocation errors
+  omit both fields.
+- Optional `range` is half-open. Both positions have zero-based byte
+  `offset` and one-based byte `line` and `column`. LF starts a new line.
+  CR and tab each count as one byte. EOF can have an empty range. File
+  open errors have no range. Convert byte positions before using UTF-16 APIs.
+- `--check` treats files independently. For cross-file calls use
+  `./arken --diagnostics=json --emit-program main.ark lib.ark > program.c`.
+  Program diagnostics map back to the original files. The JSON contract
+  covers the driver only. GCC and linker output from shell scripts is separate.
+
 ## Compile Hello World
 
 From the repository root on Linux x86-64, run `bash tests/target/hello.sh`
@@ -187,7 +218,7 @@ for scaling results and limitations. Benchmarks run separately from CI.
 
 ## VS Code extension
 
-[Arken Script Language Support 0.2.1](tools/vscode/README.md) provides `.ark`
+[Arken Script Language Support 0.3.0](tools/vscode/README.md) provides `.ark`
 recognition, provisional TextMate highlighting, snippets, an icon, and conservative
 indentation formatting. Source is in `tools/vscode/`. The guide covers packaging,
 installation, editor settings, and development. No compiler diagnostics are
@@ -196,15 +227,12 @@ integrated; highlighted syntax does not imply compiler support or approval.
 From `tools/vscode/`:
 
 ```sh
+npm ci
 npm test
 npm run package
-code --install-extension arken-script-0.2.1.vsix
+code --install-extension arken-script-0.3.0.vsix
 ```
 
-Packaging needs Node.js/npm and a cached official VSCE packager; see the guide
-for setup. The generated VSIX is ignored by Git. Six formatter test groups and
-installation/formatting checks in VS Code 1.148.0 passed on November 30, 2026.
-These are separate from the C test totals. CI runs the formatter tests; VSIX
-packaging and installed-extension checks remain local. See
-the [verification record](tools/vscode/tests/VERIFICATION.md) for exact commands,
-artifact identity, and limits, including unverified visual appearance.
+Node 24 and npm install the locked packager. CI runs editor tests, compiles
+the snippet defaults and inspects the VSIX. See the [verification record](tools/vscode/tests/VERIFICATION.md)
+for local host checks and limitations.

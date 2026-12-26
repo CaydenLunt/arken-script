@@ -90,8 +90,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Run formatter tests
+      - name: Install locked packaging tools
+        run: npm ci
+      - name: Run formatter and grammar tests
         run: npm test
+      - name: Compile and execute expanded snippets
+        run: bash tests/native.sh
+      - name: Package and inspect VSIX
+        run: |
+          node --version
+          npm --version
+          ./node_modules/.bin/vsce --version
+          npm run package
+          unzip -Z1 *.vsix > "$RUNNER_TEMP/vsix-files"
+          cat "$RUNNER_TEMP/vsix-files"
+          if grep -E '(^|/)(node_modules|tests|package-lock.json)(/|$)' "$RUNNER_TEMP/vsix-files"; then exit 1; fi
+          sha256sum *.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arken-vsix
+          path: tools/vscode/*.vsix
+          if-no-files-found: error
 
   clang-format-tests:
     name: clang-format tests
