@@ -1,5 +1,32 @@
 # Extension acceptance verification
 
+## 0.3.0 — #10 and #84
+
+On Windows with Node 24.15.0, npm 11.12.1 and VSCE 4.1.1, `npm test`
+passed 10 tests. `npm run package` produced an 11-file VSIX without
+node_modules, tests or package-lock.json. The local archive SHA-256 was
+`FFF08E8BB37F12E94E6C411190A4E6D57E4369D66DF7C9DDCDE197D0AE59A73D`.
+The clean CI archive has its own hash in the packaging job. The npm audit
+reported two moderate development findings for minimatch and VSCE. No
+runtime dependencies ship with the extension.
+
+From tools/vscode, `powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-vscode.ps1`
+installed that local archive in an isolated profile. VS Code 1.151.1 passed
+activation, recognition, saved CRLF formatting, idempotence, malformed-input
+preservation, asset presence, Hello World insertion and selection of the
+greeting placeholder. The test uses the installed snippet body directly.
+Completion-menu discovery, theme rendering, icon appearance and actual
+TextMate scopes remain separate #11 checks. The grammar tests exercise
+individual patterns using JavaScript regular expressions.
+
+On WSL Linux x86-64, `bash tools/vscode/tests/native.sh` checked, linked
+and ran all seven expanded defaults. Both output snippets emitted exactly
+the #40 greeting. The other five emitted no bytes. All exited zero.
+`bash tests/run-tests.sh` passed 557 tests including driver.json (#83).
+See [the driver contract](../../../README.md#structured-diagnostics).
+
+## Historical 0.2.1 record
+
 Verified November 30, 2026 (America/New_York), on Windows with Node 24.15.0,
 VS Code 1.148.0 and the official VSCE 3.9.2 packager.
 

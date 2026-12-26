@@ -136,7 +136,7 @@ compile "$build/delimiter_tests.exe" \
 source "$tests_dir/report.sh"
 
 section 'Driver'
-for scenario in ir check shadow shadow_error resolve parse parse_errors valid missing distinct growth usage; do
+for scenario in json ir check shadow shadow_error resolve parse parse_errors valid missing distinct growth usage; do
     run_test "driver.$scenario" bash "$tests_dir/test-driver.sh" "$scenario"
 done
 

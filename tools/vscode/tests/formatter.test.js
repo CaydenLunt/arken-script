@@ -31,6 +31,7 @@ test('escaped quotes and backslashes do not alter delimiter scanning', () => {
 
 test('leaves malformed delimiters, unterminated tokens and raw-newline literals unchanged', () => {
     for (const source of [
+        'void f() {\n"\\q";\n}', 'void f() {\n"\t";\n}',
         'void f() {\nreturn;', 'void f() {\n]\n}', '}',
         'void f() {\n/* missing end\n}', 'void f() {\n"missing end\n}',
         'void f() {\n"first\nlast";\n}', "void f() {\n'first\nlast';\n}",

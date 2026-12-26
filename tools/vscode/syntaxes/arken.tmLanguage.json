@@ -19,7 +19,11 @@
       "patterns": [
         {
           "name": "constant.character.escape.arken",
-          "match": "\\\\."
+          "match": "\\\\[\\\\'\"nrt0]"
+        },
+        {
+          "name": "invalid.illegal.escape.arken",
+          "match": "\\\\(?:.|$)"
         }
       ]
     },
@@ -30,7 +34,11 @@
       "patterns": [
         {
           "name": "constant.character.escape.arken",
-          "match": "\\\\."
+          "match": "\\\\[\\\\'\"nrt0]"
+        },
+        {
+          "name": "invalid.illegal.escape.arken",
+          "match": "\\\\(?:.|$)"
         }
       ]
     },
@@ -39,44 +47,40 @@
       "match": "::|->"
     },
     {
-      "name": "keyword.control.arken",
-      "match": "\\b(?:if|else|while|for|do|switch|case|default|break|continue|return|match)\\b"
+      "name": "invalid.illegal.operator.arken",
+      "match": "\\+\\+|--|[+*/%^-]=|<<|>>"
     },
     {
-      "name": "storage.modifier.arken",
-      "match": "\\b(?:public|private|protected|static|abstract|override|final|const|borrow|mutable|move|unsafe)\\b"
+      "name": "keyword.control.arken",
+      "match": "\\b(?:if|else|while|for|break|continue|return)\\b"
     },
     {
       "name": "storage.type.arken",
-      "match": "\\b(?:class|struct|interface|enum|packet|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float32|float64|bool|char|string|void|var)\\b"
+      "match": "\\b(?:u?int(?:8|16|32|64)|float32|float64|bool|char|string|void|var)\\b"
     },
     {
-      "name": "keyword.other.arken",
-      "match": "\\b(?:import|new|extends|implements|endian)\\b"
-    },
-    {
-      "name": "variable.language.arken",
-      "match": "\\b(?:this|super)\\b"
+      "name": "keyword.other.reserved.arken",
+      "match": "\\b(?:class|import)\\b"
     },
     {
       "name": "constant.language.arken",
-      "match": "\\b(?:true|false|null)\\b"
+      "match": "\\b(?:true|false)\\b"
     },
     {
       "name": "constant.numeric.arken",
-      "match": "\\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)\\b"
+      "match": "\\b[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\\b"
     },
     {
       "name": "entity.name.function.arken",
       "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*\\()"
     },
     {
-      "name": "entity.name.type.arken",
-      "match": "\\b[A-Z][A-Za-z_0-9]*\\b"
+      "name": "keyword.operator.arken",
+      "match": "==|!=|<=|>=|&&|\\|\\||[+*/%!=<>-]"
     },
     {
-      "name": "keyword.operator.arken",
-      "match": "==|!=|<=|>=|&&|\\|\\||\\+\\+|--|[+*/%!=<>|&^~?-]"
+      "name": "invalid.illegal.character.arken",
+      "match": "[&|:?@~\\\\^]"
     },
     {
       "name": "punctuation.accessor.arken",
@@ -84,7 +88,7 @@
     },
     {
       "name": "punctuation.separator.arken",
-      "match": "[,;:]"
+      "match": "[,;]"
     },
     {
       "name": "punctuation.section.arken",

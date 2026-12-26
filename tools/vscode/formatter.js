@@ -13,7 +13,15 @@ function format(source, options = {}) {
         for (let i = 0; i < line.length; i++) {
             const c = line[i], n = line[i+1];
             if (mode === 'comment') { if (c === '*' && n === '/') { mode = ''; i++; } continue; }
-            if (mode) { if (escaped) escaped = false; else if (c === '\\') escaped = true; else if (c === mode) mode = ''; continue; }
+            if (mode) {
+                if (escaped) {
+                    if (!"\\'\"nrt0".includes(c)) return source;
+                    escaped = false;
+                } else if (c === '\\') escaped = true;
+                else if (c === mode) mode = '';
+                else if (c.charCodeAt(0) < 32 || c.charCodeAt(0) > 126) return source;
+                continue;
+            }
             if (/\s/.test(c)) continue;
             if (c === '/' && n === '/') break;
             if (c === '/' && n === '*') { mode = 'comment'; leading = false; i++; continue; }

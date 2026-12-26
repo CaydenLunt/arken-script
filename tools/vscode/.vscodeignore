@@ -4,3 +4,6 @@ tests/**
 .gitignore
 *.vsix
 debug.log
+
+node_modules/**
+package-lock.json

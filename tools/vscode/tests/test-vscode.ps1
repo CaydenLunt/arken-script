@@ -1,5 +1,5 @@
 param(
-    [string]$Vsix = 'arken-script-0.2.1.vsix',
+    [string]$Vsix = 'arken-script-0.3.0.vsix',
     [string]$CodeCommand = 'code.cmd'
 )
 $ErrorActionPreference = 'Stop'
@@ -16,10 +16,10 @@ Write-Output "Isolated test artifacts: $runRoot"
 & $codeCli --user-data-dir $userData --extensions-dir $extensions --install-extension $vsixPath
 if ($LASTEXITCODE -ne 0) { throw 'VSIX installation failed' }
 $installed = & $codeCli --user-data-dir $userData --extensions-dir $extensions --list-extensions --show-versions
-if ($LASTEXITCODE -ne 0 -or $installed -notcontains 'arken-local.arken-script@0.2.1') {
+if ($LASTEXITCODE -ne 0 -or $installed -notcontains 'arken-local.arken-script@0.3.0') {
     throw "Installed version not found: $installed"
 }
-$installedPath = Join-Path $extensions 'arken-local.arken-script-0.2.1'
+$installedPath = Join-Path $extensions 'arken-local.arken-script-0.3.0'
 if (-not (Test-Path -LiteralPath (Join-Path $installedPath 'package.json'))) {
     throw "Missing installed extension at $installedPath"
 }
