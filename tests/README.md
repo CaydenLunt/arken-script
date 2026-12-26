@@ -12,6 +12,36 @@ and `driver.ir` for verified output and rejection. On 2026-12-24 WSL GCC
 passed 556/556 normally and 556/556 with `SANITIZE=1`. These tests verify
 the [IR subset](../docs/compiler/ir.md).
 
+## Hello World compile test
+
+For [#40](https://github.com/CaydenLunt/arken-script/issues/40) and AS-CMP-008,
+run these commands from a clean checkout on Linux x86-64 with Bash, GCC,
+glibc, binutils, GNU coreutils, tar and gzip.
+
+```sh
+work=$(mktemp -d)
+HELLO_ARCHIVE="$work/hello.tar.gz" bash tests/target/hello.sh
+tar -xzf "$work/hello.tar.gz" -C "$work"
+(cd "$work/demo" && sha256sum -c SHA256SUMS && ./hello)
+```
+
+The [compile test](target/hello.sh) builds a fresh driver and invokes
+`bash compiler/link.sh "$build/demo/hello" examples/hello.ark`. It runs
+the ELF64 x86-64 executable directly and compares stdout byte for byte
+against an independent fixture. Success requires exit status 0 and exactly
+`48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 0a` in hexadecimal.
+
+On pushes and pull requests the [workflow](../.github/workflows/tests.yml)
+publishes `hello-linux-x86_64` after success. Its tarball contains the
+executable, source, raw stdout, exit status, ELF header, toolchain versions
+and checksums. Omit `HELLO_ARCHIVE` to test without retaining artifacts.
+
+The [example](../examples/hello.ark) uses one parameterless int32 entry
+function, a return statement and the private literal-only output binding.
+Execution requires a compatible Linux dynamic loader and libc. It needs no
+Arken compiler at runtime. This milestone leaves general string handling,
+standard library I/O, portability and static linking open.
+
 ## Native programs
 
 From a clean checkout on Linux x86-64 with Bash, GCC, binutils, libc and
@@ -28,8 +58,7 @@ directory and overrides `ARKEN`. No installed driver or prior objects are used.
 | #39, AS-VER-003/004/006 | Rebuild from source, run both sets and fail the job on any mismatch. |
 
 The private helper covers literal output only. See [RFC 0005](../docs/rfc/ARK-RFC-0005.md)
-for buffer lifetime and status rules. General foreign calls and the release
-demo package are separate work.
+for buffer lifetime and status rules. General foreign calls remain open.
 
 ## Native objects
 

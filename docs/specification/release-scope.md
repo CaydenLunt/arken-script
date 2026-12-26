@@ -53,4 +53,4 @@ still need review. Proposed checks are not test results.
 
 The [frontend test guide](../../tests/README.md), [parser matrix](../compiler/frontend/parser/README.md)
 and [benchmark guide](../../benchmarks/README.md) describe current coverage.
-[Target probes](../../tests/target/probe.sh) and [native program tests](../../tests/README.md#native-programs) cover Linux x86-64. The release demo package remains outstanding (#40).
+[Target probes](../../tests/target/probe.sh) and [native program tests](../../tests/README.md#native-programs) cover Linux x86-64. The [Hello World compile test](../../tests/README.md#hello-world-compile-test) checks the #40 release gate and packages the executable and evidence for AS-CMP-008.

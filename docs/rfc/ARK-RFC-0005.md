@@ -47,7 +47,8 @@ The [link driver](../../compiler/link.sh) compiles verified IR through
 C11. Shared prototypes allow separate object compilation after whole-program
 analysis. Independent incremental frontend compilation remains open.
 [Clean native checks](../../tests/target/program.sh) cover #37–39. The
-release demonstration and evidence package remain separate (#40).
+[Hello World compile test](../../tests/README.md#hello-world-compile-test)
+builds the release example and packages execution evidence (#40, AS-CMP-008).
 
 ## 2. Motivation and alternatives
 

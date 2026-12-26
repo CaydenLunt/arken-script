@@ -71,7 +71,7 @@ The editor grammar is provisional and independent of the C frontend. Editor reco
 ### Other repository areas
 
 - `docs/architecture/` is reserved. [1.0 conformance matrix](docs/specification/release-scope.md) tracks milestone coverage and approved release gates for #24.
-- `runtime/`, `stdlib/`, `examples/`: reserved implementation/example directories, currently placeholders. Do not assume an implemented runtime or standard library.
+- `runtime/` and `stdlib/` remain placeholders. [Hello World](examples/hello.ark) uses the private output helper. See the [compile test](tests/target/hello.sh) and [artifact guide](tests/README.md#hello-world-compile-test).
 - WireForge and WireForge-TFTP: external project repositories listed under Architecture under consideration; inspect their actual code and documentation before specifying integration.
 - `LICENSE`: consult for licensing questions and reuse.
 

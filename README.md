@@ -67,6 +67,14 @@ loop exits and initialization. `--dump-ir` also lowers and verifies the
 [typed intermediate representation](docs/compiler/ir.md) and prints it to
 stdout.
 
+## Compile Hello World
+
+From the repository root on Linux x86-64, run `bash tests/target/hello.sh`
+to build a fresh compiler and verify [Hello World](examples/hello.ark).
+With the driver built above, keep and run the executable with
+`bash compiler/link.sh --run ./hello examples/hello.ark`.
+See the [CI artifact and verification guide](tests/README.md#hello-world-compile-test).
+
 ## Link and run a native program
 
 After building the driver above, use Linux x86-64 and GCC from the repository root.
