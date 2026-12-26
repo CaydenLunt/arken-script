@@ -12,6 +12,25 @@ and `driver.ir` for verified output and rejection. On 2026-12-24 WSL GCC
 passed 556/556 normally and 556/556 with `SANITIZE=1`. These tests verify
 the [IR subset](../docs/compiler/ir.md).
 
+## Native programs
+
+From a clean checkout on Linux x86-64 with Bash, GCC, binutils, libc and
+standard GNU command-line tools, run `bash tests/target/program.sh`.
+The [CI job](../.github/workflows/tests.yml) runs this command in a fresh
+checkout and uploads `native-program-log` with tool versions and diagnostics.
+The [script](target/program.sh) builds its own compiler in a temporary
+directory and overrides `ARKEN`. No installed driver or prior objects are used.
+
+| Scope | Acceptance evidence |
+|---|---|
+| #37, AS-CMP-008/010/011/014 | Two-file calls in both orders return 298 (observed 42). Reject invalid startup, duplicate and missing names, malformed files, type errors and a missing library. Confirm failed builds preserve the prior executable and produce none of its output. |
+| #38, AS-INT-001, AS-CMP-011 | Compare empty, 14-byte greeting, cross-file and escaped binary output with status 0. Require status 1 on Linux `/dev/full`. Reject invalid argument types and counts. |
+| #39, AS-VER-003/004/006 | Rebuild from source, run both sets and fail the job on any mismatch. |
+
+The private helper covers literal output only. See [RFC 0005](../docs/rfc/ARK-RFC-0005.md)
+for buffer lifetime and status rules. General foreign calls and the release
+demo package are separate work.
+
 ## Native objects
 
 For #36 and AS-CMP-008 run `bash tests/target/native.sh` on Linux x86-64

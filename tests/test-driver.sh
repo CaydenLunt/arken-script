@@ -85,7 +85,7 @@ second.ark:2:2: error: malformed number'
         set -- large.ark
         ;;
     usage)
-        expected='usage: arken [--parse|--resolve|--check|--dump-ir|--emit-c] [-Wshadow|-Werror=shadow] SOURCE...'
+        expected='usage: arken [--parse|--resolve|--check|--dump-ir|--emit-c|--emit-program] [-Wshadow|-Werror=shadow] SOURCE...'
         set --
         ;;
     *) exit 2 ;;

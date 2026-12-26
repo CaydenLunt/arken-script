@@ -218,7 +218,15 @@ static size_t expression(struct builder *b, ast_id id)
         value = binding(b, id);
         break;
     case AST_CALL:
-        value = call(b, n);
+        if (!b->facts[n->call.callee].target && node(b, n->call.callee)->kind == AST_IDENTIFIER)
+        {
+            ins.op = IR_WRITE_STDOUT;
+            ins.site = node(b, n->call.first_argument)->span;
+            value = ins.dst = slot(b, type);
+            emit(b, ins);
+        }
+        else
+            value = call(b, n);
         break;
     case AST_BINARY:
         if (n->binary.op.type == TOKEN_AND || n->binary.op.type == TOKEN_OR)

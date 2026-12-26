@@ -2,14 +2,14 @@
 
 ## Compiler architecture and initial native ABI
 
-Draft 0.1 · 2026-12-24 · [#33](https://github.com/CaydenLunt/arken-script/issues/33),
+Draft 0.2 · 2026-12-25 · [#33](https://github.com/CaydenLunt/arken-script/issues/33),
 [#34](https://github.com/CaydenLunt/arken-script/issues/34),
 [#35](https://github.com/CaydenLunt/arken-script/issues/35)
 
 Parent [RFC 0001](ARK-RFC-0001.md) §§7, 12–16. Dependencies include
 [approved syntax](ARK-RFC-0002.md), the [frontend subset](ARK-RFC-0003.md)
 and the [1.0 release gates](../specification/release-scope.md).
-This revision records the owner's December 24 decisions. The choices in
+This revision includes the owner's December 24 and 25 decisions. The choices in
 §1 are approved for the initial compiler. Later ABI extensions remain drafts.
 No new requirement IDs or source productions are introduced.
 
@@ -27,10 +27,27 @@ No new requirement IDs or source productions are introduced.
   byte sequence. Write exactly `Hello, World!` plus LF to standard output,
   with status zero on success and nonzero on output failure.
 
-The compiler emits [integer and boolean objects](../../tests/README.md#native-objects)
-from verified IR (#36). Linking
-and startup (#37), the actual helper (#38), clean native builds (#39) and
-the Arken demonstration (#40) are separate deliverables.
+On 2026-12-25 the owner approved the following scope for #37 and #38.
+
+- A linked program has exactly one `int32 main()`. The C startup wrapper
+  returns its value unchanged. Linux exposes the low eight bits as the
+  normal process exit status. All input files share one namespace of
+  unique top-level functions. Calls can cross files in either input order.
+  Source imports and a stable module ABI remain deferred.
+- The private `write_stdout("literal")` binding accepts one string literal
+  and returns `int32` status 0 on success or 1 on failure. It adds no newline.
+  A declared name takes precedence over the fallback binding.
+  The System V C signature is
+  `int32_t ark_write_stdout(const unsigned char *bytes, size_t length)`.
+  Generated static literal storage contains RFC 0002 decoded bytes (the
+  ASCII subset of UTF-8). Length excludes the C terminator and includes
+  embedded zeros. See §4 for borrowing and failure behavior.
+
+The [link driver](../../compiler/link.sh) compiles verified IR through
+C11. Shared prototypes allow separate object compilation after whole-program
+analysis. Independent incremental frontend compilation remains open.
+[Clean native checks](../../tests/target/program.sh) cover #37–39. The
+release demonstration and evidence package remain separate (#40).
 
 ## 2. Motivation and alternatives
 
@@ -114,9 +131,9 @@ and source-level Arken debugging remain unverified.
 |---|---|
 | AS-CMP-001–006, 009, 014 | M2 inspection and tests. Check C frontend diagnostics, invalid input, successful lowering and driver failure status. |
 | AS-CMP-007 | M4 pending RFC 0004. Analyze lifetimes and rejected escapes. |
-| AS-CMP-008, 010–013, AS-INT-001–002 | M2/M5 C probe and [generated object tests](../../tests/target/native.sh) at -O0. Standalone execution, optimized builds, Arken debug locations and outbound foreign calls remain pending. |
+| AS-CMP-008, 010–013, AS-INT-001–002 | M2/M5 C probe and [generated object tests](../../tests/target/native.sh) at -O0. [Program checks](../../tests/target/program.sh) cover startup, linking, status and private C output. Optimized builds, Arken debug locations and general outbound foreign calls remain pending. |
 | AS-INT-003–007 | M5 pending. Test layout, static and shared libraries, unsafe boundaries and pointer contracts separately. |
-| AS-CTL-001–003, 006–008, AS-ERR-001–005, AS-VIS-004, 007 | M2–4 graph tests in [test_ir.c](../../tests/test_ir.c). Inspect joins and failure edges. Native execution, cleanup and visualization remain separate. |
+| AS-CTL-001–003, 006–008, AS-ERR-001–005, AS-VIS-004, 007 | M2–4 graph tests in [test_ir.c](../../tests/test_ir.c). Inspect joins and failure edges. Native integer checks cover a subset. Cleanup and visualization remain separate. |
 
 Treat source as untrusted. Preserve length bounds, reject invalid references
 and propagate allocation failure. Future emitters must escape literal bytes
