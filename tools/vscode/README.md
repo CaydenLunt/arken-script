@@ -4,6 +4,46 @@ Version 0.3.0 supplies .ark recognition, highlighting, snippets, an icon and
 a conservative indentation formatter. No runtime npm dependencies are required.
 Compiler diagnostics are available through the driver separately.
 
+## Workspace compiler runner
+
+Open the project in a VS Code WSL window and install the extension in WSL
+to use Linux tools. Use paths visible inside Linux. A Windows window uses
+Windows executables directly. Restricted Mode blocks every tool launch.
+Formatting, snippets and highlighting remain available without trust or tools.
+
+Example folder settings in `.vscode/settings.json`
+
+```json
+{
+    "arken.repositoryRoot": "/home/cayden/arken-script",
+    "arken.compilerPath": "/home/cayden/arken-script/arken"
+}
+```
+
+Both settings are optional. Relative paths use the source file's workspace
+folder, including in multi-root workspaces. The repository defaults to that
+folder. An explicit compiler path must work. Otherwise the runner searches
+the repository root then absolute PATH directories for arken (arken.exe on
+Windows). Fix an incompatible first match or set the path explicitly.
+The driver must report JSON v1 usage for `--diagnostics=json --check`
+without input and advertise the requested flag (AS-CMP-009).
+
+Activation exposes `run(uri, operation, {token, output, additionalSources})`
+for extension features. Options are optional for standalone operations.
+No command or automatic check is registered. Use a saved file URI.
+`check`, `ir` and `c` run in its workspace folder with just the driver.
+`object` and `link` require Linux x86-64, Bash, GCC targeting x86-64 Linux,
+standard Linux utilities and the checkout's compiler scripts and backend.
+They run from the repository root with ARKEN set to the resolved driver.
+Supply an explicit output path (.o for objects). Existing outputs may be
+replaced. Link accepts extra source paths after the active file. Relative
+outputs and extra sources resolve from the workspace folder.
+
+Pass a VS Code CancellationToken as `token`. Cancellation, configuration
+and launch errors reject the promise. Completed processes return
+`{code, signal, stdout, stderr}`. Check code before consuming output.
+Failed driver operations discard stdout. The runner buffers both streams.
+
 ## Packaging and installation
 
 Use Node.js 24 and npm in tools/vscode. Install development dependencies

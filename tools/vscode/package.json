@@ -10,7 +10,7 @@
     "directory": "tools/vscode"
   },
   "scripts": {
-    "test": "node --test tests/formatter.test.js tests/language.test.js",
+    "test": "node --test tests/formatter.test.js tests/language.test.js tests/runner.test.js",
     "package": "vsce package --no-dependencies"
   },
   "engines": {
@@ -20,7 +20,32 @@
     "Programming Languages",
     "Snippets"
   ],
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Editing and formatting work in Restricted Mode. Compiler execution requires trust.",
+      "restrictedConfigurations": ["arken.compilerPath", "arken.repositoryRoot"]
+    }
+  },
   "contributes": {
+    "configuration": {
+      "title": "Arken Script",
+      "properties": {
+        "arken.compilerPath": {
+          "type": "string",
+          "scope": "resource",
+          "default": "",
+          "description": "Compiler executable, absolute or relative to the workspace folder. Empty searches the repository root then PATH."
+        },
+        "arken.repositoryRoot": {
+          "type": "string",
+          "scope": "resource",
+          "default": "",
+          "description": "Arken checkout containing compiler scripts, absolute or relative to the workspace folder. Defaults to that folder."
+        }
+      }
+    },
     "languages": [
       {
         "id": "arken",

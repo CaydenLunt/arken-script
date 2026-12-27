@@ -1,5 +1,21 @@
 # Extension acceptance verification
 
+## Workspace runner (2026-12-27)
+
+- Windows Node 24.15.0, `npm test` in tools/vscode reported 11 passed,
+  one failed and two skipped. The existing hello snippet comparison differed
+  from the locally edited example. A temporary copy with the committed
+  examples/hello.ark passed 12 with the two Linux cases skipped.
+- WSL Linux x86-64, Node 18.19.1, from the repository root with a built
+  arken executable, `ARK_RUNNER_ROOT=$PWD node --test tools/vscode/tests/runner.test.js`
+  passed all four tests. Coverage includes simulated trust and folder selection,
+  missing and incompatible tools, process cancellation, paths with spaces and
+  shell characters, AS-CMP-009 errors, IR, C, object and link operations.
+  Removing GCC from the test PATH left checking available.
+- `npm run package -- --out <temporary-file>.vsix` produced a 12-file archive
+  including runner.js. No live WSL editor, Windows Arken driver, or installed
+  extension-host run was verified here. The linked test binary was not run.
+
 ## 0.3.0 — #10 and #84
 
 On Windows with Node 24.15.0, npm 11.12.1 and VSCE 4.1.1, `npm test`

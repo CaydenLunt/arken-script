@@ -9,7 +9,8 @@ async function run() {
     const extension = vscode.extensions.getExtension('arken-local.arken-script');
     assert.ok(extension, 'packaged extension is discoverable');
     assert.equal(extension.packageJSON.version, '0.3.0');
-    await extension.activate();
+    const runner = await extension.activate();
+    assert.equal(typeof runner.run, 'function', 'packaged runner is available');
     assert.ok(extension.isActive, 'extension activates');
     const fixture = path.join(process.env.ARK_VSCODE_TEST_DIR, 'format.ark');
     const original = 'public class Packet {\r\npublic void send() {\r\nstring s = " } ([ ";\r\n}\r\n}\r\n';
