@@ -26,7 +26,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $installedPath 'package.json'))) {
 $previousTestDir = $env:ARK_VSCODE_TEST_DIR
 $previousElectronMode = $env:ELECTRON_RUN_AS_NODE
 try {
-    $env:ARK_VSCODE_TEST_DIR = $runRoot
+    $workspace = Join-Path $runRoot 'workspace'
+    New-Item -ItemType Directory -Path $workspace | Out-Null
+    $env:ARK_VSCODE_TEST_DIR = $workspace
     $env:ELECTRON_RUN_AS_NODE = $null
     $arguments = @(
         '--user-data-dir', ('"' + $userData + '"'),
@@ -34,7 +36,7 @@ try {
         ('--extensionDevelopmentPath="' + $installedPath + '"'),
         ('--extensionTestsPath="' + (Join-Path $PSScriptRoot 'extension-host.js') + '"'),
         '--skip-welcome', '--skip-release-notes', '--disable-updates',
-        '--disable-workspace-trust', '--disable-telemetry', '--new-window'
+        '--disable-workspace-trust', '--disable-telemetry', '--new-window', ('"' + $workspace + '"')
     )
     $process = Start-Process -FilePath $codeExe -ArgumentList $arguments -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $runRoot 'stdout.log') `
@@ -49,10 +51,10 @@ try {
     Get-Content (Join-Path $runRoot 'stdout.log') -Tail 8
     Get-Content (Join-Path $runRoot 'stderr.log') -Tail 8
     if ($process.ExitCode -ne 0) { throw "VS Code tests failed: $($process.ExitCode)" }
-    if (-not (Test-Path -LiteralPath (Join-Path $runRoot 'passed.json'))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $workspace 'passed.json'))) {
         throw 'VS Code exited without the test success marker'
     }
-    Get-Content (Join-Path $runRoot 'passed.json')
+    Get-Content (Join-Path $workspace 'passed.json')
     Write-Output 'PASS: isolated VSIX installation and VS Code extension-host checks'
 } finally {
     $env:ARK_VSCODE_TEST_DIR = $previousTestDir

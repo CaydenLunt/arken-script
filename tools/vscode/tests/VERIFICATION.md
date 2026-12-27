@@ -1,5 +1,42 @@
 # Extension acceptance verification
 
+## #86 and #87 (2026-12-27)
+
+- Windows, from the repository root, `npm.cmd --prefix tools/vscode test`
+  passed 13 tests and skipped three Linux integration cases. Coverage includes
+  UTF-8 byte to UTF-16 conversion, CRLF, EOF, notes and malformed JSON.
+  The snippet has an independent expected greeting. The native runner test
+  checks the example's complete output against RFC 0005.
+- WSL Linux x86-64, from the root with the built driver,
+  `ARK_RUNNER_ROOT=$PWD node --test tools/vscode/tests/runner.test.js`
+  passed all six. Real checks, the hello example, spaced paths, both input
+  orders, successful linking followed by program status 42, and missing
+  main with a prior executable all passed. Failed linking skipped execution.
+- Windows in tools/vscode, `npm.cmd run package` and
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/test-vscode.ps1`
+  passed with VS Code 1.151.1 and the isolated 0.3.0 VSIX. The host verified
+  diagnostic severity and underline range through the Problems API, save,
+  cancellation, stale results, multi-file suppression, task discovery and
+  Run dispatch with simulated runner responses. No visual inspection of
+  rendered pixels or live Remote WSL editor session was performed.
+  AS-CMP-009 covers diagnostics and AS-CMP-008 covers native generation.
+
+## Workspace runner (2026-12-27)
+
+- Windows Node 24.15.0, `npm test` in tools/vscode reported 11 passed,
+  one failed and two skipped. The existing hello snippet comparison differed
+  from the locally edited example. A temporary copy with the committed
+  examples/hello.ark passed 12 with the two Linux cases skipped.
+- WSL Linux x86-64, Node 18.19.1, from the repository root with a built
+  arken executable, `ARK_RUNNER_ROOT=$PWD node --test tools/vscode/tests/runner.test.js`
+  passed all four tests. Coverage includes simulated trust and folder selection,
+  missing and incompatible tools, process cancellation, paths with spaces and
+  shell characters, AS-CMP-009 errors, IR, C, object and link operations.
+  Removing GCC from the test PATH left checking available.
+- `npm run package -- --out <temporary-file>.vsix` produced a 12-file archive
+  including runner.js. No live WSL editor, Windows Arken driver, or installed
+  extension-host run was verified here. The linked test binary was not run.
+
 ## 0.3.0 — #10 and #84
 
 On Windows with Node 24.15.0, npm 11.12.1 and VSCE 4.1.1, `npm test`

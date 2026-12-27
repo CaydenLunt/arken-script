@@ -2,7 +2,82 @@
 
 Version 0.3.0 supplies .ark recognition, highlighting, snippets, an icon and
 a conservative indentation formatter. No runtime npm dependencies are required.
-Compiler diagnostics are available through the driver separately.
+## Check, build and run
+
+In a trusted folder, save a UTF-8 .ark file without BOM and select **Arken:
+Check File**. Enable `arken.checkOnSave` for automatic checks (off by default).
+Problems and squiggles follow compiler JSON v1, including related notes.
+Editing or closing clears findings. Tool and protocol errors appear as
+notifications. Files listed together in a multi-file program skip isolated
+checks because other files can define their names. Use Build for those files.
+
+Open examples/hello.ark in a Linux or WSL checkout with a built compiler.
+**Arken: Build** links the active saved file to `arken-app` in the workspace
+folder. **Arken: Run** always builds first and launches only on success.
+Save all program inputs before building. Choose a dedicated output in an
+existing directory because successful builds replace it. The task terminal
+shows buffered stdout and stderr at each stage and separate build and
+program exit statuses. Standard input is closed.
+
+For two files, set folder settings such as
+
+```json
+{
+    "arken.sources": ["src/main.ark", "src/greet.ark"],
+    "arken.output": "my program",
+    "arken.checkOnSave": true
+}
+```
+
+The ordered list replaces the active input. Keep all sources in the same
+workspace folder. No globbing is performed. Clear the list to build single files.
+Use Ctrl+Shift+B to select Arken Build or configure it as the default build
+task. Tasks use type `arken` with action `build` or `run`. To scope Ctrl+F5 to
+Arken, add this entry to your user keybindings.json array
+
+```json
+{"key":"ctrl+f5","command":"arken.run","when":"editorTextFocus && editorLangId == arken && isWorkspaceTrusted"}
+```
+
+## Workspace compiler runner
+
+Open the project in a VS Code WSL window and install the extension in WSL
+to use Linux tools. Use paths visible inside Linux. A Windows window uses
+Windows executables directly. Restricted Mode blocks every tool launch.
+Formatting, snippets and highlighting remain available without trust or tools.
+
+Example folder settings in `.vscode/settings.json`
+
+```json
+{
+    "arken.repositoryRoot": "/home/cayden/arken-script",
+    "arken.compilerPath": "/home/cayden/arken-script/arken"
+}
+```
+
+Both settings are optional. Relative paths use the source file's workspace
+folder, including in multi-root workspaces. The repository defaults to that
+folder. An explicit compiler path must work. Otherwise the runner searches
+the repository root then absolute PATH directories for arken (arken.exe on
+Windows). Fix an incompatible first match or set the path explicitly.
+The driver must report JSON v1 usage for `--diagnostics=json --check`
+without input and advertise the requested flag (AS-CMP-009).
+
+Activation exposes `run(uri, operation, {token, output, additionalSources})`
+for extension features. Options are optional for standalone operations.
+Use a saved file URI.
+`check`, `ir` and `c` run in its workspace folder with just the driver.
+`object` and `link` require Linux x86-64, Bash, GCC targeting x86-64 Linux,
+standard Linux utilities and the checkout's compiler scripts and backend.
+They run from the repository root with ARKEN set to the resolved driver.
+Supply an explicit output path (.o for objects). Existing outputs may be
+replaced. Link accepts extra source paths after the active file. Relative
+outputs and extra sources resolve from the workspace folder.
+
+Pass a VS Code CancellationToken as `token`. Cancellation, configuration
+and launch errors reject the promise. Completed processes return
+`{code, signal, stdout, stderr}`. Check code before consuming output.
+Failed driver operations discard stdout. The runner buffers both streams.
 
 ## Packaging and installation
 
