@@ -77,3 +77,4 @@ cachegrind.out.*
 # VS Code / Electron diagnostic output
 debug.log
 .vscode/
+/hello
