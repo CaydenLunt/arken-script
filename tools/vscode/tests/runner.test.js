@@ -35,7 +35,7 @@ test('native run, reversed sources and failed rebuild never launches prior outpu
         const report = (stage, result) => events.push([stage, result]);
         fs.copyFileSync(path.join(repositoryRoot, 'examples/hello.ark'), uri.fsPath);
         assert.equal(await build(uri, {output}, true, report), 0, JSON.stringify(events));
-        assert.match(events[1][1].stdout, /^Hello, World!\n/);
+        assert.equal(events[1][1].stdout, 'Hello, World!\n');
         fs.writeFileSync(library, 'int32 answer(){return 42;}');
         fs.writeFileSync(uri.fsPath, 'int32 main(){return answer();}');
         for (const reverse of [false, true]) {

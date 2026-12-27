@@ -1,5 +1,3 @@
 int32 main() {
-    write_stdout("Hello, World!\n");
-    write_stdout("Hello, Wife!\n");
-    return 0;
+    return write_stdout("Hello, World!\n");
 }

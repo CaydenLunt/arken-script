@@ -5,8 +5,8 @@
 - Windows, from the repository root, `npm.cmd --prefix tools/vscode test`
   passed 13 tests and skipped three Linux integration cases. Coverage includes
   UTF-8 byte to UTF-16 conversion, CRLF, EOF, notes and malformed JSON.
-  The snippet has an independent expected greeting because examples/hello.ark
-  now prints an additional line.
+  The snippet has an independent expected greeting. The native runner test
+  checks the example's complete output against RFC 0005.
 - WSL Linux x86-64, from the root with the built driver,
   `ARK_RUNNER_ROOT=$PWD node --test tools/vscode/tests/runner.test.js`
   passed all six. Real checks, the hello example, spaced paths, both input
