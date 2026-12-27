@@ -5,6 +5,57 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {createRunner} = require('../runner');
+const {decode} = require('../diagnostics');
+
+test('JSON v1 maps UTF-8 byte ranges to UTF-16 including CRLF and EOF', () => {
+    const file = 'é.ark';
+    const bytes = Buffer.from('a\r\n😀é!');
+    const row = (start, end, severity) => JSON.stringify({
+        version: 1, sourceId: 0, path: Buffer.from(file).toString('latin1'), message: 'm',
+        severity, range: {start: {offset: start}, end: {offset: end}}
+    });
+    const stderr = [row(9, 10, 'error'), row(3, 7, 'note'), row(10, 10, 'warning')].join('\n');
+    const parsed = decode({code: 1, stderr}, file, bytes);
+    assert.deepEqual(parsed.map(d => [d.start, d.end, d.severity]),
+        [[6, 7, 'error'], [3, 5, 'note'], [7, 7, 'warning']]);
+    assert.throws(() => decode({code: 1, stderr}, 'other', bytes), /Invalid/);
+    assert.throws(() => decode({code: 1, stderr: 'junk'}, file, bytes), /Invalid/);
+    assert.throws(() => decode({code: 1, stderr: ''}, file, bytes), /check failed/);
+});
+
+test('native run, reversed sources and failed rebuild never launches prior output',
+    {skip: !process.env.ARK_RUNNER_ROOT}, async t => {
+        const {add, build} = fixture(t);
+        const repositoryRoot = process.env.ARK_RUNNER_ROOT;
+        const uri = add('program files', {repositoryRoot});
+        const dir = path.dirname(uri.fsPath);
+        const library = path.join(dir, 'lib file.ark');
+        const output = 'app with spaces';
+        const events = [];
+        const report = (stage, result) => events.push([stage, result]);
+        fs.copyFileSync(path.join(repositoryRoot, 'examples/hello.ark'), uri.fsPath);
+        assert.equal(await build(uri, {output}, true, report), 0, JSON.stringify(events));
+        assert.match(events[1][1].stdout, /^Hello, World!\n/);
+        fs.writeFileSync(library, 'int32 answer(){return 42;}');
+        fs.writeFileSync(uri.fsPath, 'int32 main(){return answer();}');
+        for (const reverse of [false, true]) {
+            const first = reverse ? library : uri.fsPath;
+            const second = reverse ? uri.fsPath : library;
+            // Use the same workspace settings for either entry in the ordered list.
+            const saved = uri.fsPath;
+            uri.fsPath = first;
+            events.length = 0;
+            assert.equal(await build(uri, {output, additionalSources: [second]}, true, report), 42, JSON.stringify(events));
+            assert.deepEqual(events.map(([stage, r]) => [stage, r.code]), [['Build', 0], ['Program', 42]]);
+            uri.fsPath = saved;
+        }
+        events.length = 0;
+        fs.writeFileSync(uri.fsPath, 'int32 other(){return 0;}');
+        assert.notEqual(await build(uri, {output}, true, report), 0);
+        assert.deepEqual(events.map(e => e[0]), ['Build']);
+        assert.match(events[0][1].stderr, /missing int32 main/);
+        assert.ok(fs.existsSync(path.join(dir, output)));
+    });
 
 function fixture(t) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arken runner '));
@@ -26,7 +77,7 @@ function fixture(t) {
             return {get: (key, fallback) => folders.get(uri).settings[key] ?? fallback};
         }
     };
-    return {add, workspace, run: createRunner(workspace).run};
+    return {add, workspace, ...createRunner(workspace)};
 }
 
 test('trust and cancellation precede configuration and execution', async t => {
@@ -91,6 +142,9 @@ test('real Linux driver, generated output, failure and native scripts', {skip: !
     settings.repositoryRoot = 'missing';
     await assert.rejects(run(uri, 'link', {output: 'app'}), /repositoryRoot/);
     fs.writeFileSync(uri.fsPath, 'int32 main( {');
+    const checked = await run(uri, 'check');
+    const findings = decode(checked, uri.fsPath, fs.readFileSync(uri.fsPath));
+    assert.ok(findings.some(d => d.severity === 'error'));
     const failure = await run(uri, 'c');
     assert.equal(failure.code, 1);
     assert.equal(failure.stdout, '');

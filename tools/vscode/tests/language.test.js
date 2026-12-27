@@ -34,7 +34,7 @@ test('comments, access, forbidden operators and quoted escape inventory', () => 
     }
 });
 test('native snippets preserve CRLF, escapes and indentation on repeated formatting', () => {
-    const hello = fs.readFileSync(path.join(__dirname,'../../../examples/hello.ark'),'utf8').trimEnd();
+    const hello = 'int32 main() {\n    return write_stdout("Hello, World!\\n");\n}';
     for (const [key,s] of Object.entries(snippets)) {
         const body = s.body.join('\n').replace(/\$\{\d+:([^}]*)\}/g,'$1').replace(/\$\d+/g,'');
         if (key === 'hello') assert.equal(format(body), hello.replaceAll('\r\n','\n'));

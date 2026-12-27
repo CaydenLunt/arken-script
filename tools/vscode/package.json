@@ -21,6 +21,7 @@
     "Snippets"
   ],
   "extensionKind": ["workspace"],
+  "activationEvents": ["onTaskType:arken"],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
@@ -29,9 +30,30 @@
     }
   },
   "contributes": {
+    "commands": [
+      {"command":"arken.check","title":"Arken: Check File","enablement":"editorLangId == arken && isWorkspaceTrusted"},
+      {"command":"arken.build","title":"Arken: Build","enablement":"isWorkspaceTrusted"},
+      {"command":"arken.run","title":"Arken: Run","enablement":"isWorkspaceTrusted"}
+    ],
+    "taskDefinitions": [{
+      "type":"arken","required":["action"],
+      "properties":{"action":{"type":"string","enum":["build","run"]}}
+    }],
     "configuration": {
       "title": "Arken Script",
       "properties": {
+        "arken.checkOnSave": {
+          "type":"boolean","scope":"resource","default":false,
+          "description":"Check standalone Arken files after saving."
+        },
+        "arken.sources": {
+          "type":"array","items":{"type":"string","minLength":1},"scope":"resource","default":[],
+          "description":"Ordered program inputs relative to the workspace folder. Empty uses the active file."
+        },
+        "arken.output": {
+          "type":"string","scope":"resource","default":"arken-app","minLength":1,
+          "description":"Executable to replace on successful builds, relative to the workspace folder."
+        },
         "arken.compilerPath": {
           "type": "string",
           "scope": "resource",

@@ -1,5 +1,26 @@
 # Extension acceptance verification
 
+## #86 and #87 (2026-12-27)
+
+- Windows, from the repository root, `npm.cmd --prefix tools/vscode test`
+  passed 13 tests and skipped three Linux integration cases. Coverage includes
+  UTF-8 byte to UTF-16 conversion, CRLF, EOF, notes and malformed JSON.
+  The snippet has an independent expected greeting because examples/hello.ark
+  now prints an additional line.
+- WSL Linux x86-64, from the root with the built driver,
+  `ARK_RUNNER_ROOT=$PWD node --test tools/vscode/tests/runner.test.js`
+  passed all six. Real checks, the hello example, spaced paths, both input
+  orders, successful linking followed by program status 42, and missing
+  main with a prior executable all passed. Failed linking skipped execution.
+- Windows in tools/vscode, `npm.cmd run package` and
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/test-vscode.ps1`
+  passed with VS Code 1.151.1 and the isolated 0.3.0 VSIX. The host verified
+  diagnostic severity and underline range through the Problems API, save,
+  cancellation, stale results, multi-file suppression, task discovery and
+  Run dispatch with simulated runner responses. No visual inspection of
+  rendered pixels or live Remote WSL editor session was performed.
+  AS-CMP-009 covers diagnostics and AS-CMP-008 covers native generation.
+
 ## Workspace runner (2026-12-27)
 
 - Windows Node 24.15.0, `npm test` in tools/vscode reported 11 passed,

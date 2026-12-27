@@ -126,7 +126,26 @@ function createRunner(workspace) {
             [destination, uri.fsPath, ...additionalSources.map(source => path.resolve(cwd, source))];
         return invoke(bash, [script, ...args], root, {...process.env, ARKEN: compiler});
     }
-    return {run};
+    const busy = new Set();
+    async function build(uri, options, launch, report) {
+        const folder = workspace.getWorkspaceFolder(uri);
+        if (!folder) throw new Error('Open an Arken workspace folder.');
+        const cwd = folder.uri.fsPath;
+        const output = path.resolve(cwd, options.output);
+        if (busy.has(output)) throw new Error('Arken output is already in use.');
+        busy.add(output);
+        try {
+            const linked = await run(uri, 'link', options);
+            report('Build', linked);
+            if (!launch || linked.code !== 0) return linked.code ?? 1;
+            const program = await execute(workspace, options.token, output, [], cwd);
+            report('Program', program);
+            return program.code ?? 1;
+        } finally {
+            busy.delete(output);
+        }
+    }
+    return {run, build};
 }
 
 module.exports = {createRunner};

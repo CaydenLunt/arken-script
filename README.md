@@ -221,8 +221,8 @@ for scaling results and limitations. Benchmarks run separately from CI.
 [Arken Script Language Support 0.3.0](tools/vscode/README.md) provides `.ark`
 recognition, provisional TextMate highlighting, snippets, an icon, and conservative
 indentation formatting. Source is in `tools/vscode/`. The guide covers packaging,
-installation, editor settings, and development. No compiler diagnostics are
-integrated; highlighted syntax does not imply compiler support or approval.
+installation, editor settings, compiler diagnostics, and native build and run
+tasks. Highlighted syntax does not imply compiler support or approval.
 
 From `tools/vscode/`:
 
