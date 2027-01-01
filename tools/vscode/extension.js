@@ -14,6 +14,7 @@ function activate(context) {
     const runner = createRunner(vscode.workspace);
     const {registerTasks, sources} = require('./tasks');
     require('./diagnostics').registerChecks(vscode, context, runner, sources);
+    require('./views').registerViews(vscode, context, runner);
     registerTasks(context, runner);
     return runner;
 }

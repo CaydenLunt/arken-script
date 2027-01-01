@@ -39,6 +39,18 @@ Arken, add this entry to your user keybindings.json array
 {"key":"ctrl+f5","command":"arken.run","when":"editorTextFocus && editorLangId == arken && isWorkspaceTrusted"}
 ```
 
+## Inspect a saved file
+
+Select a saved standalone Arken source and run **Arken: Show IR** or
+**Arken: Show Generated C**. Each command opens a read-only tab beside
+the source for verified IR (`--dump-ir`) or C11 output (`--emit-c`).
+Rerun from the source to refresh that tab. Editing or closing the source
+invalidates both views. Compiler errors replace previous results and open
+the **Arken inspection** output channel, which also collects warnings.
+Neither command writes generated files. Both ignore `arken.sources`,
+so cross-file references and unsupported lowering can fail even when
+other checks succeed.
+
 ## Workspace compiler runner
 
 Open the project in a VS Code WSL window and install the extension in WSL
@@ -117,9 +129,9 @@ code --extensionDevelopmentPath=<absolute-path-to-tools/vscode>
 
 ## Compatibility and source layout
 
-The manifest declares VS Code `^1.75.0`; actual installation and formatting were
-verified on Windows with VS Code 1.148.0. The minimum version and other platforms
-have not been tested. Node.js/npm are development and packaging prerequisites,
+The manifest declares VS Code `^1.75.0`. Installation and formatting passed
+on Windows with 1.75.0 and 1.151.1. See the [host checks](tests/VERIFICATION.md).
+Node.js/npm are development and packaging prerequisites,
 not additional dependencies needed to use the installed VSIX.
 
 | Source | Purpose |

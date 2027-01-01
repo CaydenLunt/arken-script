@@ -1,5 +1,45 @@
 # Extension acceptance verification
 
+## #88, #11 and #12 (2027-01-01)
+
+Windows x64, Node 24.15.0, extension 0.3.0. From tools/vscode with the
+Windows x64 VS Code 1.75.0 archive extracted into .test-vscode and 1.151.1
+on PATH, the following passed in PowerShell.
+
+```powershell
+npm.cmd test
+npm.cmd run package
+wsl.exe bash tests/inspection.sh
+$env:ARK_INSPECTION_DIR = "$PWD/.test-vscode/inspection"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/test-vscode.ps1 -CodeCommand "$PWD/.test-vscode/bin/code.cmd"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/test-vscode.ps1
+```
+
+Node passed 13 tests and skipped three platform or environment dependent
+cases. VSIX SHA-256 was
+`75A951D0459AF01F7230330E96C5A34BF186FCD180EFF00E9CCE94BA41C5C9B0`.
+Both isolated installs passed activation, .ark recognition, CRLF formatting,
+repeat formatting and Hello World insertion with the greeting selected.
+Insertion used the packaged body via insertSnippet. Completion ranking and
+keyboard navigation were outside this check. The minimum remains 1.75.0.
+
+On 1.75.0 the host loaded the packaged grammar with the bundled TextMate
+and Oniguruma engines. Multiline and line comments, strings, characters,
+numbers, period access and invalid -> and :: scopes passed (AS-GRM-003).
+The engine test uses that archive's internal module layout only. Visual
+inspection with the default Seti theme on 1.75.0 confirmed the turquoise
+Arken icon for arithmetic.ark in Explorer, the tab and breadcrumbs.
+Other themes can override it. Syntax remains provisional.
+
+WSL GCC built the driver. The Linux runner matched direct --dump-ir
+(136 bytes) and --emit-c (309 bytes) for integer addition. Both Windows
+hosts replayed those streams and compared each virtual document with CLI
+stdout. Tests covered separate stderr, repeated refresh, simulated unsupported
+input, recovery, cancellation of a slower run, edits and dirty input.
+Without ARK_INSPECTION_DIR the host uses synthetic output. The Windows
+tests did not launch a Linux compiler directly. No language requirements
+changed (AS-CMP-009, AS-VER-003/004).
+
 ## #86 and #87 (2026-12-27)
 
 - Windows, from the repository root, `npm.cmd --prefix tools/vscode test`
