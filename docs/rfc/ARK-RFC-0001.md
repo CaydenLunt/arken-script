@@ -265,6 +265,8 @@ void handleConnection() {
 
 ## 9. Watchdogs and runtime observability
 
+[Draft RFC 0012](ARK-RFC-0012.md) proposes log records and severity mapping for watchdog events. Its UTC timestamps are independent of deadline measurement.
+
 | ID | Requirement |
 |---|---|
 | AS-WDG-001 | Watchdog-enabled semaphores MUST be supported. |

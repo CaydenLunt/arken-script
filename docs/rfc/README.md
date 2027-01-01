@@ -13,6 +13,7 @@
 | 0009 | Distributed execution | Planned |
 | [0010](ARK-RFC-0010.md) | Integrated documentation, testing and behavioral contracts | Draft, opt-in testing policy approved |
 | [0011](ARK-RFC-0011.md) | Compiler performance objectives and measurement | Draft 0.1, frontend measurement protocol approved, [frontend harness](../../benchmarks/README.md) implemented, native benchmarks deferred |
+| [0012](ARK-RFC-0012.md) | Formatting, output and structured logging | Draft 0.1.0, pending review (#92–#94) |
 
 The scoped approvals for 0001, 0010 and 0011 took effect on 2026-12-24.
 The linked RFCs define the limits of each decision.
