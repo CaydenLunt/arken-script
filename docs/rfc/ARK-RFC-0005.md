@@ -128,6 +128,8 @@ and source-level Arken debugging remain unverified.
 
 ## 6. Traceability and remaining risks
 
+[Draft RFC 0012](ARK-RFC-0012.md) proposes typed output and logging beyond the approved literal binding. The current ABI remains unchanged.
+
 | Parent obligations | Verification, milestone and status |
 |---|---|
 | AS-CMP-001–006, 009, 014 | M2 inspection and tests. Check C frontend diagnostics, invalid input, successful lowering and driver failure status. |
