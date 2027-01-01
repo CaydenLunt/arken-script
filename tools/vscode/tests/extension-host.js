@@ -111,9 +111,12 @@ async function run() {
     assert.equal(empty.getText().replace(/\r\n/g, '\n').replace(/^\s+/gm, ''),
         'int32 main() {\nreturn write_stdout("Hello, World!\\n");\n}');
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+    if (vscode.version === '1.75.0') await require('./editor').grammar(extension);
+    await require('./editor').inspection(runner);
     fs.writeFileSync(path.join(process.env.ARK_VSCODE_TEST_DIR, 'passed.json'), JSON.stringify({
         vscode: vscode.version, extension: extension.packageJSON.version,
-        checks: ['activation', 'tasks', 'Problems ranges and stale results', '.ark recognition', 'formatting', 'saved CRLF output', 'idempotence', 'malformed input', 'assets', 'Hello World snippet and placeholder']
+        textMate: vscode.version === '1.75.0', cliReplay: !!process.env.ARK_INSPECTION_DIR,
+        checks: ['inspection refresh, failure and edits', 'activation', 'tasks', 'Problems ranges and stale results', '.ark recognition', 'formatting', 'saved CRLF output', 'idempotence', 'malformed input', 'assets', 'Hello World snippet and placeholder']
     }, null, 2));
     console.log('PASS: packaged extension activation, .ark recognition, formatting, saved CRLF output, idempotence, malformed input and assets');
 }

@@ -21,7 +21,7 @@
     "Snippets"
   ],
   "extensionKind": ["workspace"],
-  "activationEvents": ["onTaskType:arken"],
+  "activationEvents": ["onTaskType:arken", "onLanguage:arken"],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
@@ -31,6 +31,8 @@
   },
   "contributes": {
     "commands": [
+      {"command":"arken.showIR","title":"Arken: Show IR","enablement":"editorLangId == arken && isWorkspaceTrusted"},
+      {"command":"arken.showGeneratedC","title":"Arken: Show Generated C","enablement":"editorLangId == arken && isWorkspaceTrusted"},
       {"command":"arken.check","title":"Arken: Check File","enablement":"editorLangId == arken && isWorkspaceTrusted"},
       {"command":"arken.build","title":"Arken: Build","enablement":"isWorkspaceTrusted"},
       {"command":"arken.run","title":"Arken: Run","enablement":"isWorkspaceTrusted"}
@@ -101,9 +103,6 @@
   },
   "license": "Apache-2.0",
   "main": "./extension.js",
-  "activationEvents": [
-    "onLanguage:arken"
-  ],
   "icon": "icons/arken.png",
   "devDependencies": {
     "@vscode/vsce": "4.1.1"
